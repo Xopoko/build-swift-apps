@@ -3,6 +3,9 @@
 For an already selected SwiftPM focus and suite or an Xcode test with
 bundle verification, use a [guarded test run](test-plans.md).
 
+From a separate client checkout, [compare selected inputs and run over SSH](../skills/remote-mac-runner/SKILL.md)
+without installing the plugin on the Mac.
+
 ## One command
 
 For a noisy noninteractive command, run the optional [summary helper](build_summary.py)
@@ -21,6 +24,12 @@ python3 "$PLUGIN_ROOT/shared/build_summary.py" -- xcodebuild test \
 ```
 
 Use one command per invocation. Arguments after `--` pass through directly.
+Pass the build tool directly when possible. A pipeline can return the
+status of `tail`, `grep` or `tee` even when the build fails. For an existing
+wrapper, capture the producer's status before filtering its log. Wait for
+the process to exit. If only a clipped transcript survives, check the
+original log or result bundle before claiming success.
+
 The helper returns the child exit code and prints JSON with a private temporary
 log path, up to six diagnostics and the last summary seen for each test
 framework. SwiftPM 6.4 can launch separate products for each test target.
@@ -30,8 +39,10 @@ observations, which may include retries. For Xcode use the result bundle.
 
 - `failed` means a nonzero exit. Find the first actionable error in the log.
 - `unknown` includes unmatched filters, skips, visible cancellations,
-  conflicting signals and incomplete summaries. `test_notice` flags a Swift
-  Testing warning or known issue. Inspect the log even with exit zero.
+  conflicting signals and incomplete summaries. A later failed action or
+  unfinished run can invalidate an earlier success marker even with exit
+  zero. Inspect `diagnostics` and the log. `test_notice` flags a Swift
+  Testing warning or known issue.
 - `build-complete` confirms a build marker. `tests-complete` indicates a nonzero
   reported test count. Verify the intended cases actually ran and check skips.
 

@@ -38,7 +38,9 @@ for 6.0.3 and 6.4.3. They build the migration guide's mixed-mode package
 and test that each module observes its own language mode. To reproduce
 with a compatible local SDK, run `python3 -B -m unittest -v scripts.tests.test_swift_toolchain`.
 The macOS job also exercises Xcode, preview exports and SDK-gated UI
-examples. Keep those tests on compatible Xcode and Swift combinations.
+examples. The profiler fixture uses Xcode clang and dsymutil to verify
+UUID matching with and without a separate debug library. Keep those
+tests on compatible Xcode and Swift combinations.
 
 ## Change a skill
 
@@ -53,7 +55,8 @@ files or the skill inventory. Keep frontmatter to a name and a one-line
 description. Use double quotes if a description contains YAML punctuation.
 Keep the Codex label, short description and example prompt in sync.
 The validator checks this repository's metadata subset, routes and local
-references without a network connection.
+references without a network connection. Link each reference guide from
+a skill or another reachable guide.
 
 ## Test skill selection
 
@@ -64,7 +67,8 @@ specialist name, `direct` for in-domain work needing no specialist, or
 `none` for unrelated work. Do not execute the tasks. Save replies as
 JSONL with string fields `id` and `skill`. Run
 `python3 scripts/eval-routing.py --score replies.jsonl`. Missing, duplicate
-and extra decisions fail. Keep the answer key out of the evaluator's input.
+and extra decisions fail. Cover every specialist and include unrelated
+requests. Keep the answer key out of the evaluator's input.
 
 Record the model, host, version, prompt set and disagreements. This measures
 route selection given the router. To measure automatic discovery, start a

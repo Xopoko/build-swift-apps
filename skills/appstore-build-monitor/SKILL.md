@@ -11,13 +11,18 @@ build number. A concurrent upload can change which build is latest.
 ```bash
 asc builds info --app "APP_ID" --version "1.2.3" --build-number "42" --platform IOS
 asc builds info --build-id "BUILD_ID"
-asc builds wait --build-id "BUILD_ID" --timeout 5m
+asc builds wait --build-id "BUILD_ID" --timeout 5m --fail-on-invalid
 ```
 
-Check `asc builds wait --help` first. If unavailable, poll `info` at a bounded
-interval until the agreed deadline. Report processing state, build number,
-build ID and errors. A timeout is pending unless the response proves failure.
-A processed build still needs separate distribution or review checks.
+Inspect `asc builds wait --help`. Without `--fail-on-invalid`, an INVALID
+build can exit zero. Require a matching ID and explicit VALID processing
+state before continuing. INVALID and FAILED block distribution. If the
+wait command is unavailable, poll `info` until the agreed deadline.
+`builds info --wait` checks visibility only. Report a timeout as pending,
+including the ID, build number, last observed state and any errors.
+For a terminal failure inspect the build in App Store Connect and any
+provided processing notice. Report the first actionable issue. Rebuilding
+or uploading a replacement needs its own scope.
 
 For discovery or numbering, choose the relevant query.
 

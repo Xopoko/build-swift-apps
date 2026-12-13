@@ -18,15 +18,19 @@ see the [bootstrap procedure](references/run-button-bootstrap.md).
    fresh instance is appropriate. For a SwiftPM GUI,
    [stage a bundle](references/run-button-bootstrap.md#swiftpm-gui-bundle).
    Run a CLI product directly. Protect unsaved work in existing instances.
-3. Match the fresh process to the built executable and exercise the requested
-   behavior. An accepted launch request alone leaves startup unverified.
+3. Match the fresh process to the built executable. For GUI checks, identify
+   its window or menu bar item and [exercise the interaction](../../shared/swiftui/verification.md).
+   An accepted launch request alone leaves startup unverified.
 
+For a missing or incompatible library, compare the shipped executable and
+embedded frameworks with the [Mach-O checks](../macos-signing-inspector/references/binary-tools.md).
 For early exits, inspect the crash report and unified logs filtered by
 process and launch time. Attach `lldb` to the intended PID for a backtrace
 when reproducible. For a running GUI without a window, check activation
 policy, scene creation and window visibility before changing app code.
 For LLDB expression failures with a moved binary, check
 [Swift modules and symbols](../../shared/swift-toolchain.md#debugging-a-copied-build).
+For a CPU hotspot use [Instruments](../../shared/cpu-profiling.md).
 Use `macos-telemetry-probe` to instrument a specific action.
 
 Report the scheme/product, command, observed state or first failing step,

@@ -13,6 +13,16 @@ Use the paths, toolchain and simulator IDs on that Mac. The
 bundled MCP definition is the local-Mac default and should not replace a
 host-specific remote transport.
 
+For a separate checkout on each host, [Remote Mac Runner](../skills/remote-mac-runner/SKILL.md)
+can compare selected files and start a build over one existing SSH connection.
+The client needs Python 3.9+ and [OpenSSH](https://man.openbsd.org/ssh_config.5) with a configured host alias and
+verified host key. On Windows check `py -3 --version` and `ssh -V` in
+PowerShell. With Bash use `./scripts/doctor.sh --profile remote --strict`.
+These checks stay local. The Mac needs `python3` 3.9+ in the noninteractive
+session and the project's tools. Only the client needs the plugin. The helper
+stages three bundled Python files in a private temporary directory on the Mac
+and removes them on normal exit. Project files must already be there.
+
 Source-only review, deterministic offline helpers, and network/API workflows
 may run on another host when their own dependencies support it. The repository
 installer, doctor and dependency installer use Bash. Run their Apple
@@ -180,22 +190,21 @@ Use `install-deps.sh` to install or receive manual setup instructions:
 ```bash
 ./scripts/install-deps.sh --profile core --profile mcp
 ./scripts/install-deps.sh --profile tuist --profile performance --dry-run
-./scripts/install-deps.sh --all --skip ettrace --skip ipsw
+./scripts/install-deps.sh --all --skip ettrace
 ```
 
 Profiles:
 
 | Profile | Covers | Install behavior |
 | --- | --- | --- |
+| `remote` | Client for remote builds | Checks Python 3.9+ and the SSH client. Python can use Homebrew. Configure OpenSSH separately. |
 | `core` | Xcode, SwiftPM, simulator, signing, logging, Python 3.9+ helpers, and macOS icon export tools (`sips`, `iconutil`) | Installs `python3` and `git` with Homebrew when missing. Xcode and macOS system tools are manual. |
 | `mcp` | Node.js, npm and npx for MobileBuildMCP | Installs Node.js, including `node`, `npm`, and `npx`, with Homebrew when missing. |
-| `github` | GitHub publishing and issue or PR workflows | Installs `gh` with Homebrew when missing. |
 | `tuist` | Tuist migration, generated projects, flaky-test/debugging workflows | Installs `mise` with Homebrew when missing, then installs `tuist@latest` through `mise`. |
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
 | `screenshots` | App Store screenshot capture and generation scripts | Installs/checks AXe (`axe`) for `asc screenshots capture/run`, Node.js, and bundled `appstore-screenshot-studio` script dependencies with `npm install --prefix skills/appstore-screenshot-studio/scripts`. |
-| `performance` | ETTrace and build-performance analysis | Installs `ettrace` with Homebrew when missing. Xcode tools remain manual. |
-| `firmware` | Apple firmware and binary reverse engineering | Installs `ipsw` with Homebrew when missing. |
-| `simulator` | RocketSim simulator interaction workflows and `serve-sim` browser mirroring | Checks for RocketSim.app, its bundled CLI, Xcode simulator tools, and Node/npx. RocketSim installation is manual through the Mac App Store or RocketSim distribution channel. |
+| `performance` | Instruments, memory graphs, ETTrace and build performance | Installs `ettrace` with Homebrew when missing. Xcode tools remain manual. |
+| `simulator` | RocketSim simulator interaction workflows and `serve-sim` browser mirroring | Checks for the RocketSim CLI, Xcode simulator tools and Node/npx. Install RocketSim manually when needed. |
 | `all` | Every profile above | Combines all checks and install prompts. |
 
 ## Skip Or Select Tools
@@ -203,23 +212,24 @@ Profiles:
 Every installable tool is optional. You can skip individual tools:
 
 ```bash
-./scripts/install-deps.sh --all --skip gh --skip asc --skip axe --skip screenshot-deps --skip ettrace --skip ipsw
+./scripts/install-deps.sh --all --skip asc --skip axe --skip screenshot-deps --skip ettrace
 ```
 
 You can also run the plugin with partial dependencies. Skills that require a
 missing tool should fail early with a clear preflight error. For example, you
-can use SwiftUI refactor skills without `asc`, `axe`, `screenshot-deps`, `ipsw`, `ettrace`, or
+can use SwiftUI refactor skills without `asc`, `axe`, `screenshot-deps`, `ettrace`, or
 `RocketSim`.
 
 ## Manual Setup Notes
 
 ### Xcode And Command Line Tools
 
-Install Xcode from the Mac App Store or Apple Developer downloads, then select
-the active developer directory when needed:
+Install Xcode from the Mac App Store or Apple Developer downloads. Check
+the selected toolchain. With multiple installations, set `DEVELOPER_DIR`
+for this shell to the required Xcode path.
 
 ```bash
-sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 xcodebuild -version
 xcrun simctl list devices available
 ```
@@ -336,9 +346,9 @@ asc auth login \
   --network
 ```
 
-Notarization and packaging workflows also use Xcode-provided tools such as
-`xcrun notarytool`, `xcrun stapler`, `codesign`, `spctl`, `security`, and
-`plutil`.
+Xcode provides `xcrun notarytool` and `xcrun stapler`. On macOS 14+,
+`syspolicy_check distribution` assesses exported apps. Other local checks
+use `codesign`, `spctl`, `security` and `plutil`.
 
 ### Store Screenshot Generation
 
@@ -372,35 +382,27 @@ When runtime cache copies already exist, `install-deps.sh --profile screenshots`
 also installs `sharp` into detected Codex and Claude plugin cache directories so
 `<skill-dir>/scripts/*.mjs` works from the agent's actual skill path.
 
-### ETTrace
+### Profiling
 
-The host runner is installable with Homebrew:
+Use Xcode Instruments (`xcrun xctrace`) for sampling and the macOS
+`leaks` tool for memory graphs. For ETTrace workflows, install the host
+runner with Homebrew.
 
 ```bash
 brew install emergetools/homebrew-tap/ettrace
 ```
 
-Profiling an iOS simulator app also requires temporarily linking a matching
+ETTrace capture in Simulator also requires temporarily linking a matching
 `ETTrace.xcframework` into the app target, as described in the
 `ios-ettrace-profiler` skill.
 
-### IPSW
-
-Firmware analysis uses the `ipsw` CLI:
-
-```bash
-brew install blacktop/tap/ipsw
-```
-
 ### RocketSim
 
-The RocketSim skill requires a current RocketSim.app bundle that contains:
-
-- `Contents/Resources/Agent-Skill/SKILL.md`
-- `Contents/Helpers/rocketsim`
-
-The doctor script checks common install paths and the currently running
-RocketSim process, but installation is manual.
+In RocketSim, open Settings > CLI & Agent to install the
+[RocketSim CLI](https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/).
+The doctor and installer check PATH first, then common app bundles.
+A binary on disk does not prove a running connection. Use `rocketsim doctor`
+to diagnose the app connection or Simulator permissions.
 
 ### Simulator Browser
 

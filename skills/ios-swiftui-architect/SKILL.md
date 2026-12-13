@@ -24,6 +24,7 @@ Open only the relevant example for [new app wiring](references/app-wiring.md),
 [stack history](references/navigationstack.md), [adaptive columns](references/split-views.md),
 [previews](references/previews.md) or [other components](references/components-index.md).
 
-Build the affected target when possible. Exercise the changed interaction and
-one likely regression, such as returning from details or rotating mid-edit.
-Report what ran, the observed result and any unverified device behavior.
+[Verify the change](../../shared/swiftui/verification.md) in the affected
+app. Replay the gesture or tap with the reported keyboard and size class.
+Check one likely regression, such as returning from detail or rotating
+mid-edit. Report any unverified device behavior.

@@ -1,99 +1,47 @@
-# TabView
+# Tab navigation
 
-## Intent
+Use [tabs](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+for independent destinations. A compose or add action belongs on a button
+in the relevant toolbar. Intercepting selection to run an action can leave
+the visible content out of sync with the selected tab.
 
-Use this pattern on iOS 18+ for a multi-platform tab architecture with:
-- a single source of truth for tab identity and content,
-- platform-specific tab sets and sidebar sections,
-- dynamic tabs sourced from data,
-- an interception hook for special tabs (e.g., compose).
-
-## Core architecture
-
-- `AppTab` enum defines identity, labels, icons, and content builder.
-- `SidebarSections` enum groups tabs for sidebar sections.
-- `AppView` owns the `TabView` and selection binding, and routes tab changes through `updateTab`.
-
-## Example: custom binding with side effects
-
-Use this when tab selection needs side effects, like intercepting a special tab to perform an action instead of changing selection.
+On iOS 18+ pair each `Tab` with a distinct value of the selection type.
+Use [the search role](https://developer.apple.com/documentation/swiftui/tabrole/search)
+for a search destination. Check search presentation separately on iOS 26+.
 
 ```swift
-@MainActor
-struct AppView: View {
-  @Binding var selectedTab: AppTab
+import SwiftUI
+
+struct LibraryTabs: View {
+  enum Destination: Hashable { case books, search }
+  @State private var selected: Destination = .books
+  @State private var query = ""
+  let titles: [String]
 
   var body: some View {
-    TabView(selection: .init(
-      get: { selectedTab },
-      set: { updateTab(with: $0) }
-    )) {
-      ForEach(availableSections) { section in
-        TabSection(section.title) {
-          ForEach(section.tabs) { tab in
-            Tab(value: tab) {
-              tab.makeContentView(
-                homeTimeline: $timeline,
-                selectedTab: $selectedTab,
-                pinnedFilters: $pinnedFilters
-              )
-            } label: {
-              tab.label
-            }
-            .tabPlacement(tab.tabPlacement)
-          }
+    TabView(selection: $selected) {
+      Tab("Books", systemImage: "books.vertical", value: .books) {
+        Text("Books: \(titles.count)")
+      }
+      Tab(value: .search, role: .search) {
+        NavigationStack {
+          Text("Matches: \(titles.count { $0.localizedCaseInsensitiveContains(query) })")
+            .navigationTitle("Search")
         }
-        .tabPlacement(.sidebarOnly)
+        .searchable(text: $query)
       }
     }
   }
-
-  private func updateTab(with newTab: AppTab) {
-    if newTab == .post {
-      // Intercept special tabs (compose) instead of changing selection.
-      presentComposer()
-      return
-    }
-    selectedTab = newTab
-  }
 }
 ```
 
-## Example: direct binding without side effects
+The example counts a small local collection. For a remote search use
+[a cancellable request](searchable.md). Preserve [per-tab navigation](navigationstack.md)
+when switching tabs. For dynamic tabs, use stable record IDs and select a
+remaining destination if the active tab disappears.
 
-Use this when selection is purely state-driven.
-
-```swift
-@MainActor
-struct AppView: View {
-  @Binding var selectedTab: AppTab
-
-  var body: some View {
-    TabView(selection: $selectedTab) {
-      // ForEach/TabSection body identical to the previous example;
-      // only the selection binding differs.
-    }
-  }
-}
-```
-
-## Design choices to keep
-
-- Centralize tab identity and content in `AppTab` with `makeContentView(...)`.
-- Use `Tab(value:)` with `selection` binding for state-driven tab selection.
-- Route selection changes through `updateTab` to handle special tabs and scroll-to-top behavior.
-- Use `TabSection` + `.tabPlacement(.sidebarOnly)` for sidebar structure.
-- For a dedicated search destination, consider `Tab(role: .search)` and `.searchable` on iOS 26+. Verify the selected value and the compact layout.
-- On earlier systems without `Tab`, keep `.tabItem` and `.tag` with the same selection type.
-
-## Dynamic tabs pattern
-
-- `SidebarSections` handles dynamic data tabs.
-- `AppTab.anyTimelineFilter(filter:)` wraps dynamic tabs in a single enum case.
-- The enum provides label/icon/title for dynamic tabs via the filter type.
-
-## Pitfalls
-
-- Keep per-tab history separate. Create routers in owned state or event handlers, outside `body` evaluation.
-- Ensure `AppTab.id` values are stable; dynamic cases should hash on stable IDs.
-- Special tabs (compose) should not change selection.
+- On iPad check `.tabViewStyle(.sidebarAdaptable)` with `TabSection` for a
+  secondary hierarchy. Confirm that destinations remain reachable at compact widths.
+- For earlier systems keep `.tabItem` and `.tag` with matching selection types.
+- With an iOS 27 SDK and runtime, [`.prominent`](https://developer.apple.com/documentation/swiftui/tabrole/prominent)
+  can emphasize one tab on supported tab bars. It remains a destination.

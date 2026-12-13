@@ -7,11 +7,11 @@ Use `@FocusState` to control keyboard focus, chain fields, and coordinate focus 
 ## Core patterns
 
 - Use an enum to represent a fixed set of fields.
-- Set initial focus in `onAppear`.
+- On iOS 17+ use [defaultFocus](https://developer.apple.com/documentation/swiftui/view/defaultfocus(_:_:priority:)) for an initial preference. Avoid resetting a user choice on every appearance.
 - Use `.onSubmit` to move focus to the next field.
 - For dynamic fields, bind focus to stable record IDs.
 
-## Example: single field focus
+## Single field on iOS 17+
 
 ```swift
 struct AddServerView: View {
@@ -23,12 +23,12 @@ struct AddServerView: View {
       TextField("Server", text: $server)
         .focused($isServerFieldFocused)
     }
-    .onAppear { isServerFieldFocused = true }
+    .defaultFocus($isServerFieldFocused, true)
   }
 }
 ```
 
-## Example: chained focus with enum
+## Field chain on iOS 17+
 
 ```swift
 struct EditTagView: View {
@@ -47,12 +47,12 @@ struct EditTagView: View {
         .focused($focusedField, equals: .symbol)
         .onSubmit { focusedField = nil }
     }
-    .onAppear { focusedField = .title }
+    .defaultFocus($focusedField, .title)
   }
 }
 ```
 
-## Example: dynamic focus for variable fields
+## Dynamic fields on iOS 17+
 
 ```swift
 struct PollView: View {
@@ -74,7 +74,7 @@ struct PollView: View {
           focused = options[index + 1].id
         }
     }
-    .onAppear { focused = options.first?.id }
+    .defaultFocus($focused, options.first?.id)
   }
 }
 ```

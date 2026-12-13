@@ -1,93 +1,44 @@
-# Title menus
+# Navigation title menu
 
-## Intent
-
-Use a title menu in the navigation bar to provide context‑specific filtering or quick actions without adding extra chrome.
-
-## Core patterns
-
-- Use `ToolbarTitleMenu` to attach a menu to the navigation title.
-- Keep the menu content compact and grouped with dividers.
-
-## Example: title menu for filters
+On iOS 16+ use a title menu when the title represents the active context.
+Use a normal toolbar item for actions that need to stay visible. A custom
+principal item can replace the system title and its menu affordance.
 
 ```swift
-@ToolbarContentBuilder
-private var toolbarView: some ToolbarContent {
-  ToolbarTitleMenu {
-    Button("Latest") { timeline = .latest }
-    Button("Resume") { timeline = .resume }
-    Divider()
-    Button("Local") { timeline = .local }
-    Button("Federated") { timeline = .federated }
-  }
-}
-```
+struct FolderScreen: View {
+    enum Folder: CaseIterable, Hashable {
+        case inbox, archive
 
-## Example: attach to a view
-
-```swift
-NavigationStack {
-  TimelineView()
-    .toolbar {
-      toolbarView
-    }
-}
-```
-
-## Example: title + menu together
-
-```swift
-struct TimelineScreen: View {
-  @State private var timeline: TimelineFilter = .home
-
-  var body: some View {
-    NavigationStack {
-      TimelineView()
-        .toolbar {
-          ToolbarItem(placement: .principal) {
-            VStack(spacing: 2) {
-              Text(timeline.title)
-                .font(.headline)
-              Text(timeline.subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        var title: LocalizedStringKey {
+            switch self {
+            case .inbox: "Inbox"
+            case .archive: "Archive"
             }
-          }
-
-          ToolbarTitleMenu {
-            Button("Home") { timeline = .home }
-            Button("Local") { timeline = .local }
-            Button("Federated") { timeline = .federated }
-          }
         }
-        .navigationBarTitleDisplayMode(.inline)
     }
-  }
+
+    struct Message: Identifiable {
+        let id: String
+        let subject: String
+    }
+
+    @State private var selection = Folder.inbox
+    let messages: (Folder) -> [Message]
+
+    var body: some View {
+        List(messages(selection)) { message in
+            Text(message.subject)
+        }
+        .navigationTitle(selection.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleMenu {
+            ForEach(Folder.allCases, id: \.self) { folder in
+                Button(folder.title) { selection = folder }
+            }
+        }
+    }
 }
 ```
 
-## Example: title + subtitle with menu
-
-```swift
-ToolbarItem(placement: .principal) {
-  VStack(spacing: 2) {
-    Text(title)
-      .font(.headline)
-    Text(subtitle)
-      .font(.caption)
-      .foregroundStyle(.secondary)
-  }
-}
-```
-
-## Design choices to keep
-
-- Only show the title menu when filtering or context switching is available.
-- Keep the title readable; avoid long labels that truncate.
-- Use secondary text below the title if extra context is needed.
-
-## Pitfalls
-
-- Don’t overload the menu with too many options.
-- Avoid using title menus for destructive actions.
+Present the screen in a navigation stack. Check that the selected folder,
+title and message list agree after a switch, including with large text.

@@ -3,8 +3,12 @@
 ## Source Artwork
 
 - Use a square master PNG, preferably `1024x1024`.
-- Remove alpha/transparency for iOS and shared App Store readiness. macOS `.icns`
-  can use transparency when the icon is intentionally silhouette-based.
+- Use opaque artwork for the flat default iOS icon. Preserve transparent
+  foreground layers for Icon Composer. A macOS `.icns` can include alpha.
+- For a [single-size iOS or iPadOS catalog](https://developer.apple.com/documentation/xcode/configuring-your-app-icon),
+  supply the 1024 px base. If providing optional appearances, give Dark a
+  transparent background and Tinted a grayscale image. The multi-size
+  helper below generates base slots only. Keep these variants separate.
 - Do not include baked iOS rounded corners; iOS applies the mask.
 - Keep important content away from the outer edge.
 - Avoid tiny details that disappear below `80` px.
@@ -37,8 +41,6 @@ Useful checks:
 - Favor broad shapes, clean profiles, and readable negative space.
 - For macOS, depth and perspective can help shelf appeal, but the icon still
   needs a simple outline at `32` and `16` px.
-- If showing people speaking, make heads unmistakably human with profile cues:
-  forehead, nose, lips/chin, and neck or speech-bubble treatment.
 - Avoid ambiguous organic silhouettes by making the outline specific and
   category-relevant.
 
@@ -96,13 +98,13 @@ For manually packaged apps:
    `AppIcon.icns` output for a bundle icon. Inspect the existing catalog before
    installing the result and retain any platform or appearance variants still in use.
 
-4. Build the app. If the old icon remains visible, reinstall the iOS app or
-   restart Finder/Dock only after confirming the built bundle contains the new
-   icon metadata.
+4. Build and inspect the app bundle. If the new metadata is present but
+   the old icon remains, test a fresh Simulator before considering removal
+   of an existing installation. Preserve user data.
 
 ## Common Failure Modes
 
-- Source has alpha where iOS or App Store marketing disallows it.
+- The flat iOS base icon includes an alpha channel.
 - Artwork includes rounded corners: the iOS mask doubles the corner radius and
   makes the icon look inset.
 - Main object is too small: it looks like a texture at small sizes.

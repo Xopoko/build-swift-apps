@@ -7,21 +7,18 @@ description: "Plan subscription and IAP prices, regional availability, CSV impor
 
 Use current `asc` pricing families to inspect, dry-run, apply, and verify regional subscription/IAP prices.
 
-## Preconditions
+For an offline plan, work from supplied snapshots and label missing evidence.
+For current state, resolve the team, app, product, territory, billing plan
+and price point IDs. Use `asc pricing territories list --paginate` as needed.
 
-- `asc auth login` or `ASC_*`.
-- App/product IDs resolved; pass `--app` or use `ASC_APP_ID`.
-- Read the configured base territory. Resolve any ambiguity before drafting changes.
-- Run `asc pricing territories list --paginate` if territory IDs are unknown.
-
-## Workflow
-
-1. Resolve app, subscription, IAP, territory, and price point IDs before planning mutations.
-2. Inspect summaries and price lists first, especially the base territory and high-revenue localized territories.
-3. For PPP or regional bulk changes, prepare CSV with required `territory` and `price`; optional fields include `currency_code`, `start_date`, `preserved`, `preserve_current_price`, and `price_point_id`.
-4. Dry-run broad subscription CSV imports before applying.
-5. Show current and proposed prices, currencies, territories, dates, availability and existing subscriber treatment. Follow [ASC operations](../../shared/asc/operations.md) only for explicitly authorized changes. Verify the affected schedules and report partial results.
-6. Expect propagation delay in App Store Connect/storefronts. Older `asc subscriptions prices ...` paths may exist, but the `pricing` family is canonical.
+1. Compare proposed prices and availability with existing schedules, base
+   territory, local currencies, start dates and existing subscriber treatment.
+   Confirm any ambiguous billing plan or date before applying changes.
+2. Preview imports with `--dry-run`. Check resolved price points and all
+   affected rows. A planning request ends with the diff and unknowns.
+3. For expressly authorized changes follow [ASC operations](../../shared/asc/operations.md).
+   Re-read each affected schedule before retrying partial imports. Report
+   planned, applied, failed and still-unverified territories separately.
 
 ## References
 

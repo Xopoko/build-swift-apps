@@ -13,9 +13,11 @@ Mac. Start with the user-visible outcome that would prove the flow worked.
    input, window activation and fixture failures.
 2. Seed prerequisites outside the behavior under test. Exercise real input,
    permissions, persistence or window behavior when those are the goal.
-3. Locate controls by stable accessibility identifiers. Wait for the
-   relevant state with a bounded timeout. Assert the postcondition and keep
-   a screenshot or activity trace on failure.
+3. Scope stable accessibility identifiers to the intended window or row.
+   Establish the initial value so a stale result cannot pass. Wait for
+   the control to become actionable, perform the input and
+   [verify the outcome](../../shared/swiftui/verification.md) within a bounded timeout.
+   Keep a screenshot or activity trace on failure.
 4. Repeat under the original conditions. Preserve failed attempts and
    verify the requested tests ran. Report the command, run count, failures,
    changed behavior and unresolved flakiness.

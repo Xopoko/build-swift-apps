@@ -5,69 +5,31 @@ description: Diagnose Tuist generation errors and build or launch regressions in
 
 # Tuist Generation Doctor
 
-Use this skill to determine whether a Tuist-generated workspace problem is a
-project configuration issue, a dependency wiring issue, or a Tuist bug.
+Reproduce the earliest failing step with the original wrapper, pinned
+Tuist and Xcode versions, focus query, cache profile and lockfiles. Save
+the first relevant diagnostic before changing inputs. Stop the sequence
+on failure so a stale workspace or app cannot hide it.
 
-## Triage Route
+- **Install or manifest evaluation.** Check the owning root, helper
+  imports, pinned ProjectDescription API, environment inputs and resolved
+  revisions. Identify the [package integration](../tuist-workspace-navigator/SKILL.md#dependency-integration)
+  before invoking `tuist install`. Review unexpected lockfile changes.
+- **Generation.** Inspect target names, dependency cycles, paths and
+  overlapping source, resource or buildable folder entries. If a target
+  is missing, compare the focused graph with full generation. When
+  binary substitution is suspect, compare the same query with
+  `--cache-profile none` if [supported](https://tuist.dev/en/docs/cli/generate/run).
+  Hold other inputs fixed and restore the requested profile afterwards.
+- **Build or link.** Inspect the [generated workspace and selected scheme](../tuist-workspace-navigator/SKILL.md#generate-and-verify).
+  Trace missing products to consumer edges, custom configurations or
+  plugin outputs. For duplicate symbols compare static and dynamic
+  linkage across the app, frameworks and tests.
+- **Launch.** Verify the actual installed product, identifier and device
+  using the [Simulator workflow](../ios-simulator-debugger/SKILL.md#native-mac-fallback)
+  or [Mac debugger](../macos-runtime-debugger/SKILL.md). Compare embedded
+  frameworks, runpaths, resource bundles and entitlements with a known-good
+  build. Inspect linker flags if a missing Objective-C category is implicated.
 
-1. Classify the failure stage:
-   - generation: `tuist generate` or `tuist install`
-   - build: generated `.xcworkspace` exists but `xcodebuild` fails
-   - runtime: app builds but crashes or behaves incorrectly
-2. Capture the exact command, Tuist version, Xcode version, platform, scheme,
-   and relevant manifest snippets.
-3. Reproduce on the project Mac using the repository wrapper or pinned version.
-   Check the installed help before adapting commands. Keep lockfiles intact.
-4. Reduce to a minimal reproduction before filing or fixing a Tuist-level bug.
-
-## Commands
-
-```bash
-cd "$PROJECT_DIR"
-tuist version
-tuist install
-tuist generate --no-open
-```
-
-For build-stage failures, use the exact generated workspace. For an iOS simulator build:
-
-```bash
-xcodebuild build \
-  -workspace "$WORKSPACE" \
-  -scheme "$SCHEME" \
-  -destination "platform=iOS Simulator,id=$UDID" \
-  -derivedDataPath "$PROJECT_DIR/DerivedData"
-```
-
-For runtime-stage failures, use the same simulator UDID for the build destination, install, and launch:
-
-```bash
-xcrun simctl bootstatus "$UDID" -b &&
-  xcrun simctl install "$UDID" "$APP_PATH" &&
-  xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID"
-```
-
-## Common Causes
-
-- Missing `tuist install` before generation.
-- Source/resource globs that omit files or include Swift files as resources.
-- Package product type mismatches: static vs dynamic frameworks/libraries.
-- Missing SDK dependencies, entitlements, Info.plist values, or resource bundles.
-- Objective-C categories stripped from static dependencies; verify `-ObjC` or
-  targeted `-force_load`.
-- Generated workspace drift after manifest edits; regenerate before judging.
-
-## When It Looks Like A Tuist Bug
-
-Recheck the minimal reproduction against a newer release without changing the project's pinned version. If it persists, report:
-
-- minimal reproduction archive
-- failing command and output
-- Tuist/Xcode/macOS versions
-- whether generation, build, or runtime fails
-- what local configuration causes were ruled out
-
-## Output
-
-Return the failure stage, root cause, exact fix or next command, and proof from
-the latest generation/build/launch attempt.
+Fix the owning input and rerun through the original failure. Report the stage,
+cause, command and evidence. For a suspected Tuist defect, isolate a minimal
+reproduction with versions and redacted diagnostics. Keep project pins intact.

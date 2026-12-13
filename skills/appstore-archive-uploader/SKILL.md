@@ -15,7 +15,7 @@ distribution and App Review submission each require their own scope.
 
 ## Preconditions
 
-Xcode/CLT installed; signing identity/profiles or automatic signing available; ASC auth configured for upload/build lookup.
+Archives need full Xcode and working signing. Check ASC credentials for remote lookup or upload. An existing upload-ready file does not require a new archive.
 
 ## Version And Build
 
@@ -47,7 +47,8 @@ asc xcode export --archive-path ".asc/artifacts/App.xcarchive" \
 
 Use `--project "App.xcodeproj"` for project-only apps. Adapt the destination to the requested platform. Compare the archive and
 exported IPA with [the local preflight](../appstore-release-director/references/build-upload-submit.md#preflight).
-Use a bounded wait when processing must finish before the next step.
+For steps that depend on processing, check the exact build ID with
+[Build Monitor](../appstore-build-monitor/SKILL.md). Require VALID even if the upload command exited zero.
 
 For upload only use `asc builds upload`. The following commands are alternatives.
 Choose `publish` only if the additional effects are authorized. Do not upload the same build twice.
@@ -79,7 +80,7 @@ Report the artifact path, validation, upload and processing state separately.
 
 ## Fallback And Troubleshooting
 
-- Use raw `xcodebuild` only when `asc xcode archive/export --help` cannot cover an option; try `--xcodebuild-flag` first.
+- Check the project's build path and installed `xcodebuild -help` for platform-specific archive or export options.
 - For missing profiles inspect the team and profiles first. `-allowProvisioningUpdates` can modify Apple resources. Use it only with authorization.
 - Build number too low: resolve `asc builds next-build-number`, edit, rebuild, upload.
 - Missing macOS icon: fix ICNS/asset catalog sizes, rebuild, export/upload.

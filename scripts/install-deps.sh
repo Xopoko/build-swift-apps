@@ -20,20 +20,19 @@ manual setup instructions for tools that cannot be installed safely.
 
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
+  remote       Python and OpenSSH client for builds on a configured Mac
   mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
-  github       GitHub CLI workflows
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
   screenshots  Store screenshot capture/generation tools, AXe, and Node dependencies
-  performance  ETTrace and build-performance tooling
-  firmware     ipsw firmware analysis
-  simulator    RocketSim app, bundled CLI, and serve-sim browser mirror prerequisites
+  performance  Instruments, memory graphs, ETTrace and build performance
+  simulator    RocketSim CLI and serve-sim browser mirror prerequisites
   all          All profiles
 
 Options:
   --profile NAME   Add a profile. Can be repeated.
   --all            Install/check every profile.
-  --skip TOOL      Skip a tool. Can be repeated. Examples: gh, node, asc, axe.
+  --skip TOOL      Skip a tool. Can be repeated. Examples: node, asc, axe.
   --dry-run        Print actions without running installers.
   --yes            Do not prompt before installable actions.
   --no-brew        Do not use Homebrew. Print manual instructions instead.
@@ -60,19 +59,18 @@ add_profile() {
   local profile="$1"
   if [[ "$profile" == "all" ]]; then
     add_profile core
+    add_profile remote
     add_profile mcp
-    add_profile github
     add_profile tuist
     add_profile app-store
     add_profile screenshots
     add_profile performance
-    add_profile firmware
     add_profile simulator
     return
   fi
 
   case "$profile" in
-    core|mcp|github|tuist|app-store|screenshots|performance|firmware|simulator) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -113,11 +111,12 @@ request_profile_tools() {
       request_tool git
       request_tool python3
       ;;
+    remote)
+      request_tool python3
+      request_tool ssh
+      ;;
     mcp)
       request_tool node
-      ;;
-    github)
-      request_tool gh
       ;;
     tuist)
       request_tool tuist
@@ -135,9 +134,6 @@ request_profile_tools() {
       request_tool xcode
       request_tool python3
       request_tool ettrace
-      ;;
-    firmware)
-      request_tool ipsw
       ;;
     simulator)
       request_tool xcode
@@ -209,6 +205,13 @@ require_manual() {
 
 install_xcode() {
   local ok=true
+  if contains app-store "${selected_profiles[@]}" && ! command -v syspolicy_check >/dev/null 2>&1; then
+    echo "Optional syspolicy_check requires macOS 14 or newer."
+  fi
+  if contains performance "${selected_profiles[@]}"; then
+    xcrun --find xctrace >/dev/null 2>&1 || echo "Select full Xcode for Instruments."
+    command -v leaks >/dev/null 2>&1 || echo "Memory graph inspection needs the macOS leaks tool."
+  fi
   if ! swift_plugin_has_test_summary; then
     echo "Optional guarded Xcode tests need xcresulttool get test-results summary. Select a supporting Xcode."
   fi
@@ -257,14 +260,6 @@ install_node() {
     return
   fi
   brew_install node "a current Node.js LTS with npm and npx for the selected profiles"
-}
-
-install_gh() {
-  if command -v gh >/dev/null 2>&1; then
-    echo "gh already available."
-    return
-  fi
-  brew_install gh "GitHub workflows"
 }
 
 install_tuist() {
@@ -369,30 +364,13 @@ install_ettrace() {
   brew_install emergetools/homebrew-tap/ettrace "iOS simulator ETTrace profiling"
 }
 
-install_ipsw() {
-  if command -v ipsw >/dev/null 2>&1; then
-    echo "ipsw already available."
-    return
-  fi
-  brew_install blacktop/tap/ipsw "Apple firmware and binary analysis"
-}
-
 install_rocketsim() {
-  local candidates=(
-    "/Applications/RocketSim.app"
-    "/Applications/RocketSim 2.app"
-    "$HOME/Applications/RocketSim.app"
-    "$HOME/Applications/RocketSim 2.app"
-  )
-  local app
-  for app in "${candidates[@]}"; do
-    if [[ -f "$app/Contents/Resources/Agent-Skill/SKILL.md" && -x "$app/Contents/Helpers/rocketsim" ]]; then
-      echo "RocketSim already available at $app."
-      return
-    fi
-  done
-
-  require_manual RocketSim "Install a current RocketSim.app build that includes Contents/Resources/Agent-Skill/SKILL.md and Contents/Helpers/rocketsim."
+  local cli
+  if cli="$(swift_plugin_rocketsim_cli)"; then
+    echo "RocketSim CLI available at $cli."
+  else
+    require_manual RocketSim "Install the CLI in RocketSim Settings > CLI & Agent."
+  fi
 }
 
 install_tool() {
@@ -406,8 +384,14 @@ install_tool() {
     xcode) install_xcode ;;
     git) install_git ;;
     python3) install_python3 ;;
+    ssh)
+      if command -v ssh >/dev/null 2>&1; then
+        echo "SSH client already available."
+      else
+        require_manual ssh "Install the OpenSSH client on the calling computer."
+      fi
+      ;;
     node) install_node ;;
-    gh) install_gh ;;
     tuist) install_tuist ;;
     asc) install_asc ;;
     axe) install_axe ;;
@@ -418,7 +402,6 @@ install_tool() {
       fi
       ;;
     ettrace) install_ettrace ;;
-    ipsw) install_ipsw ;;
     rocketsim) install_rocketsim ;;
     *)
       echo "Unknown tool: $tool" >&2

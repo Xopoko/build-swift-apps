@@ -21,8 +21,9 @@ app may run in different processes.
   an automation cannot continue as if a write succeeded.
 - Add an `AppShortcutsProvider` when discoverable phrases are needed.
   For schema or Siri-specific requests check [system surfaces](references/system-surfaces.md).
-  See [action selection](references/first-pass-checklist.md) or
-  [patterns](references/example-patterns.md) only for design questions.
+  For an intent or query shared with extensions, verify which process
+  executes it. Check [execution targets](references/system-surfaces.md#execution)
+  on iOS 27+ before relying on app-only state.
 
 Build the app and affected extensions, inspect metadata extraction diagnostics,
 and invoke the action from the intended surface when available. Test an

@@ -2,9 +2,9 @@
 
 ## Supported Locales
 
-Apple's current App Store localization reference is authoritative. When an App
-Store version ID is available, also check the live CLI catalog with
-`asc localizations supported-locales --version "VERSION_ID" --output table`.
+Check supported locales on the actual product or group. The CLI's
+`asc localizations supported-locales` reports its catalog for App Store
+version metadata and cannot establish product localization support.
 
 ## Resolve IDs
 

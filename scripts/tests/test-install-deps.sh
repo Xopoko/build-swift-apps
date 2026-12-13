@@ -33,4 +33,18 @@ if grep -F "== node ==" "$fixture_root/no-requests.out" >/dev/null; then
   exit 1
 fi
 
+run_case remote --profile remote --dry-run
+grep -Fx '== ssh ==' "$fixture_root/remote.out" >/dev/null
+grep -Fx '== python3 ==' "$fixture_root/remote.out" >/dev/null
+if grep -Fx '== xcode ==' "$fixture_root/remote.out" >/dev/null; then
+  echo "The client should not require Xcode" >&2
+  exit 1
+fi
+
+run_case all-profiles --all --dry-run
+if grep -E '^== (ipsw|gh) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
+  echo "Requested a tool without a corresponding workflow" >&2
+  exit 1
+fi
+
 echo "install-deps tests passed"

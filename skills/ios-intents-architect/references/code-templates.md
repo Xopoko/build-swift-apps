@@ -34,7 +34,7 @@ struct OpenComposerIntent: AppIntent {
 For a single-scene app running the intent in the app process, the scene can
 observe this queue, handle the first route when ready, then remove it exactly
 once. A real multiwindow app needs an explicit target scene. Use a durable
-handoff for a separate process.
+handoff for a separate process. See [process selection](system-surfaces.md#execution) for shared targets on iOS 27+.
 
 ```swift
 import Observation

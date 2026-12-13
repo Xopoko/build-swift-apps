@@ -4,13 +4,6 @@
 
 Use a local binding for one presenter. Share a destination enum when multiple screens coordinate presentation.
 
-## Core architecture
-
-- Define a `SheetDestination` enum that describes every modal and is `Identifiable`.
-- Store the current sheet in a router object (`presentedSheet: SheetDestination?`).
-- Create a view modifier like `withSheetDestinations(...)` that maps the enum to concrete sheet views.
-- Inject the router into the environment so child views can set `presentedSheet` directly.
-
 ## Example: item-driven local sheet
 
 Use this when sheet state is local to one screen and does not need centralized routing.
@@ -90,12 +83,17 @@ Wrap sheet content in a `NavigationStack` so it can push within the modal.
 
 ```swift
 struct NavigationSheet<Content: View>: View {
-  var content: () -> Content
+  @Environment(\.dismiss) private var dismiss
+  @ViewBuilder let content: () -> Content
 
   var body: some View {
     NavigationStack {
       content()
-        .toolbar { CloseToolbarItem() }
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Close") { dismiss() }
+          }
+        }
     }
   }
 }
@@ -141,8 +139,7 @@ struct EditItemSheet: View {
 
 ## Design choices to keep
 
-- Centralize sheet routing so features can present modals without wiring bindings through many layers.
-- Use `sheet(item:)` to guarantee a single sheet is active and to drive presentation from the enum.
+- Scope shared presentation to the closest common presenter. In multiwindow apps, keep independent state per window.
 - A single optional destination already enforces mutual exclusion. Include the case and record ID in identity so editing another record never reuses a stale draft.
 - Keep sheet views lightweight and composed from smaller views; avoid large monoliths.
 - Let sheets own their actions and call `dismiss()` internally instead of forwarding `onCancel` or `onConfirm` closures through many layers.

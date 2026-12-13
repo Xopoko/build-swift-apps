@@ -1,6 +1,6 @@
 ---
 name: appstore-connect-cli
-description: "Use asc for App Store Connect authentication, command discovery, API requests, schemas and pagination."
+description: "Use asc to resolve App Store Connect IDs, check authentication, discover commands and inspect API schemas."
 ---
 
 # App Store Connect CLI
@@ -8,6 +8,10 @@ description: "Use asc for App Store Connect authentication, command discovery, A
 Check `asc version` and `asc auth status` when needed. Use
 [ASC operations](../../shared/asc/operations.md) for writes. Route Apple Ads
 credentials and campaigns to `appstore-ads-operator`.
+
+For names, bundle IDs, versions, builds, TestFlight or review IDs use
+[resource lookup](references/resolve-ids.md). Report ambiguous matches.
+A lookup ends with IDs and their evidence.
 
 ## Discovery
 

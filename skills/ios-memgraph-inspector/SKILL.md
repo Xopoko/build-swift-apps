@@ -12,11 +12,15 @@ Inspect a live simulator process or an existing `.memgraph` on macOS. Memory gra
 1. Build, launch, and drive the exact flow that should release objects.
 2. Capture with `scripts/capture_sim_memgraph.sh`.
 3. Summarize with `scripts/summarize_memgraph_leaks.py`.
-4. For app-owned leaked types, inspect ownership with `leaks --traceTree=<address> <file.memgraph>` and grouped leak evidence.
-5. Patch the smallest retaining edge, then recapture the same flow/simulator when possible.
+4. For app-owned leaked types, inspect ownership with `leaks --noContent --traceTree=<address> <file.memgraph>` and grouped leak evidence.
+5. For a requested fix, change the retaining edge and recapture the same flow on the same Simulator.
 6. Report before/after counts, disappeared root types or paths, remaining leaks, memgraph paths, and build/test proof.
 
-Do not claim a fix from a smaller memgraph alone; prove the specific type or ownership path disappeared.
+Compare the same lifetime and ownership path before and after the change.
+A zero leak count can miss reachable objects retained by a cache, callback
+or task. Check surviving instances and paths to roots in Xcode's memory
+graph. The helpers use `--noContent` to omit allocation descriptions.
+Treat even those graphs and stack traces as private.
 
 ## Capture
 
@@ -49,7 +53,7 @@ Summarize:
   --out /path/to/leak-summary.md
 ```
 
-Use `--trace-limit` sparingly. If `traceTree` says `Found 0 roots referencing`, treat it as an unreachable/self-retained candidate and inspect `leaks --groupByType <file.memgraph>` plus source.
+Use `--trace-limit` sparingly. If `traceTree` says `Found 0 roots referencing`, treat it as an unreachable/self-retained candidate and inspect `leaks --noContent --groupByType <file.memgraph>` plus source.
 
 ## Root-Cause Rules
 

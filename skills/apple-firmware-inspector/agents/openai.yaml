@@ -1,6 +1,0 @@
-interface:
-  display_name: "Apple Firmware Inspector"
-  short_description: "Inspect Apple firmware and Mach-O files"
-  default_prompt: "Use $apple-firmware-inspector to locate symbols in this dyld shared cache."
-policy:
-  allow_implicit_invocation: false

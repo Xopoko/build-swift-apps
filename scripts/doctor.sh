@@ -17,14 +17,13 @@ Checks host tools used by the Build Swift Apps plugin.
 
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
+  remote       Python and OpenSSH client for builds on a configured Mac
   mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
-  github       GitHub CLI workflows
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
   screenshots  Store screenshot capture/generation tools, AXe, and Node dependencies
-  performance  ETTrace and build-performance tooling
-  firmware     ipsw firmware analysis
-  simulator    RocketSim app, bundled CLI, and serve-sim browser mirror prerequisites
+  performance  Instruments, memory graphs, ETTrace and build performance
+  simulator    RocketSim CLI and serve-sim browser mirror prerequisites
   all          All profiles
 
 Options:
@@ -51,19 +50,18 @@ add_profile() {
   local profile="$1"
   if [[ "$profile" == "all" ]]; then
     add_profile core
+    add_profile remote
     add_profile mcp
-    add_profile github
     add_profile tuist
     add_profile app-store
     add_profile screenshots
     add_profile performance
-    add_profile firmware
     add_profile simulator
     return
   fi
 
   case "$profile" in
-    core|mcp|github|tuist|app-store|screenshots|performance|firmware|simulator) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -209,33 +207,12 @@ check_python_runtime() {
 }
 
 check_rocketsim() {
-  already_checked "rocketsim-app" && return
-
-  local running_app=""
-  local pid=""
-  pid="$(pgrep -x RocketSim 2>/dev/null | head -1 || true)"
-  if [[ -n "$pid" ]]; then
-    running_app="$(ps -o command= -p "$pid" 2>/dev/null | sed 's#/Contents/MacOS/RocketSim$##' || true)"
+  local cli
+  if cli="$(swift_plugin_rocketsim_cli)"; then
+    result_ok "RocketSim CLI" "$cli"
+  else
+    result_missing optional "RocketSim CLI" "Install the CLI in RocketSim Settings > CLI & Agent."
   fi
-
-  local candidates=()
-  [[ -n "$running_app" ]] && candidates+=("$running_app")
-  candidates+=(
-    "/Applications/RocketSim.app"
-    "/Applications/RocketSim 2.app"
-    "$HOME/Applications/RocketSim.app"
-    "$HOME/Applications/RocketSim 2.app"
-  )
-
-  local app
-  for app in "${candidates[@]}"; do
-    if [[ -f "$app/Contents/Resources/Agent-Skill/SKILL.md" && -x "$app/Contents/Helpers/rocketsim" ]]; then
-      result_ok "RocketSim" "$app"
-      return
-    fi
-  done
-
-  result_missing optional "RocketSim" "Install RocketSim.app with bundled Agent Skill and CLI for RocketSim workflows."
 }
 
 check_screenshot_deps() {
@@ -281,13 +258,14 @@ check_profile() {
       check_executable iconutil /usr/bin/iconutil required "macOS icon utility should exist at /usr/bin/iconutil."
       check_executable spctl /usr/sbin/spctl optional "macOS Gatekeeper tool should exist at /usr/sbin/spctl."
       ;;
+    remote)
+      check_python_runtime
+      check_command ssh required "Install the OpenSSH client on the calling computer."
+      ;;
     mcp)
       check_node_runtime "$profile"
       check_command npm required "Install Node.js, for example: brew install node."
       check_command npx required "Install Node.js, for example: brew install node."
-      ;;
-    github)
-      check_command gh optional "Install GitHub CLI: brew install gh."
       ;;
     tuist)
       check_command mise optional "Install mise: brew install mise."
@@ -295,6 +273,7 @@ check_profile() {
       ;;
     app-store)
       check_command asc optional "Install App Store Connect CLI: brew install asc. Configure with: asc auth login --key-id ... --issuer-id ... --private-key /path/to/AuthKey.p8"
+      check_command syspolicy_check optional "Use on macOS 14+ for app distribution checks."
       check_xcrun_tool notarytool optional "Install full Xcode for notarization workflows."
       check_xcrun_tool stapler optional "Install full Xcode for notarization workflows."
       check_executable codesign /usr/bin/codesign optional "Install Xcode or Command Line Tools."
@@ -310,14 +289,13 @@ check_profile() {
       check_screenshot_deps
       ;;
     performance)
+      check_xcrun_tool xctrace optional "Select full Xcode for Instruments."
+      check_command leaks optional "Use the macOS leaks tool for memory graphs."
       check_command ettrace optional "Install ETTrace runner: brew install emergetools/homebrew-tap/ettrace."
       check_python_runtime
       check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_command dwarfdump optional "Install Xcode or Command Line Tools."
-      ;;
-    firmware)
-      check_command ipsw optional "Install ipsw: brew install blacktop/tap/ipsw."
       ;;
     simulator)
       check_xcode_runtime

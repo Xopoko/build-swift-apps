@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 64 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 60 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -82,6 +82,9 @@ name the skill in your prompt. In Claude Code, call a skill with
 > Use `ios-simulator-debugger` to build and run this app. Show the first
 > screen with `ios-simulator-browser` and summarize any launch errors.
 
+> Use [remote-mac-runner](skills/remote-mac-runner/SKILL.md) to compare the
+> changed files with the Mac checkout before testing the scheme over SSH.
+
 > Use `xcode-build-strategist` to measure clean and incremental builds.
 > Recommend changes based on the timing data.
 
@@ -118,7 +121,8 @@ result bundle verification. They use the decision reuse approach from
 [HarnessMM](https://github.com/microsoft/HarnessMinusMinus) locally.
 No model API key or additional service is needed.
 
-The [preview launcher](skills/ios-simulator-browser/SKILL.md#swiftui-preview-workflow)
+Use [Time Profiler](shared/cpu-profiling.md) for a CPU sample without
+changing the app. The [preview launcher](skills/ios-simulator-browser/SKILL.md#swiftui-preview-workflow)
 runs previews from SwiftUI packages in iOS Simulator.
 
 ## Included skills
@@ -134,6 +138,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `swift-migration` | Upgrade Swift, compare Xcode and CI toolchains and migrate language modes per target. |
 | `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and data races. |
 | `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
+| `remote-mac-runner` | Check selected files in a Mac checkout and run SwiftPM or Xcode over configured SSH. |
 | `macos-runtime-debugger` | Build, launch, log, and debug local macOS apps and desktop executables. |
 | `macos-swiftpm-runner` | Build, run, and test SwiftPM-first macOS packages and command-line tools. |
 | `macos-test-diagnoser` | Triage failing Xcode or SwiftPM test runs and separate real regressions from setup issues. |
@@ -146,10 +151,10 @@ runs previews from SwiftUI packages in iOS Simulator.
 | --- | --- |
 | `ios-simulator-browser` | Mirror a Simulator in a browser and hot reload SwiftUI package previews. |
 | `ios-simulator-debugger` | Build, run, inspect and debug Simulator apps with MobileBuildMCP or native Xcode tools. |
-| `ios-rocketsim-operator` | Use RocketSim's bundled agent skill and CLI for visible simulator UI interaction. |
+| `ios-rocketsim-operator` | Use the RocketSim CLI to inspect and interact with a running Simulator. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
-| `swiftui-performance-inspector` | Audit SwiftUI performance from code structure before asking for profiling evidence. |
+| `swiftui-performance-inspector` | Diagnose hangs, hitches and repeated SwiftUI updates from source or Instruments traces. |
 
 ### SwiftUI, AppKit, and product UI
 
@@ -157,13 +162,11 @@ runs previews from SwiftUI packages in iOS Simulator.
 | --- | --- |
 | `ios-swiftui-architect` | Build iOS SwiftUI screens with navigation, layout, state, forms, sheets, and media patterns. |
 | `macos-swiftui-architect` | Build macOS SwiftUI scenes, commands, toolbars, settings, split views, and menu bar extras. |
-| `swiftui-view-architect` | Refactor SwiftUI views into stable, testable, dependency-explicit components. |
-| `macos-view-architect` | Refactor macOS SwiftUI scenes and sidebar/detail structures. |
+| `swiftui-view-architect` | Split SwiftUI views and Mac window roots while keeping state and focus intact. |
 | `macos-appkit-bridge` | Bridge SwiftUI to AppKit only where native macOS behavior needs it. |
 | `macos-window-architect` | Tune macOS 15+ SwiftUI windows, placement, restoration, and scene behavior. |
 | `ios-intents-architect` | Design App Intents, entities, queries, and shortcuts for Siri, Spotlight, widgets, and controls. |
-| `macos-liquid-glass-designer` | Adopt modern macOS SwiftUI design and Liquid Glass conventions. |
-| `ios-liquid-glass-designer` | Implement and review iOS 26+ Liquid Glass SwiftUI features. |
+| `swiftui-liquid-glass-designer` | Implement and review Liquid Glass across iOS, iPadOS and macOS, with older OS fallbacks. |
 
 ### Xcode build performance
 
@@ -195,14 +198,14 @@ TestFlight, submission readiness, metadata and localization, screenshots,
 signing, notarization, subscriptions/IAP pricing, crash triage, Apple Ads, and
 workflow automation.
 
-Skills: `appstore-connect-cli`, `appstore-id-resolver`, `appstore-archive-uploader`,
+Skills: `appstore-connect-cli`, `appstore-archive-uploader`,
 `appstore-build-monitor`, `appstore-testflight-coordinator`, `appstore-release-planner`,
 `appstore-review-readiness`, `appstore-metadata-sync`, `appstore-metadata-localizer`,
 `appstore-release-notes-writer`, `appstore-aso-auditor`, `appstore-screenshot-validator`,
 `appstore-screenshot-pipeline`, `appstore-signing-setup`, `appstore-notary-runner`,
 `appstore-record-creator`, `appstore-ads-operator`, `appstore-pricing-planner`,
 `appstore-subscription-localizer`, `appstore-revenuecat-sync`,
-`appstore-crash-insights`, `appstore-workflow-runner`, `appstore-wall-publisher`.
+`appstore-crash-insights`, `appstore-workflow-runner`.
 
 ### Tuist and generated projects
 
@@ -213,12 +216,11 @@ Skills: `appstore-connect-cli`, `appstore-id-resolver`, `appstore-archive-upload
 | `tuist-generation-doctor` | Reproduce and triage generation or post-generation build failures. |
 | `tuist-flaky-test-stabilizer` | Use Tuist test insights to investigate and fix flaky test cases. |
 
-### Research and low-level Apple work
+### Community research
 
 | Skill | Purpose |
 | --- | --- |
 | `apple-dev-research` | Search Apple Dev Search for Swift, SwiftUI, Xcode, iOS, and macOS community writing. |
-| `apple-firmware-inspector` | Use the `ipsw` CLI for Apple firmware, dyld shared cache, Mach-O, entitlements, and private API research. |
 
 </details>
 

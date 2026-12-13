@@ -32,31 +32,40 @@ struct MediaPreview: View {
 }
 ```
 
-## Example: matched geometry within a view
+## In-place geometry changes
+
+For a view that moves between two positions in one hierarchy, match
+the outgoing and incoming views in the same animated update. Keep
+one active source per ID in the namespace. Replacing only a symbol
+inside a stationary image has no geometry change to animate.
 
 ```swift
-struct ToggleBadge: View {
-  @Namespace private var space
-  @State private var isOn = false
+struct MovingBadge: View {
+    @Namespace private var group
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pinned = false
 
-  var body: some View {
-    Button {
-      withAnimation(.spring) { isOn.toggle() }
-    } label: {
-      Image(systemName: isOn ? "eye" : "eye.slash")
-        .matchedGeometryEffect(id: "icon", in: space)
+    private var badge: some View {
+        Image(systemName: "pin.fill")
+            .matchedGeometryEffect(id: "pin", in: group)
     }
-  }
+
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .default) { pinned.toggle() }
+        } label: {
+            HStack {
+                if pinned { badge }
+                Text(pinned ? "Unpin" : "Pin")
+                Spacer()
+                if !pinned { badge }
+            }
+            .contentShape(Rectangle())
+        }
+    }
 }
 ```
 
-## Design choices to keep
-
-- Prefer `matchedTransitionSource` for cross-screen transitions.
-- Keep source and destination sizes reasonable to avoid jarring scale changes.
-- Use `withAnimation` for state-driven transitions.
-
-## Pitfalls
-
-- Don’t use unstable IDs; it breaks the transition.
-- Avoid mismatched shapes (e.g., square to circle) unless the design expects it.
+Exercise rapid reversals, dismissal after a data update and Reduce Motion.
+For more on matching and source selection see
+[Apple's geometry rules](https://developer.apple.com/documentation/swiftui/view/matchedgeometryeffect(id:in:properties:anchor:issource:)).

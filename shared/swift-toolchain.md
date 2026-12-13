@@ -4,6 +4,12 @@ Start with the command that actually built the failing artifact. A shell,
 Xcode, CI, an extension and its host can all use different settings.
 Compare the same scheme, configuration and destination.
 
+`swiftc -parse` checks syntax. `swiftc -typecheck` checks types for the
+supplied inputs and flags. Rebuild the affected target to verify its
+generated sources, dependencies and build settings. A build with
+`CODE_SIGNING_ALLOWED=NO` leaves signing and installation unverified.
+Use [build and test evidence](build-evidence.md) to report what ran.
+
 ## Collect just the relevant fields
 
 Set `PLUGIN_ROOT` to this plugin's absolute root. Run the

@@ -5,83 +5,41 @@ description: Plan or implement an Xcode-to-Tuist migration and compare build, si
 
 # Tuist Migration Planner
 
-For planning requests, return the target mapping, risks and parity checks
-before generating any files. For implementation, use the project-pinned
-Tuist version and build on the Mac. Preserve the original project for comparison.
+For a plan, return the target mapping, risks and parity checks. Only
+generate files for implementation. Use the project's pinned Tuist and
+Xcode versions on the build Mac.
 
-## Workflow
+## Map the original project
 
-1. Baseline the current Xcode project.
-2. Inventory targets, schemes, settings, scripts, resources, entitlements, and
-   dependencies.
-3. Create minimal Tuist manifests.
-4. Generate, build, and launch.
-5. Fix gaps iteratively and document every intentional divergence.
+Capture the working build or first existing failure. Preserve the actual
+workspace or project, shared schemes, configurations, SDK, destination and
+test plans. Compare effective `xcodebuild -showBuildSettings` per target,
+including deployment target, Swift mode, isolation, bundle ID, Info.plist,
+signing and entitlements. Keep build artifacts separate for each graph.
 
-## Baseline First
+Use [a distinct project name](https://tuist.dev/en/docs/guides/features/projects/adoption/migrate/xcode-project)
+such as `App-Tuist` during migration. Check both generated project and
+workspace paths for collisions before generation. Preserve the original
+project and all user edits.
 
-Capture a known-good command before writing manifests. For an iOS example, select one available simulator UDID and use it for both builds:
+- Map target edges, products, build scripts and resources in `Project.swift`.
+  Preserve script order and input/output lists. Reuse shared xcconfigs.
+- Check `Tuist.swift` for generation defaults. Map multi-project schemes
+  and test actions in `Workspace.swift` as needed.
+- Match the original dependency revisions, product types, plugin execution
+  and resource bundle access. Choose the [integration per product](../tuist-workspace-navigator/SKILL.md#dependency-integration).
 
-```bash
-xcodebuild build \
-  -project App.xcodeproj \
-  -scheme App \
-  -configuration Debug \
-  -destination "platform=iOS Simulator,id=$UDID" \
-  -derivedDataPath DerivedDataBaseline
-```
+## Verify both graphs
 
-Record the scheme, configuration, deployment targets, bundle identifiers,
-Info.plist paths, entitlements, build scripts, and package graph.
+[Generate the full workspace](../tuist-workspace-navigator/SKILL.md#generate-and-verify)
+and repeat the original build against its corresponding scheme. Compare
+effective settings and actual test identities, counts, skips and failures.
+A generated scheme may omit the app host or a test target.
 
-## Create Manifests
+Launch both products on the same destination. For [iOS Simulator](../ios-simulator-debugger/SKILL.md#native-mac-fallback)
+derive each app path and identifier from its own build settings. Check
+localized resources, embedded frameworks and extensions. When distribution
+is in scope, compare archived entitlements and the existing export workflow.
 
-- `Tuist.swift`: keep generation options explicit.
-- `Project.swift`: model targets, sources, resources, scripts, settings, and
-  dependencies.
-- `Tuist/Package.swift`: declare external Swift packages and product mappings.
-- `.xcconfig`: move large or shared build settings out of manifests when useful.
-
-Keep the first generated graph close to the original project. Defer cleanup
-until the generated workspace builds and launches.
-
-## Generate And Build
-
-```bash
-tuist install
-tuist generate --no-open
-xcodebuild build \
-  -workspace App.xcworkspace \
-  -scheme App \
-  -configuration Debug \
-  -destination "platform=iOS Simulator,id=$UDID" \
-  -derivedDataPath DerivedDataTuist
-```
-
-## Validate Runtime
-
-```bash
-xcrun simctl bootstatus "$UDID" -b &&
-  xcrun simctl install "$UDID" DerivedDataTuist/Build/Products/Debug-iphonesimulator/App.app &&
-  xcrun simctl launch --console-pty "$UDID" com.example.app
-```
-
-Run the same test plans or selectors on the original and generated projects. Compare which tests actually ran and their results.
-
-Launch both builds and exercise the features that depend on resources or embedded frameworks. For signed distribution, compare the effective signing settings and entitlements, and run the project's existing archive/export workflow if in scope. Report which parity checks ran.
-
-## Common Fixes
-
-- Add missing Apple SDK frameworks with explicit SDK dependencies.
-- Move generated Swift files into sources and generated asset/resource outputs
-  into resources.
-- Use package resource declarations for `Bundle.module` assets.
-- Match package product types to the original linker behavior.
-- Preserve signing, app groups, associated domains, and hardened runtime
-  settings for app and extension targets.
-- Keep build scripts ordered and declare inputs/outputs where possible.
-
-## Output
-
-Return the migration status, files changed, unresolved parity gaps, and the
-exact baseline and generated validation commands with results.
+Report the files changed, commands, observed differences and remaining
+parity gaps. Separate intentional changes from migration regressions.

@@ -31,3 +31,48 @@
 {"id":"31","task":"Fix a Sendable diagnostic after enabling MainActor by default. Keep the current mode and flags.","skill":"swift-concurrency"}
 {"id":"32","task":"After the package switched to Swift Build our incremental builds regressed. Compare the package graph and engine cost.","skill":"swiftpm-build-inspector"}
 {"id":"33","task":"A shared XCTAssert helper inside @Test warns and returns success. Convert it so failed expectations fail the unit test.","skill":"swift-testing"}
+{"id":"34","task":"Split this large Mac sidebar into smaller SwiftUI views without changing what the focused window's commands edit.","skill":"swiftui-view-architect"}
+{"id":"35","task":"Adopt Liquid Glass on the iPad toolbar, with an ordinary working button on iOS 18.","skill":"swiftui-liquid-glass-designer"}
+{"id":"36","task":"На macOS при переходе на Liquid Glass текст в панели инструментов теряется на фоне документа. Проверь контраст.","skill":"swiftui-liquid-glass-designer"}
+{"id":"37","task":"Resolve the App Store Connect version ID and TestFlight group ID from a bundle ID. No edits or distributions.","skill":"appstore-connect-cli"}
+{"id":"38","task":"Изучи, почему основное окно приложения на Mac закрывается из-за отсутствующей библиотеки @rpath при запуске.","skill":"macos-runtime-debugger"}
+{"id":"39","task":"Build just the executable product of this Swift package and run it with my sample file on macOS.","skill":"macos-swiftpm-runner"}
+{"id":"40","task":"Add privacy-preserving Logger events for Mac document import and confirm the events show up.","skill":"macos-telemetry-probe"}
+{"id":"41","task":"Check this Developer ID installer and its nested helpers before notarization. Do not send anything to Apple.","skill":"macos-notarization-packager"}
+{"id":"42","task":"Add a menu bar extra, a Settings scene and a keyboard shortcut to this Mac SwiftUI app.","skill":"macos-swiftui-architect"}
+{"id":"43","task":"Embed an existing NSTextView in SwiftUI, including delegate lifetime and selection updates.","skill":"macos-appkit-bridge"}
+{"id":"44","task":"Implement adaptive iPhone and iPad tabs and keep the selected document visible when rotating.","skill":"ios-swiftui-architect"}
+{"id":"45","task":"Inspect this booted Simulator with RocketSim. Its CLI reports accessibility_unavailable.","skill":"ios-rocketsim-operator"}
+{"id":"46","task":"Interpret this processed ETTrace output from iOS scrolling using the app dSYMs.","skill":"ios-ettrace-profiler"}
+{"id":"47","task":"Record a Time Profiler trace of this running iOS Simulator app without modifying the app target.","skill":"ios-simulator-debugger"}
+{"id":"48","task":"Plan a migration of this hand-written Xcode workspace to Tuist. Keep the existing project working.","skill":"tuist-migration-planner"}
+{"id":"49","task":"Add a resource bundle to a generated Tuist workspace. Where does its declaration belong?","skill":"tuist-workspace-navigator"}
+{"id":"50","task":"Use the Tuist Test Insights case history to reproduce and fix this flaky case.","skill":"tuist-flaky-test-stabilizer"}
+{"id":"51","task":"Audit why our Xcode Run Script phase executes even when its inputs are unchanged. Don't edit yet.","skill":"xcode-project-auditor"}
+{"id":"52","task":"Our Xcode build is slow. Find the bottleneck and prioritize changes across the project.","skill":"xcode-build-strategist"}
+{"id":"53","task":"We chose to add the missing build phase output paths. Implement the optimization and compare timings.","skill":"xcode-build-tuner"}
+{"id":"54","task":"Prepare our app icon for Icon Composer and verify that the Mac app uses it.","skill":"app-icon-studio"}
+{"id":"55","task":"Compare keyword spend across Apple Ads campaigns and report the worst performers. Keep bids unchanged.","skill":"appstore-ads-operator"}
+{"id":"56","task":"Export a signed IPA from the archive and upload it once. Stop before beta distribution.","skill":"appstore-archive-uploader"}
+{"id":"57","task":"Audit keyword coverage in our store title and subtitle for App Store search visibility.","skill":"appstore-aso-auditor"}
+{"id":"58","task":"Summarize the TestFlight crash reports and identify which beta build started the regression.","skill":"appstore-crash-insights"}
+{"id":"59","task":"Переведи название, подзаголовок и описание страницы App Store на польский. Не публикуй.","skill":"appstore-metadata-localizer"}
+{"id":"60","task":"Compare our listing JSON with App Store Connect and show a dry run of the sync.","skill":"appstore-metadata-sync"}
+{"id":"61","task":"Plan a new regional price schedule for an auto-renewable subscription. Leave current customers alone.","skill":"appstore-pricing-planner"}
+{"id":"62","task":"Create the New App record in App Store Connect for this registered bundle ID.","skill":"appstore-record-creator"}
+{"id":"63","task":"Coordinate an iOS release from signing and archive through upload and TestFlight, stopping before App Review.","skill":"appstore-release-director"}
+{"id":"64","task":"Check the submission status of this App Store review item, without staging another one.","skill":"appstore-review-readiness"}
+{"id":"65","task":"Run the Simulator capture plan for raw storefront screenshots in three locales. No artwork.","skill":"appstore-screenshot-pipeline"}
+{"id":"66","task":"Turn this set of raw screenshots into localized marketing panels with captions.","skill":"appstore-screenshot-studio"}
+{"id":"67","task":"Set up an iOS distribution provisioning profile for an existing app extension.","skill":"appstore-signing-setup"}
+{"id":"68","task":"Assign this processed beta build to one existing internal TestFlight group.","skill":"appstore-testflight-coordinator"}
+{"id":"69","task":"Check the steps and variables in our named asc workflow and validate it without running it.","skill":"appstore-workflow-runner"}
+{"id":"70","task":"Extract kernel caches from archived phone firmware for a device-history study. There is no app project.","skill":"none"}
+{"id":"71","task":"Open a PR to list a product on a third-party promotional wall. No Apple release or app work.","skill":"none"}
+{"id":"72","task":"Explain a Swift struct's synthesized memberwise initializer without modifying any files.","skill":"direct"}
+{"id":"73","task":"I edited two Swift files on Windows. Verify the copy on the Mac matches before the SSH build. Do not upload my tree.","skill":"remote-mac-runner"}
+{"id":"74","task":"PowerShell loses the quotes around my Xcode scheme name in the remote shell. Run that scheme on the existing Mac over SSH.","skill":"remote-mac-runner"}
+{"id":"75","task":"The project is already open on the Mac via Remote SSH. Reproduce the iOS app freezing on the Simulator and inspect its UI.","skill":"ios-simulator-debugger"}
+{"id":"76","task":"Our configured remote MobileBuildMCP session is working. Relaunch the installed iOS app on the selected simulator and inspect the first screen.","skill":"ios-simulator-debugger"}
+{"id":"77","task":"The SwiftUI Save button remains visible but stops receiving taps when the keyboard appears on iPhone. Fix the screen and verify the tap.","skill":"ios-swiftui-architect"}
+{"id":"78","task":"Set up SSH for remote administration of a database server. No Swift code or Apple project is involved.","skill":"none"}

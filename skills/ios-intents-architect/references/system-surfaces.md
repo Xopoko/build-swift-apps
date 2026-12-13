@@ -1,41 +1,39 @@
-# System surfaces
+# App Intents across system surfaces
 
-Think in system entry points, not just in shortcuts.
+Choose the smallest action that can complete from the requested surface.
+An automation that sends content needs different confirmation and error
+handling from an intent that only opens a draft.
 
-## Shortcuts
+| Caller | Check in the app and on the target device |
+| --- | --- |
+| Shortcuts | Chain input, output type, localized dialog, failure propagation and whether a second run can duplicate a write |
+| Siri | Invocation phrases with the application name, ambiguous parameters and authentication while locked |
+| Spotlight | Discoverability, indexing and removal of stale or signed-out records |
+| Widgets and controls | Target membership, shared data, refreshed content and behavior when the app is closed |
 
-- Good for direct actions and automation chains.
-- Expose the actions that users would actually want to reuse.
-- Add `AppShortcutsProvider` entries for the first high-value intents.
+## Execution
 
-## Siri
+On iOS 26+ `supportedModes` controls foreground and background behavior.
+On iOS 27+ check [execution targets](https://developer.apple.com/documentation/appintents/intentexecutiontargets)
+for an intent or query shared across targets. With a compatible SDK, an
+app-process-only intent can declare this member.
 
-- Good for clear verbs and deep-linkable actions.
-- Phrase titles and parameters so the system can present and disambiguate them clearly.
+```swift
+@available(iOS 27, *)
+static var allowedExecutionTargets: IntentExecutionTargets { .main }
+```
 
-## Spotlight
-
-- Good for discoverability of both actions and entities.
-- Use strong display representations and clear type names.
-
-## Widgets, Live Activities, and controls
-
-- Good when the same actions already make sense as intent-driven entry points.
-- Reuse the same intent surface where practical instead of inventing separate action models.
-
-## General guidance
-
-- Design one small action layer that can serve several surfaces.
-- Keep action names concrete and user-facing.
-- Prefer structured entities and parameters over trying to encode everything in free-form text.
-- Start narrow, ship a useful set, then expand based on real use.
+For earlier systems ensure the app target owns app-only work or provide
+a durable handoff. A singleton in an extension cannot update a queue in
+the app. For long operations check `LongRunningIntent` and
+`CancellableIntent` availability. Distinguish cancellation from timeout
+and report partial completion before allowing retries.
 
 ## Apple Intelligence and Siri
 
-For requests about Apple Intelligence, check the installed SDK against
-[App Intents updates](https://developer.apple.com/documentation/updates/appintents)
-before choosing a schema or preview-only feature. Match the intent and its
-entities to a supported schema only when the semantics fit. Expose a stable
-cross-device ID through `SyncableEntity` only if that ID resolves across
-devices. Treat developer preview APIs as opt-in and verify discovery and
-authentication on a supported device before claiming Siri integration.
+Consult [App Intents updates](https://developer.apple.com/documentation/updates/appintents)
+before selecting a schema. Use `SyncableEntity` only for identifiers that
+resolve across devices. For sensitive actions on shared records check
+`OwnershipProvidingEntity` and permission at execution. Treat developer
+preview capabilities separately from shipped integration. Metadata
+extraction alone does not demonstrate invocation on a device.

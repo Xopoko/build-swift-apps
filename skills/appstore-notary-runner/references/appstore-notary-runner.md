@@ -18,23 +18,27 @@ security dump-trust-settings
 
 ## Archive And Export
 
+Only when a new archive is needed, use fresh paths outside the repository.
+Set the app product name from the actual export.
+
 ```bash
+out="$(mktemp -d)" || exit 1
 xcodebuild archive -scheme "YourMacScheme" -configuration Release \
-  -archivePath /tmp/YourApp.xcarchive -destination "generic/platform=macOS"
+  -archivePath "$out/YourApp.xcarchive" -destination "generic/platform=macOS"
 ```
 
 Use `method=developer-id` and the target team. Match the signing style and profiles to the archive. Check the installed `xcodebuild -help` for supported options.
 
 ```bash
-xcodebuild -exportArchive -archivePath /tmp/YourApp.xcarchive \
-  -exportPath /tmp/YourAppExport -exportOptionsPlist ExportOptions.plist
+xcodebuild -exportArchive -archivePath "$out/YourApp.xcarchive" \
+  -exportPath "$out/YourAppExport" -exportOptionsPlist ExportOptions.plist
 ```
 
 Verify the code signature and check the reported authority and timestamp after
 export:
 
 ```bash
-app="/tmp/YourAppExport/YourApp.app"
+app="$out/YourAppExport/YourApp.app"
 codesign --verify --deep --strict --verbose=2 "$app"
 codesign -dvvv "$app"
 ```
@@ -44,21 +48,21 @@ codesign -dvvv "$app"
 For ZIP distribution:
 
 ```bash
-artifact="/tmp/YourAppExport/YourApp.zip"
+artifact="$out/YourAppExport/YourApp.zip"
 ditto -c -k --keepParent "$app" "$artifact"
 ```
 
 For DMG distribution, build the final disk image before submission:
 
 ```bash
-artifact="/tmp/YourApp.dmg"
+artifact="$out/YourApp.dmg"
 hdiutil create -volname "YourApp" -srcfolder "$app" -format UDZO "$artifact"
 ```
 
 For an unsigned flat installer, use a separate Developer ID Installer certificate:
 
 ```bash
-artifact="/tmp/YourApp-signed.pkg"
+artifact="$out/YourApp-signed.pkg"
 productsign --sign "Developer ID Installer: YOUR NAME (TEAM_ID)" unsigned.pkg "$artifact"
 ```
 
@@ -90,14 +94,14 @@ that stapled app:
 ```bash
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
-ditto -c -k --keepParent "$app" "/tmp/YourAppExport/YourApp-stapled.zip"
+ditto -c -k --keepParent "$app" "$out/YourAppExport/YourApp-stapled.zip"
 ```
 
 ## Troubleshooting
 
 - Not Developer ID signed: re-export with `method=developer-id`.
 - Missing secure timestamp: use `xcodebuild -exportArchive` or manual `codesign --timestamp`.
-- Large upload timeout: `ASC_UPLOAD_TIMEOUT=5m asc notarization submit --file ./LargeApp.zip --wait`.
+- On timeout check submission history and status first. Increase the upload timeout only when a new attempt is warranted.
 - Invalid result: fetch `asc notarization log --id ...`; common causes are unsigned nested binaries, missing hardened runtime, or embedded libraries without timestamps.
 
 See Apple's [notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) for accepted archive types and stapling rules.

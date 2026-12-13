@@ -1,55 +1,29 @@
-# Settings
+# macOS preferences
 
-## Intent
-
-Use this when building a native macOS settings window with SwiftUI.
-
-## Core patterns
-
-- Declare a dedicated `Settings` scene in the app.
-- Keep settings content in a separate root view.
-- Use `@AppStorage` for user preferences that should persist.
-- Prefer tabs, sections, or a split settings layout over deep push navigation.
-- Use `SettingsLink` or `OpenSettingsAction` for in-app entry points.
-
-## Example
-
-This snippet shows scene wiring only. In a real non-trivial app, keep the
-`@main` app in `App/<AppName>App.swift` and put settings content in a dedicated
-view file such as `Views/SettingsView.swift`.
+Declare a `Settings` scene alongside the app's primary scene. Use
+`@AppStorage` for lightweight preferences shared across windows. Use a
+separate draft when Cancel must discard edits.
 
 ```swift
-@main
-struct SampleApp: App {
-  var body: some Scene {
-    WindowGroup {
-      ContentView()
-    }
+import SwiftUI
 
-    Settings {
-      SettingsView()
-    }
-  }
-}
-
-struct SettingsView: View {
-  @AppStorage("showSidebarIcons") private var showSidebarIcons = true
+struct Preferences: View {
+  @AppStorage("showSidebarIcons") private var showIcons = true
 
   var body: some View {
-    TabView {
-      Form {
-        Toggle("Show Sidebar Icons", isOn: $showSidebarIcons)
-      }
-      .tabItem { Label("General", systemImage: "gearshape") }
+    Form {
+      Toggle("Show Sidebar Icons", isOn: $showIcons)
     }
-    .frame(width: 460, height: 260)
-    .scenePadding()
+    .formStyle(.grouped)
+    .frame(minWidth: 360, minHeight: 140)
   }
 }
 ```
 
-## Pitfalls
+Add `Settings { Preferences() }` to the app's scenes. Use `SettingsLink`
+or the `openSettings` environment action on macOS 14+ for another entry
+point. For multiple settings groups use `TabView` with `Tab` on macOS 15+
+or preserve `.tabItem` for older deployments.
 
-- Do not reuse an iOS full-screen settings screen unless the app really is a direct Catalyst-style port.
-- Keep settings rows simple and accessible.
-- If settings require custom panels, responders, or first-responder integration, use `macos-appkit-bridge`.
+Check the Settings menu and Command-comma shortcut. Change a preference
+and verify all open windows respond, then relaunch to check persistence.

@@ -25,7 +25,7 @@ Use this file to find component and cross-cutting guidance. Each entry lists whe
 - [Matched transitions](matched-transitions.md) for smooth source-to-destination animations.
 - [Deep links and URL routing](deeplinks.md) for in-app navigation from URLs.
 - [Title menus](title-menus.md) for filter or context menus in the navigation title.
-- [Menu bar commands](menu-bar.md) for adding or customizing macOS/iPadOS menu bar commands.
+- [Menu bar commands](../../macos-swiftui-architect/references/commands-menus.md) for adding or customizing macOS/iPadOS menu bar commands.
 - [Loading & placeholders](loading-placeholders.md) for redacted skeletons, empty states, and loading UX.
 
 ## Cross-cutting references
@@ -33,4 +33,4 @@ Use this file to find component and cross-cutting guidance. Each entry lists whe
 - [App wiring and dependency graph](app-wiring.md) to wire the app shell, install shared dependencies, and decide what belongs in the environment.
 - [Async state and task lifecycle](../../../shared/swiftui/async-state.md) for view-owned loading and search.
 - [Previews](previews.md) for adding `#Preview`, fixtures, mock environments, or isolated preview setup.
-- [Performance guardrails](performance.md) for large screens, heavy scrolling and frequent updates.
+- [Performance diagnosis](../../swiftui-performance-inspector/SKILL.md) for heavy scrolling and frequent updates.

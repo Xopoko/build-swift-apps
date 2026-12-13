@@ -135,7 +135,7 @@ def node_weight(node: dict[str, Any]) -> float:
         raise ValueError("Processed ETTrace node has invalid `duration`.")
 
     duration = float(value)
-    if not math.isfinite(duration):
+    if not math.isfinite(duration) or duration < 0:
         raise ValueError("Processed ETTrace node has invalid `duration`.")
 
     return duration
@@ -224,6 +224,8 @@ def parse_flamegraph(path: Path):
     collect_frame_weights(thread_root, thread_self_weights, thread_inclusive_weights)
 
     thread_total = sum(thread_self_weights.values())
+    if not math.isfinite(thread_total) or thread_total <= 0:
+        raise ValueError("No usable timed frames in this recording.")
     thread_summaries.append((thread_total, str(thread_name)))
     total += thread_total
 

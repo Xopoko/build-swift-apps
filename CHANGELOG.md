@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.8.0
+
+- Add `remote-mac-runner` for builds from a second computer. Compare
+  selected inputs and run a command or guarded test plan in one SSH session.
+  Keep raw logs on the Mac. Add the optional `remote` client profile.
+- Detect interrupted runs and conflicting build output even when a log
+  filter returns zero. Explain what each compiler check establishes.
+- Verify SwiftUI fixes on the affected build, screen and window. Distinguish
+  rendering, input, transitions and persisted state.
+
+## 0.7.0
+
+- Consolidate 64 skills into 59. Update explicit calls to
+  `macos-view-architect` to use `swiftui-view-architect`. Both
+  `ios-liquid-glass-designer` and `macos-liquid-glass-designer` move
+  to `swiftui-liquid-glass-designer`. For `appstore-id-resolver` use
+  `appstore-connect-cli`.
+- Retire `apple-firmware-inspector` and `appstore-wall-publisher`.
+  Remove the associated `firmware` and `github` profiles from doctor and
+  install-deps. Existing installations of ipsw and gh are unaffected.
+- Correct SwiftUI examples and type-check them at their deployment minima.
+  Update App Intents, icons, Tuist dependency handling and build profiling.
+- Verify build processing before beta distribution. Refresh App Store
+  review, pricing and RevenueCat workflows and distinguish local previews
+  from remote changes.
+- Add native CPU sampling guidance, recognize the installed RocketSim CLI,
+  and check symbols for split debug builds. Reject incomplete memory reports.
+- Test routing for all 58 specialists and detect unlinked reference guides.
+
 ## 0.6.0
 
 - Add Swift 6 migration guidance through 6.4.3 and a toolchain probe

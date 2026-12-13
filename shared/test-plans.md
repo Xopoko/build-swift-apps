@@ -13,7 +13,7 @@ python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus 'CartTests/testTotal'
 
 Both filters are SwiftPM regular expressions. Confirm them with `swift test list`
 when necessary. Substitute `--all` for `--suite PATTERN` only for an explicitly
-chosen full package run. A passing case and positive summary must agree.
+chosen full package run. The case pass count must match the positive summary for each runner.
 Skips, reported cancellations, Swift Testing warnings, known issues, errors
 and empty selections stop the run. The second command keeps
 the same configuration and SwiftPM's incremental build checks.

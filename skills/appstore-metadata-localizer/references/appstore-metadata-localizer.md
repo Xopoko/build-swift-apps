@@ -4,16 +4,17 @@
 
 - Confirm flags first: `asc localizations --help`, `download --help`, `upload --help`, `asc apps info edit --help`.
 - Use explicit long flags and JSON for automation; table output is for human selection.
-- Prefer deterministic IDs. Do not pick the first row with `head -1`; use `appstore-id-resolver` when needed.
+- Use [resource lookup](../../appstore-connect-cli/references/resolve-ids.md) when multiple records match.
 - Do not upload translations without user approval.
 
 ## Scope
 
 - Version fields: `description`, `keywords`, `whatsNew`, `supportUrl`, `marketingUrl`, `promotionalText`.
 - App-info fields: `name`, `subtitle`, `privacyPolicyUrl`, `privacyChoicesUrl`, `privacyPolicyText`.
-- Before planning coverage, query the current version-specific set with
+- Compare the CLI catalog with configured locales using
   `asc localizations supported-locales --version "VERSION_ID" --output table`.
-  Treat that live response as authoritative.
+  Check [Apple's supported locales](https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations/)
+  when coverage is uncertain. An older CLI can have a stale catalog.
 
 ## Resolve IDs
 
@@ -36,13 +37,19 @@ If download is unavailable, inspect with `asc localizations list ...`.
 
 ## Strings Format
 
-Write `.strings` files:
+Keep the two record types in separate directories. A version file can contain
 
 ```text
 "description" = "...";
 "keywords" = "native,search,terms";
 "whatsNew" = "...";
 "promotionalText" = "...";
+```
+
+An app-info file for the same locale can contain
+
+```text
+"name" = "...";
 "subtitle" = "...";
 ```
 

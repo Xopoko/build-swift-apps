@@ -1,6 +1,0 @@
-interface:
-  display_name: "Wall of Apps"
-  short_description: "Preview a public Wall of Apps submission"
-  default_prompt: "Use $appstore-wall-publisher to preview a Wall of Apps entry without opening a pull request."
-policy:
-  allow_implicit_invocation: false

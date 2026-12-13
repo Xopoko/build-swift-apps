@@ -1,6 +1,6 @@
 interface:
   display_name: "App Store Connect CLI"
-  short_description: "Discover asc commands, schemas and auth"
-  default_prompt: "Use $appstore-connect-cli to find the right asc command and check its flags and permissions."
+  short_description: "Resolve IDs and check asc commands, schemas and auth"
+  default_prompt: "Use $appstore-connect-cli to resolve the App Store Connect IDs for this build and show the lookup commands."
 policy:
   allow_implicit_invocation: false

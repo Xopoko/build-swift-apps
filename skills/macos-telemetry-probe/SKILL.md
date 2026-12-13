@@ -3,50 +3,43 @@ name: macos-telemetry-probe
 description: Instrument macOS actions with Logger or signposts and verify the corresponding unified log events.
 ---
 
-# macOS Telemetry Probe
+# macOS telemetry
 
-Add high-signal app instrumentation without leaving noisy permanent logs. Prefer Apple's unified logging and verify events after build/run.
+For existing logs or a crash investigation use [runtime debugging](../macos-runtime-debugger/SKILL.md).
+For new instrumentation, choose one observable action, reuse the app's
+subsystem and give it a stable category. Keep paths, personal data,
+credentials and document contents out of logs.
 
-## Rules
-
-- Use `Logger` from `OSLog`.
-- Give each feature a clear subsystem/category.
-- Log meaningful lifecycle/user events: windows, sidebar/inspector selection, commands, menu bar actions, sync/load milestones, fallback/error paths.
-- Keep info logs stable; use debug for noisy state.
-- Never log secrets, tokens, personal data, or raw document contents.
-- Add signposts only for timing/performance spans.
+This example wraps a synchronous import on macOS 12+. Use the same
+signpost ID for the start and end of an interval, including on failure.
 
 ```swift
-import Foundation
 import OSLog
 
-private let logger = Logger(
-  subsystem: Bundle.main.bundleIdentifier ?? "SampleApp",
-  category: "Sidebar"
-)
+private let logger = Logger(subsystem: "com.example.app", category: "Import")
+private let signposter = OSSignposter(logger: logger)
 
-@MainActor
-func selectItem(_ item: SidebarItem) {
-  selection = item.id
-  logger.info("Sidebar selection changed")
+func measureImport<T>(_ work: () throws -> T) rethrows -> T {
+    let interval = signposter.beginInterval("Import", id: signposter.makeSignpostID())
+    defer { signposter.endInterval("Import", interval) }
+    let result = try work()
+    logger.info("Import completed")
+    return result
 }
 ```
 
-Use feature categories like `Windowing`, `Commands`, `MenuBar`, `Sidebar`, `Sync`, or `Import`.
+For asynchronous work keep the interval open through completion or
+cancellation. Use a separate ID per overlapping operation. For a single
+event without a duration, use the logger alone.
 
-## Workflow
+Build the app. Start a stream with the actual subsystem and category
+before triggering the action.
 
-1. Identify the behavior needing observability.
-2. Add one useful log per action boundary or key state transition.
-3. On the Mac, build/run with `macos-runtime-debugger`; if present, prefer `./script/build_and_run.sh --telemetry` or `--logs`.
-4. Start Console capture or the following stream before triggering the action.
+```bash
+/usr/bin/log stream --level info --style compact \
+  --predicate 'subsystem == "com.example.app" && category == "Import"'
+```
 
-   ```bash
-   /usr/bin/log stream --level info --style compact --predicate 'subsystem == "com.example.app" && category == "Sidebar"'
-   ```
-
-5. Exercise the UI path, stop the stream and remove temporary noise.
-
-## Verification
-
-Confirm the app builds, the relevant action emits exactly one clear line or bounded sequence, logs filter by process/subsystem/category, no sensitive payloads are written, and temporary debug noise is gone. If the task is mainly crash/backtrace work, switch to `macos-runtime-debugger`.
+Verify the completion event on success and its absence on failure.
+Inspect the interval in Instruments when timing is in scope. Report
+what was observed and remove temporary probes after diagnosis.

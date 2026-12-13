@@ -1,87 +1,53 @@
-# ScrollView and Lazy stacks
+# Scrolling and lazy stacks
 
-## Intent
+Start with a [List](list.md) for row selection and standard actions.
+Use a scroll view for mixed sections or horizontal strips. For small
+collections, a regular stack can measure all children immediately. For
+large collections use a lazy stack and keep item identities stable.
 
-Use `ScrollView` with `LazyVStack`, `LazyHStack`, or `LazyVGrid` when you need custom layout, mixed content, or horizontal/ grid-based scrolling.
+## Jump to a known item
 
-## Core patterns
-
-- Prefer `ScrollView` + `LazyVStack` for chat-like or custom feed layouts.
-- Use `ScrollView(.horizontal)` + `LazyHStack` for chips, tags, avatars, and media strips.
-- Use `LazyVGrid` for icon/media grids; prefer adaptive columns when possible.
-- Use `ScrollViewReader` for scroll-to-top/bottom and anchor-based jumps.
-- Use `safeAreaInset(edge:)` for input bars that should stick above the keyboard.
-
-## Example: vertical custom feed
+This example uses iOS 17+ and accepts a pending ID, including one set
+before data arrives. Keep the request until the target is present.
+Resolve a missing or deleted ID when the owner knows loading is complete.
 
 ```swift
-@MainActor
-struct ConversationView: View {
-  private enum Constants { static let bottomAnchor = "bottom" }
-  @State private var scrollProxy: ScrollViewProxy?
+struct MessageList: View {
+    struct Message: Identifiable {
+        let id: Int
+        let text: String
+    }
 
-  var body: some View {
-    ScrollViewReader { proxy in
-      ScrollView {
-        LazyVStack {
-          ForEach(messages) { message in
-            MessageRow(message: message)
-              .id(message.id)
-          }
-          Color.clear.frame(height: 1).id(Constants.bottomAnchor)
+    let messages: [Message]
+    @Binding var pendingID: Int?
+
+    private var availableID: Int? {
+        guard let pendingID, messages.contains(where: { $0.id == pendingID })
+        else { return nil }
+        return pendingID
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading) {
+                    ForEach(messages) { message in
+                        Text(message.text).id(message.id)
+                    }
+                }
+            }
+            .onChange(of: availableID, initial: true) { _, id in
+                guard let id else { return }
+                proxy.scrollTo(id, anchor: .center)
+                pendingID = nil
+            }
         }
-        .padding(.horizontal, .layoutPadding)
-      }
-      .safeAreaInset(edge: .bottom) {
-        MessageInputBar()
-      }
-      .onAppear {
-        scrollProxy = proxy
-        withAnimation {
-          proxy.scrollTo(Constants.bottomAnchor, anchor: .bottom)
-        }
-      }
     }
-  }
 }
 ```
 
-## Example: horizontal chips
-
-```swift
-ScrollView(.horizontal, showsIndicators: false) {
-  LazyHStack(spacing: 8) {
-    ForEach(chips) { chip in
-      ChipView(chip: chip)
-    }
-  }
-}
-```
-
-## Example: adaptive grid
-
-```swift
-let columns = [GridItem(.adaptive(minimum: 120))]
-
-ScrollView {
-  LazyVGrid(columns: columns, spacing: 8) {
-    ForEach(items) { item in
-      GridItemView(item: item)
-    }
-  }
-  .padding(8)
-}
-```
-
-## Design choices to keep
-
-- Use `Lazy*` stacks when item counts are large or unknown.
-- Use non-lazy stacks for small, fixed-size content to avoid lazy overhead.
-- Keep IDs stable when using `ScrollViewReader`.
-- Prefer explicit animations (`withAnimation`) when scrolling to an ID.
-
-## Pitfalls
-
-- Avoid nesting scroll views of the same axis; it causes gesture conflicts.
-- Don’t combine `List` and `ScrollView` in the same hierarchy without a clear reason.
-- Overuse of `LazyVStack` for tiny content can add unnecessary complexity.
+For paged data, resolve the destination in the data source before
+scrolling. Keep the user's position when new rows arrive unless they
+are following the latest item. Verify that focus and the target row
+stay visible with a [composer](input-toolbar.md) and software keyboard.
+For media layouts see [adaptive grids](grids.md).

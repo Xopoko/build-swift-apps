@@ -17,22 +17,17 @@ TOTAL_RE = re.compile(r"Process\s+\S+:\s+(?P<count>\d+)\s+leaks?\s+for\s+(?P<byt
 
 
 def run_leaks(args: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["leaks", *args], text=True, capture_output=True, check=False)
+    return subprocess.run(["leaks", "--noContent", *args], text=True, capture_output=True, check=False)
 
 
-def parse_leaks(output: str) -> tuple[str | None, list[dict[str, str]]]:
-    total = None
+def parse_entries(output: str) -> list[dict[str, str]]:
     leaks: list[dict[str, str]] = []
     for line in output.splitlines():
-        if total is None:
-            match = TOTAL_RE.search(line)
-            if match:
-                total = f"{match.group('count')} leaks / {match.group('bytes')} bytes"
         match = LEAK_RE.match(line)
         if match:
             fields = match.groupdict()
             rest = fields.pop("rest")
-            rest = re.sub(r"^zone:\s+\S+\s+", "", rest)
+            rest = re.sub(r"^zone:\s+\S+(?:\s+|$)", "", rest)
             parts = re.split(r"\s{2,}", rest.strip(), maxsplit=2)
             if len(parts) == 3:
                 fields["type"], fields["language"], fields["image"] = parts
@@ -44,7 +39,7 @@ def parse_leaks(output: str) -> tuple[str | None, list[dict[str, str]]]:
                 fields["language"] = "<unknown>"
                 fields["image"] = "<unknown>"
             leaks.append(fields)
-    return total, leaks
+    return leaks
 
 
 def leaks_excerpt(memgraph: Path, option: str, max_lines: int) -> str:
@@ -111,10 +106,10 @@ def render(memgraph: Path, trace_limit: int, trace_lines: int, total: str, leaks
     lines.append("## Raw Commands")
     lines.append("~~~bash")
     graph_arg = shlex.quote(str(memgraph))
-    lines.append(f"leaks --list {graph_arg}")
+    lines.append(f"leaks --noContent --list {graph_arg}")
     if leaks:
-        lines.append(f"leaks --groupByType {graph_arg}")
-        lines.append(f"leaks --traceTree={leaks[0]['address']} {graph_arg}")
+        lines.append(f"leaks --noContent --groupByType {graph_arg}")
+        lines.append(f"leaks --noContent --traceTree={leaks[0]['address']} {graph_arg}")
     lines.append("~~~")
     lines.append("")
 
@@ -134,10 +129,16 @@ def main() -> int:
         return 2
 
     result = run_leaks(["--list", str(args.memgraph)])
-    total, leaks = parse_leaks(result.stdout)
-    if result.returncode not in (0, 1) or total is None:
+    match = TOTAL_RE.search(result.stdout)
+    if result.returncode not in (0, 1) or match is None:
         print(f"Could not read leak totals (leaks exit {result.returncode}).", file=sys.stderr)
         print((result.stderr or result.stdout).rstrip(), file=sys.stderr)
+        return 1
+
+    total = f"{match['count']} leaks / {match['bytes']} bytes"
+    leaks = parse_entries(result.stdout)
+    if len(leaks) != int(match["count"]):
+        print(f"Incomplete leak list: {total}, parsed {len(leaks)} entries.", file=sys.stderr)
         return 1
 
     summary = render(args.memgraph, args.trace_limit, args.trace_lines, total, leaks)

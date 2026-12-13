@@ -17,7 +17,7 @@ configuration="Release"
 team_id="ABCDE12345"
 bundle_id="com.example.myapp"
 profile_name="MyApp App Store"
-release_dir="$(mktemp -d)"
+release_dir="$(mktemp -d)" || exit 1
 product="MyApp"
 ipa_name="MyApp.ipa"
 api_key="$ASC_KEY_ID"
@@ -38,7 +38,8 @@ Find the source of truth before editing. Examples:
 - Flutter: `pubspec.yaml`
 - Fastlane: `fastlane/Appfile`, `Fastfile`, or lane variables
 
-Confirm the next build number against App Store Connect live state.
+For a new upload check the proposed build number against [current builds](../../appstore-build-monitor/SKILL.md).
+An audit or re-export alone does not require a version change.
 
 ## Regenerate Project If Needed
 
@@ -158,6 +159,10 @@ Add project-specific checks for runtime configuration. For example, inspect a ru
 
 ## Validate IPA
 
+Apple validation sends the artifact to Apple. Perform it only when in
+scope. These `altool` examples use a team API key and a compatible Xcode.
+Choose one upload path per build, including any [asc alternative](../../appstore-archive-uploader/SKILL.md).
+
 ```bash
 set -o pipefail
 xcrun altool --validate-app "$export_dir/$ipa_name" \
@@ -194,7 +199,9 @@ xcrun altool --build-status \
   | tee "$release_dir/altool-build-status.json"
 ```
 
-Wait until the build is valid and App Store eligible before linking it to a version.
+Match the delivery to the [processed build](../../appstore-build-monitor/SKILL.md).
+Require an explicit VALID state and check App Store eligibility before
+linking it to a version. On timeout, report the last known state.
 
 ## Link And Submit
 

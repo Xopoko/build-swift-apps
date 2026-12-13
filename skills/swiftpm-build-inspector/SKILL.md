@@ -16,10 +16,12 @@ the consuming target.
   [package checks](references/spm-analysis-checks.md).
 - For package-first projects compare the evaluated manifest with the
   resolved graph. For Xcode trace the product reference to the app
-  target and check the scheme's lockfile. A pin alone proves no usage.
+  target and check the selected workspace's lockfile. A pin alone proves no usage.
 - For an Xcode project with branch requirements, the optional helper
   contacts Git remotes to check tags. Inspect URLs first and keep offline
-  reviews local. Set `PLUGIN_ROOT` to the installed plugin directory.
+  reviews local. The helper matches conventional Xcode project formatting
+  and can miss generated variants. Confirm an empty scan against the project.
+  Set `PLUGIN_ROOT` to the installed plugin directory.
 
 ```bash
 python3 "$PLUGIN_ROOT/skills/swiftpm-build-inspector/scripts/check_spm_pins.py" --project App.xcodeproj

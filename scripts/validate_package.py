@@ -28,6 +28,7 @@ def require(ok, message):
 
 
 def references(source, text):
+    targets = set()
     for pattern in LOCAL_REFS:
         for match in pattern.finditer(text):
             relative = match[1].strip().strip("<>").split("#", 1)[0]
@@ -35,6 +36,24 @@ def references(source, text):
             line = text.count("\n", 0, match.start()) + 1
             require(ROOT in target.parents and target.is_file(),
                     f"{source}:{line}: missing or out-of-package reference: {relative}")
+            targets.add(target)
+    return targets
+
+
+def check_guides(links, entrypoints):
+    """Detect dead guides even if they link to one another."""
+    seen = set()
+    pending = list(entrypoints)
+    while pending:
+        page = pending.pop()
+        if page in seen:
+            continue
+        seen.add(page)
+        pending.extend(links.get(page, ()))
+    orphaned = sorted(str(path.relative_to(ROOT)) for path in links.keys() - seen
+                      if path.is_relative_to(ROOT / "shared") or
+                      (path.is_relative_to(ROOT / "skills") and "references" in path.relative_to(ROOT).parts))
+    require(not orphaned, f"Guides unreachable from any SKILL.md: {orphaned}")
 
 
 def check_skill(folder):
@@ -130,6 +149,7 @@ def main():
     require(len(descriptions) == len(set(descriptions)), "Duplicate skill description")
     check_routes({p.name for p in folders})
     check_manifest()
+    links = {}
     for path in ROOT.rglob("*"):
         rel = path.relative_to(ROOT)
         if {".git", "node_modules"}.intersection(rel.parts) or not path.is_file():
@@ -143,11 +163,12 @@ def main():
             raise SystemExit(f"{rel}:{line}: absolute user home path")
         if rel.parts[0] in {"scripts", "skills", "shared", "commands"}:
             if path.suffix == ".md":
-                references(path, read(path))
+                links[path] = references(path, read(path))
             if path.suffix == ".py":
                 ast.parse(data, filename=str(rel))
             if path.suffix == ".sh":
                 subprocess.run(["bash", "-n", str(path)], check=True)
+    check_guides(links, (folder / "SKILL.md" for folder in folders))
     print(f"{len(folders)} skills, {len(folders)-1} routed specialists")
 
 

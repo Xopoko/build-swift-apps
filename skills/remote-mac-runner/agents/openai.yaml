@@ -1,0 +1,6 @@
+interface:
+  display_name: "Remote Mac Runner"
+  short_description: "Verify Mac project files and run remote Swift builds"
+  default_prompt: "Use $remote-mac-runner to check the selected Swift sources on the configured Mac and verify the requested build."
+policy:
+  allow_implicit_invocation: false

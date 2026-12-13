@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run one build/test command and print bounded evidence. Keep the raw log local."""
 
+from collections import Counter
 import json
 import os
 import re
@@ -19,6 +20,7 @@ log contains unredacted combined stdout and stderr. Remove it when done.
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 XCTEST = re.compile(r"^Executed (\d{1,9}) tests?, .*?\b(\d+) failures?\b")
 XCTEST_ROOT = re.compile(r"^Test Suite '((?:All|Selected) tests)' (started|passed|failed) at ")
+XCTEST_START = re.compile(r"^Test (?:Suite '.+' started at |Case '.+' started\.$)")
 SWIFT_TESTING = re.compile(r"^Test run with (\d{1,9}) tests?\b.*?\b(passed|failed)\b")
 NO_MATCH = re.compile(r"no (matching test cases|tests found|tests matched)", re.I)
 SKIPPED = re.compile(
@@ -36,8 +38,10 @@ XCODE_SUCCESS = {
 }
 ERROR = re.compile(
     r"\berror:|\bfatal error\b|\bundefined symbols?\b|"
-    r"^Test case .*? failed\b|^Test .*? (?:recorded an issue|failed after)\b|"
-    r"^\*\* .*? FAILED \*\*|^Command .*? failed\b|^Testing failed:",
+    r"^Test (?:case|suite) .*? failed\b|^Test .*? (?:recorded an issue|failed after)\b|"
+    r"^\*\* .*? (?:FAILED|CANCELL?ED|INTERRUPTED) \*\*|^Command .*? failed\b|^Testing failed:|"
+    r"^Unable to find a destination matching the provided destination specifier\b|"
+    r"(?:^|: )command not found(?:: .+)?$",
     re.I,
 )
 
@@ -52,7 +56,7 @@ def summarize(log, exit_code, testing, *, guarded=False):
     report = {"exit": exit_code, "log": log.name}
     errors = []
     built = conflict = False
-    passed = set()
+    passed = Counter()
     counts = {}
     previous = {}
     pending = set()
@@ -64,14 +68,23 @@ def summarize(log, exit_code, testing, *, guarded=False):
         line = line.lstrip("\u200b\u2714\u2718\u25c7\u279c\u2501\u26a0\ufe0e\ufe0f ").strip()
         if not line:
             continue
-        if line.startswith(("Build complete!", "** BUILD SUCCEEDED **")):
+        if line in ("Building for debugging...", "Building for production..."):
+            pending.add("swiftpm_build")
+        if line.startswith("Build complete!"):
+            pending.discard("swiftpm_build")
             built = True
+        if line.startswith("** BUILD SUCCEEDED **"):
+            built = True
+        # Xcode can flush "Testing started" after its final action marker.
+        if line == "Testing started" and report.get("xcode_action") not in ("test", "test-without-building"):
+            pending.add("xcode_test")
         if line in XCODE_SUCCESS:
             action = XCODE_SUCCESS[line]
             conflict |= report.setdefault("xcode_action", action) != action
             if action == "build-for-testing":
                 built = True
             else:
+                pending.discard("xcode_test")
                 testing = True
         root = XCTEST_ROOT.match(line)
         if root and root[2] != "started":
@@ -87,8 +100,11 @@ def summarize(log, exit_code, testing, *, guarded=False):
                 # Only a new root run closes the preceding product's last summary.
                 count = counts.pop(framework)
                 previous[framework] = previous.get(framework, 0) + count
-                conflict |= guarded and (bool(count) != (framework in passed))
-                passed.discard(framework)
+                conflict |= guarded and count != passed.pop(framework, 0)
+        elif XCTEST_START.match(line):
+            pending.add("xctest")
+        elif line.startswith(("Test ", "Suite ")) and line.endswith(" started."):
+            pending.add("swift_testing")
         if line.startswith(("Test run started", "Test Suite ")):
             testing = True
         if line.endswith(".xcresult"):
@@ -98,9 +114,9 @@ def summarize(log, exit_code, testing, *, guarded=False):
         if SKIPPED.search(line):
             report.setdefault("skip", clip(line))
         if guarded and XCTEST_PASS.match(line):
-            passed.add("xctest")
+            passed["xctest"] += 1
         elif guarded and SWIFT_PASS.match(line):
-            passed.add("swift_testing")
+            passed["swift_testing"] += 1
         if xctest or swift:
             testing = True
             match = xctest or swift
@@ -123,6 +139,8 @@ def summarize(log, exit_code, testing, *, guarded=False):
             report.setdefault("first_warning", clip(line))
 
     conflict |= bool(pending)
+    if pending and not errors and not exit_code:
+        errors.append("A build or test run started without a matching completion marker.")
     if previous:
         report["reported_counts"] = {
             key: counts.get(key, 0) + previous.get(key, 0) for key in counts.keys() | previous.keys()
@@ -137,8 +155,8 @@ def summarize(log, exit_code, testing, *, guarded=False):
     if exit_code:
         status = "failed"
     elif not conflict and "skip" not in report:
-        positive = {framework for framework, count in counts.items() if count}
-        if (positive or any(previous.values())) and (not guarded or positive == passed):
+        positive = {k: v for k, v in counts.items() if v}
+        if (positive or any(previous.values())) and (not guarded or positive == dict(passed)):
             status = "tests-complete"
         elif built and not testing:
             status = "build-complete"

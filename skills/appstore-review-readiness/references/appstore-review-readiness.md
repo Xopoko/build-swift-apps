@@ -27,7 +27,7 @@ Choose only the relevant reads.
 ```bash
 asc encryption declarations list --app "APP_ID"
 asc apps content-rights view --app "APP_ID"
-asc metadata validate --dir "./metadata" --output table
+asc metadata validate --dir "./metadata" --version "1.2.3" --output table
 asc screenshots list --version-localization "LOC_ID" --output table
 asc validate iap --app "APP_ID" --output table
 asc validate subscriptions --app "APP_ID" --output table
@@ -42,8 +42,10 @@ session. Keep web authentication separate from API credentials.
 
 ## Stage a processed build
 
-Preview the exact metadata and build changes. If no metadata changes are
-intended, check the installed help before including a metadata directory.
+For a build attachment alone, inspect the existing relationship first.
+If a change is authorized, use `asc versions attach-build --version-id "VERSION_ID" --build-id "BUILD_ID"`
+and verify it. Use `release stage` only for a broader request. It can create
+a version and requires a metadata source. Preview the changes first.
 
 ```bash
 asc release stage --app "APP_ID" --version "1.2.3" --build-id "BUILD_ID" \
@@ -51,7 +53,9 @@ asc release stage --app "APP_ID" --version "1.2.3" --build-id "BUILD_ID" \
 ```
 
 For authorized staging only, replace `--dry-run` with `--confirm`. Verify
-the resulting version, metadata and build relationship. Rerun validation.
+the resulting version, metadata and build relationship even on failure.
+A final validation error can leave earlier stages applied. Compare the
+checkpoint with remote state before resuming.
 
 ## Review items and submission
 
@@ -59,7 +63,7 @@ Inspect existing submissions first.
 
 ```bash
 asc review submissions-list --app "APP_ID" --paginate
-asc review items-list --submission "SUBMISSION_ID"
+asc review items-list --submission "SUBMISSION_ID" --paginate
 ```
 
 For an approved submission with an existing build, create a draft only if
@@ -86,6 +90,22 @@ Inspect the existing draft. Submitting can include subscription items that
 are already in it. Only replace `--dry-run` with `--confirm` if the complete
 set of changes and items is authorized. Check the receipt and live state
 after an interruption. Avoid re-uploading a processed binary.
+
+## Digital goods
+
+Check [Apple's submission rules](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
+for each type separately. For consumables, non-consumables, auto-renewable
+subscriptions and non-renewing subscriptions, include a new app version
+in the same draft as the first item of each type. Subsequent standalone
+items require an approved item of that type and an approved app version. Include a new subscription group with at least one
+of its subscriptions. Check group approval for each new subscription.
+
+Inspect `asc review items-add --help` for `inAppPurchaseVersions`,
+`subscriptionVersions` and `subscriptionGroupVersions`. Use the editable
+**version** ID for each item. Check draft membership using `items-list`
+with the matching singular relationships in `--include` and all pages.
+Resolve omissions before submitting. Adding items and submitting the whole
+draft are separate operations.
 
 ## Monitor and recover
 

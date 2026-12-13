@@ -76,6 +76,9 @@ class TestPlanTests(unittest.TestCase):
 
     def test_incomplete_or_conflicting_evidence_does_not_expand_scope(self):
         for log in ("", "Build complete!", PASS.splitlines()[-1], PASS + "error: unexpected",
+                    PASS.replace("1 test in", "2 tests in"),
+                    PASS + "Test Suite 'Other' failed at 12:01.\n",
+                    "Test Case 'testOne' passed (0.01 seconds).\nExecuted 2 tests, with 0 failures\n",
                     PASS + "warning: No matching test cases were run",
                     PASS + "\u200b\u279c Test one() skipped: unavailable",
                     PASS + "Executed 1 test, with 1 test skipped and 0 failures",

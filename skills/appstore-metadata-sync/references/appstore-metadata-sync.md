@@ -29,8 +29,8 @@ asc versions update --version-id "VERSION_ID" --copyright "2026 Your Legal Entit
 Validate and apply:
 
 ```bash
-asc metadata validate --dir "./metadata" --output table
-asc metadata validate --dir "./metadata" --subscription-app --output table
+asc metadata validate --dir "./metadata" --version "1.2.3" --output table
+asc metadata validate --dir "./metadata" --version "1.2.3" --subscription-app --output table
 asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --dry-run --output table
 asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 ```
@@ -45,11 +45,15 @@ scope and an approved dry-run diff.
 
 ## Keywords
 
+Use `diff` to compare existing files. For a CSV preview include `--dry-run`.
+Both import and sync can write local files without `--confirm`. Only apply
+the reviewed changes for the intended version and locales.
+
 ```bash
 asc metadata keywords diff --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 asc metadata keywords apply --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --confirm
-asc metadata keywords import --dir "./metadata" --version "1.2.3" --locale "en-US" --input "./keywords.csv"
-asc metadata keywords sync --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --input "./keywords.csv"
+asc metadata keywords import --dir "./metadata" --version "1.2.3" --locale "en-US" --input "./keywords.csv" --dry-run
+asc metadata keywords sync --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --input "./keywords.csv" --dry-run
 ```
 
 ## Quick Edits

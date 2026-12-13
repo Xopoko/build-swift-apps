@@ -25,7 +25,7 @@ Keep rows scannable, let system sidebars and toolbars adapt, and expose
 primary actions to both pointer and keyboard. Resolve command targets from
 the focused scene. For launch or restoration defects see [window behavior](../macos-window-architect/SKILL.md).
 
-Build and exercise the relevant scene in the app. Check a narrow window
-and the action's keyboard path. For multiwindow work, change the selection
-in one window and test the command after switching focus. State what ran
-and which interactions remain unverified.
+[Verify the scene](../../shared/swiftui/verification.md) at the affected
+window width. Check the pointer and keyboard paths for a changed command.
+For multiple windows, switch focus between different selections and verify
+that only the intended window responds.

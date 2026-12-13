@@ -40,7 +40,7 @@ It should cover:
 - International data transfers if applicable.
 - Effective date and update policy.
 
-If drafting from another app's privacy policy, keep the relevant legal details but adapt data categories to the current app. Tell the user which facts still need legal owner confirmation.
+Base any draft on the current app and actual data flows. Flag unknown facts and legal decisions for the owner.
 
 ## Terms Of Use / EULA
 
@@ -102,10 +102,10 @@ ITSAppUsesNonExemptEncryption = false
 Verify it in the archived app's `Info.plist`, not only in source:
 
 ```bash
-plutil -p "$archive_path/Products/Applications/<App>.app/Info.plist" | rg ITSAppUsesNonExemptEncryption
+plutil -p "$archive_path/Products/Applications/<App>.app/Info.plist" | grep ITSAppUsesNonExemptEncryption
 ```
 
-If the app uses encryption beyond exempt HTTPS/system APIs, answer export compliance accurately in App Store Connect.
+Resolve any remaining compliance questions with the owner before submission.
 
 ## Screenshots And Icons
 
@@ -113,7 +113,7 @@ Requirements change, so verify current App Store Connect requirements live.
 
 General rules:
 
-- App icon must be readable at small size and present in the asset catalog.
+- Check the selected app icon source (Icon Composer or asset catalog) and inspect the built product at small sizes.
 - Screenshots must match the actual app experience and device family.
 - Required screenshot sets must be complete before review.
 - Paywall and subscription screenshots should match current products and prices.
@@ -136,7 +136,7 @@ Write review notes that reduce reviewer friction:
 If hosting legal pages on the app backend:
 
 - Confirm that the public pages are deployed. Obtain separate authorization to deploy changes.
-- Verify `/privacy`, `/terms`, and `/support` return 2xx without authentication.
+- Check the actual public links after redirects without signing in. Inspect content and locale.
 - Prefer HTTPS.
 - Keep content app-specific and current.
 - Record deploy commit and HTTP verification in the handoff.

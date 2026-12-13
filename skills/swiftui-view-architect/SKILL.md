@@ -1,6 +1,6 @@
 ---
 name: swiftui-view-architect
-description: Split oversized SwiftUI views and untangle state or domain logic while preserving behavior across platforms.
+description: Refactor SwiftUI views and macOS window roots while preserving state, focus, commands and behavior.
 ---
 
 # SwiftUI View Architect
@@ -13,6 +13,16 @@ description: Split oversized SwiftUI views and untangle state or domain logic wh
 - Check [state and identity](../../shared/swiftui/state-ownership.md) when
   moving an owner. Changing a branch, a row ID or the view carrying a
   [task](../../shared/swiftui/async-state.md) can reset a draft or restart work.
-- Build the changed target and replay the behavior. Check navigation,
-  selection or focus through the relevant parent update. Report any behavior
-  that changed and any checks that could only be reviewed in source.
+- [Replay the behavior](../../shared/swiftui/verification.md) on the rebuilt
+  target. Trigger the parent update with an active selection or draft and
+  check its contents, focus and navigation state afterward.
+
+## Mac windows and commands
+
+Keep selection, drafts and inspectors scoped to the owning window. Leave
+Settings, utility windows and menu bar extras at their scene boundaries.
+Preserve toolbar placement, focused values and the lifetime of AppKit
+delegates and observers. For a multiwindow regression, give two windows
+different selections, switch focus, invoke the shortcut and close one.
+Check the affected selection and the surviving window. For a new scene
+or command use [macOS SwiftUI](../macos-swiftui-architect/SKILL.md).

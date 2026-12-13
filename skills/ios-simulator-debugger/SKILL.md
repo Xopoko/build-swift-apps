@@ -8,6 +8,8 @@ description: Build, launch, test or debug iOS Simulator apps, inspect UI trees, 
 Use an available MobileBuildMCP session (older hosts may expose XcodeBuildMCP)
 or the native Mac tools below. Follow the active tool schemas. For a live
 browser mirror or SwiftUI previews, pass the UDID to `ios-simulator-browser`.
+For CPU profiling use [Instruments](../../shared/cpu-profiling.md) first.
+Use `ios-ettrace-profiler` for a project that needs ETTrace instrumentation.
 
 ## Simulator session
 
@@ -22,10 +24,11 @@ browser mirror or SwiftUI previews, pass the UDID to `ios-simulator-browser`.
   To relaunch an installed app use `launch_app_sim`. Resolve an unknown bundle
   ID from the selected build via `get_sim_app_path` and `get_app_bundle_id`.
   Stop on a failed build or launch and inspect the first relevant diagnostic.
-- Verify the app state with `snapshot_ui` or `screenshot`. Tap by identifier or
-  label, focus before `type_text`, and use `gesture` for scrolling. After a
-  transition use `wait_for_ui` when available or refresh the snapshot within a
-  bounded wait. Recheck the target before using coordinates.
+- Use `snapshot_ui` to locate controls and `screenshot` to inspect rendering.
+  Tap by identifier or label, focus before `type_text`, and use `gesture` for
+  scrolling. Recheck the target before using coordinates. Wait for the
+  expected change with `wait_for_ui` when available or refresh the snapshot
+  within a bounded wait. [Match the evidence to the claim](../../shared/swiftui/verification.md).
 - Read the returned runtime log path if present. For a reproducible crash,
   attach to the chosen app with `debug_attach_sim`, inspect `debug_stack`
   while paused, then resume and detach when done. If Swift expression
@@ -50,7 +53,16 @@ xcrun simctl bootstatus "$UDID" -b &&
   xcrun simctl launch "$UDID" "$BUNDLE_ID"
 ```
 
-Use `xcrun simctl launch --console "$UDID" "$BUNDLE_ID"` for a foreground log session.
+For launch output, add `--console` to the launch above to stream stdout
+and stderr from the start. For unified logging, start a filtered stream
+before the action using the app's actual subsystem.
+
+```bash
+xcrun simctl spawn "$UDID" log stream --level info \
+  --predicate 'subsystem == "com.example.app"'
+```
+
+If the app is already running, preserve its state unless relaunch is in scope.
 Capture a frame with `xcrun simctl io "$UDID" screenshot "$PNG"` when useful.
 For native interaction checks use the project's UI tests.
 

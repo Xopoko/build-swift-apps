@@ -71,6 +71,63 @@ raise SystemExit(65)
             with self.subTest(lines=lines):
                 self.assertEqual(self.output(lines, "test")["status"], "unknown")
 
+    def test_masked_failure_overrides_an_earlier_build_marker(self):
+        for failure in (
+            "** BUILD FAILED **",
+            "** BUILD INTERRUPTED **",
+            "** TEST EXECUTE CANCELLED **",
+            "xcodebuild: error: Unable to find a destination matching the provided destination specifier:",
+            "Unable to find a destination matching the provided destination specifier:",
+            "Command SwiftCompile failed with a nonzero exit code",
+            "zsh: command not found: xcodebuild",
+            "build.sh: line 5: swift: command not found",
+        ):
+            with self.subTest(failure=failure):
+                report = self.output("** BUILD SUCCEEDED **\n" + failure)
+                self.assertEqual(report["status"], "unknown")
+                self.assertEqual(report["diagnostics"], [failure])
+
+    def test_truncated_followup_cannot_reuse_previous_success(self):
+        summary = "Test run with 1 test passed after 0.1 seconds.\n"
+        for partial in (
+            "Build complete!\nBuilding for production...",
+            "** BUILD SUCCEEDED **\nTesting started",
+            summary + "Test Case 'testNext' started.",
+            summary + "Test Suite 'OtherTests' started at 12:00.",
+            summary + "\u25c7 Test next() started.",
+        ):
+            with self.subTest(partial=partial):
+                report = self.output(partial)
+                self.assertEqual(report["status"], "unknown")
+                self.assertIn("completion marker", report["diagnostics"][0])
+
+    def test_native_build_and_test_markers_can_be_interleaved(self):
+        lines = ("Building for debugging...\nBuild complete! (0.1s)\n"
+                 "Test Suite 'Selected tests' started at 12:00.\n"
+                 "Test Case 'testOne' started.\nTest Case 'testOne' passed (0.01 seconds).\n"
+                 "Test Suite 'Selected tests' passed at 12:01.\nExecuted 1 test, with 0 failures\n"
+                 "\u25c7 Test run started.\n\u25c7 Test another() started.\n"
+                 "\u2714 Test another() passed after 0.01 seconds.\n"
+                 "\u2714 Test run with 1 test passed after 0.01 seconds.\n")
+        for tail in ("", "** TEST SUCCEEDED **\nTesting started\n"):
+            with self.subTest(tail=tail):
+                self.assertEqual(self.output(lines + tail, "test")["status"], "tests-complete")
+
+    def test_guarded_actions_stop_on_conflicting_or_unfinished_output(self):
+        summarize = runpy.run_path(str(HELPER))["summarize"]
+        for lines in (
+            "** TEST BUILD SUCCEEDED **\n** BUILD FAILED **",
+            "** TEST SUCCEEDED **\nUnable to find a destination matching the provided destination specifier:",
+            "Test one() passed after 0.1 seconds.\nTest run with 1 test passed after 0.1 seconds.\n"
+            "Test next() started.",
+        ):
+            with self.subTest(lines=lines):
+                log = BytesIO(lines.encode())
+                log.name = "test.log"
+                report = summarize(log, 0, testing=not lines.startswith("** TEST BUILD"), guarded=True)
+                self.assertEqual(report["status"], "unknown")
+                self.assertTrue(report["conflict"])
+
     def test_build_and_test_markers_are_distinct(self):
         self.assertEqual(self.output("Build complete! (0.1s)")["status"], "build-complete")
         self.assertEqual(self.output("** BUILD SUCCEEDED **")["status"], "build-complete")

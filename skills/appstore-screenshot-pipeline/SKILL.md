@@ -16,10 +16,13 @@ external change. Use `appstore-screenshot-studio` for marketing composition.
    deterministic sample data with no personal information. Choose an empty
    output directory for each locale.
 2. Check `asc screenshots run --help` and `axe --version` for AXe-based
-   capture. Inspect the plan, scripts and `.asc/screenshot.settings.json`
-   for side effects, especially upload settings. Disable automatic upload
-   for local runs. When AXe is unavailable, the project's UI tests or
-   `xcrun simctl io "$UDID" screenshot "$OUTPUT"` may cover the requested state.
+   capture. Check plan actions against installed AXe and Xcode versions.
+   Inspect scripts and settings for side effects. Disable automatic upload
+   for local runs. Use a disposable simulator for plans that set location
+   or status bar overrides. Simulated location can persist after the run
+   and status bar cleanup can clear pre-existing overrides. If AXe is
+   unavailable, use the project's UI tests or
+   `xcrun simctl io "$UDID" screenshot "$OUTPUT"` for a known state.
 3. Reuse an existing installation when it matches the intended build. For a
    fresh install, boot the selected simulator if needed, wait for readiness
    and resolve the app path from build settings.

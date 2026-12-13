@@ -3,29 +3,28 @@ name: macos-signing-inspector
 description: Diagnose signatures, entitlements, sandbox and Gatekeeper failures on an existing Mac app or executable.
 ---
 
-# macOS Signing Inspector
+# macOS signing and Gatekeeper
 
-Use `macos-notarization-packager` when the goal is a distributable notarized artifact. Use `appstore-notary-runner` when the next step is executing `asc notarization` submit/status/log/staple commands.
+Work on the exported artifact on the affected Mac. Preserve its signature,
+entitlements and quarantine metadata. Record the OS, distribution channel
+and failure as experienced by the user.
 
-Inspect the artifact on the Mac that reproduces the problem. Keep the
-original signature, entitlements and quarantine metadata intact during diagnosis.
+1. Inspect the signer, flags, timestamp and entitlements with
+   `codesign -dvvv --entitlements - "$APP"`. Verify the signature with
+   `codesign --verify --strict --verbose=2 "$APP"`. Check a named helper,
+   extension or framework separately. Compare the signed entitlements
+   with the required capability and the owning target's configuration.
+2. For an app bundle on macOS 14+, run
+   `syspolicy_check distribution "$APP"`. On older systems use
+   `spctl -a -t execute -vv "$APP"` as a limited assessment. For a signed
+   installer use `spctl -a -t install -vv "$PKG"`. A bare command-line
+   executable needs its own signature checks and a launch in the intended
+   context. A valid signature alone cannot establish first-launch behavior.
+3. Reproduce distribution failures with a fresh download on a clean test
+   Mac when available. For a developer signing failure, check the build
+   Mac's local identities with `security find-identity -p codesigning -v`.
 
-## Workflow
-
-1. Locate the `.app` or executable and identify the bundle's main executable
-   in `Contents/MacOS/`.
-2. Inspect the actual signature and entitlements with
-   `codesign -dvvv --entitlements - <path>`. Verify signature validity with
-   `codesign --verify --strict --verbose=2 <path>`. Inspect any nested code
-   named in the failure.
-3. Use `spctl -a -vv <path>` for Gatekeeper assessment. Compare against
-   `security find-identity -p codesigning -v` if the signer is in question.
-   Read source entitlements and Info.plist with `plutil -p <path>` for
-   configuration mismatches.
-4. Report the inspected artifact, the observed signature or trust failure,
-   and the shortest repair or validation sequence. Base any proposed
-   entitlement on source configuration or the required capability.
-
-## Resources
-
-- `references/binary-tools.md` — Mach-O inspection (`nm`, `otool`, `llvm-objdump`, `dsymutil`), `.pkg` packaging (`pkgbuild`, `productbuild`), and raw `notarytool` command forms.
+Report the failing component, evidence and smallest relevant repair. For
+loader failures see [binary tools](references/binary-tools.md). For export
+checks see [Developer ID packaging](../macos-notarization-packager/SKILL.md)
+and [Apple's distribution guidance](https://developer.apple.com/forums/thread/706442).

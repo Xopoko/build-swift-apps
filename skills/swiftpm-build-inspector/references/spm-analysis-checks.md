@@ -44,7 +44,12 @@ for compatibility issues, including the dependency import check.
 - For Xcode, follow `XCLocalSwiftPackageReference` or
   `XCRemoteSwiftPackageReference` through `XCSwiftPackageProductDependency`
   to the consuming target. Compare the resolved revision with the
-  requirement. Avoid changing version policy solely to save lookup time.
+  requirement. Check `xcshareddata/swiftpm/Package.resolved` under the
+  selected workspace, or the project's embedded `project.xcworkspace`
+  when building the project directly. A standalone package has its own
+  root lockfile. For [pinned CI builds](https://developer.apple.com/documentation/xcode/building-swift-packages-or-apps-that-use-them-in-continuous-integration-workflows)
+  reproduce `-disableAutomaticPackageResolution` where used. It restricts
+  dependency versions and can still require network access.
 - For tools version 6.0+, distinguish package cycles from target cycles.
   A cycle in the package graph can be valid if its target graph is acyclic.
   Trace the build edge that closes a target cycle before extracting a contract.
@@ -59,9 +64,10 @@ manifest's dependency requests and CLI selection. In
 `--package-id ID` to inspect a dependency. Verify enabled conditions in
 the actual compile log. Multiple consumers can enable additional traits.
 
-When supplying `--traits`, preserve the desired defaults explicitly. On
-SwiftPM 6.4 a manifest declaring the `default` group and `Extra` can use
-`--traits default,Extra`. Use the names the package declares. Compare
+When supplying `--traits`, preserve the desired defaults explicitly.
+For example, if `show-traits` reports the group `default` and a trait
+`Extra`, use `--traits default,Extra`. Some help text suggests `defaults`.
+Verify the spelling against the reported names and a real build. Compare
 with `--disable-default-traits` only for a supported minimal configuration.
 Check the same selection when building, running and testing.
 

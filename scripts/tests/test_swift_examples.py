@@ -116,6 +116,41 @@ actor AttachmentImporter {
         source = snippet("skills/ios-swiftui-architect/references/app-wiring.md", "struct ReaderApp")
         self.typecheck("iphonesimulator", "apple-ios18.0-simulator", source)
 
+    def test_ios_components_at_deployment_minima(self):
+        examples = {
+            15: [("media", "AttachmentPreview"), ("controls", "ScaleControl")],
+            16: [("form", "RenameSheet"), ("input-toolbar", "ConversationView"),
+                 ("sheets", "NavigationSheet"), ("title-menus", "FolderScreen")],
+            17: [("focus", "AddServerView"), ("focus", "EditTagView"), ("focus", "PollView"),
+                 ("scrollview", "MessageList"), ("haptics", "SaveDraftButton"),
+                 ("matched-transitions", "MovingBadge")],
+            18: [("tabview", "LibraryTabs"), ("scroll-reveal", "DetailPages")],
+        }
+        for minimum, components in examples.items():
+            with self.subTest(minimum=minimum):
+                source = "import SwiftUI\n" + "".join(
+                    snippet(f"skills/ios-swiftui-architect/references/{doc}.md", f"struct {name}")
+                    for doc, name in components
+                )
+                self.typecheck("iphonesimulator", f"apple-ios{minimum}.0-simulator", source)
+
+    def test_focused_commands_on_ipad_and_mac(self):
+        mac = "skills/macos-swiftui-architect/references/"
+        commands = snippet(mac + "commands-menus.md", "struct NotesApp")
+        self.typecheck("iphonesimulator", "apple-ios18.0-simulator", commands)
+        settings = snippet(mac + "settings.md", "struct Preferences")
+        bridge = snippet("skills/macos-appkit-bridge/references/representables.md", "struct LegacyTextView")
+        self.typecheck("macosx", "apple-macosx15.0", commands + settings + bridge)
+
+    def test_signpost_interval(self):
+        code = snippet("skills/macos-telemetry-probe/SKILL.md", "func measureImport")
+        self.typecheck("macosx", "apple-macosx12.0", code)
+
+    def test_glass_button_on_older_systems(self):
+        code = "import SwiftUI\n" + snippet("skills/swiftui-liquid-glass-designer/SKILL.md", "func confirmButton")
+        self.typecheck("iphonesimulator", "apple-ios15.0-simulator", code)
+        self.typecheck("macosx", "apple-macosx12.0", code)
+
     def test_continuous_observation_lifetime(self):
         version = subprocess.check_output(["swiftc", "--version"], text=True, stderr=subprocess.STDOUT)
         compiler = re.search(r"Swift version (\d+)\.(\d+)", version)

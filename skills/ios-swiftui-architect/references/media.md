@@ -1,73 +1,44 @@
-# Media (images, video, viewer)
+# Thumbnails and file previews
 
-## Intent
+Reuse the project's image pipeline for caching and downsampling. For a
+small remote thumbnail, SwiftUI's `AsyncImage` exposes separate loading,
+success and failure phases. Supply a valid thumbnail URL. A nil URL can
+leave the placeholder visible indefinitely.
 
-Use consistent patterns for loading images, previewing media, and presenting a full-screen viewer.
-
-## Core patterns
-
-- Use `LazyImage` (or `AsyncImage`) for remote images with loading states.
-- Prefer a lightweight preview component for inline media.
-- Use a shared viewer state (e.g., `QuickLook`) to present a full-screen media viewer.
-- Use `openWindow` for desktop/visionOS and a sheet for iOS.
-
-## Example: inline media preview
+This iOS 15+ example previews an already available local file. Keep the
+file accessible until dismissal. For remote originals handle download,
+cancellation and failure before assigning the local URL.
 
 ```swift
-struct MediaPreviewRow: View {
-  @Environment(QuickLook.self) private var quickLook
+import SwiftUI
+import QuickLook
 
-  let attachments: [MediaAttachment]
+struct AttachmentPreview: View {
+  let thumbnail: URL
+  let file: URL
+  let title: String
+  @State private var preview: URL?
 
   var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack {
-        ForEach(attachments) { attachment in
-          LazyImage(url: attachment.previewURL) { state in
-            if let image = state.image {
-              image.resizable().aspectRatio(contentMode: .fill)
-            } else {
-              ProgressView()
-            }
-          }
-          .frame(width: 120, height: 120)
-          .clipped()
-          .onTapGesture {
-            quickLook.prepareFor(
-              selectedMediaAttachment: attachment,
-              mediaAttachments: attachments
-            )
-          }
+    Button { preview = file } label: {
+      AsyncImage(url: thumbnail) { phase in
+        switch phase {
+        case .empty: ProgressView()
+        case .success(let image): image.resizable().scaledToFit()
+        case .failure: Image(systemName: "doc")
+        @unknown default: Image(systemName: "doc")
         }
       }
+      .frame(width: 100, height: 100)
     }
+    .accessibilityLabel(Text(title))
+    .quickLookPreview($preview)
   }
 }
 ```
 
-## Example: global media viewer sheet
-
-```swift
-struct AppRoot: View {
-  @State private var quickLook = QuickLook.shared
-
-  var body: some View {
-    content
-      .environment(quickLook)
-      .sheet(item: $quickLook.selectedMediaAttachment) { selected in
-        MediaUIView(selectedAttachment: selected, attachments: quickLook.mediaAttachments)
-      }
-  }
-}
-```
-
-## Design choices to keep
-
-- Keep previews lightweight; load full media in the viewer.
-- Use shared viewer state so any view can open media without prop-drilling.
-- Use a single entry point for the viewer (sheet/window) to avoid duplicates.
-
-## Pitfalls
-
-- Avoid loading full-size images in list rows; use resized previews.
-- Don’t present multiple viewer sheets at once; keep a single source of truth.
+[Quick Look](https://developer.apple.com/documentation/swiftui/view/quicklookpreview(_:))
+clears the binding when dismissed. In a scrolling collection, put that
+binding and modifier on a stable ancestor if the row can disappear. Keep
+the selection per window. Verify a missing file, unavailable thumbnail,
+VoiceOver activation and opening a second item after dismissal.

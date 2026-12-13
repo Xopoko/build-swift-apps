@@ -125,7 +125,7 @@ metadata="$out_dir/$safe_bundle-$pid-$timestamp.metadata.txt"
 } > "$metadata"
 
 leaks_status=0
-leaks "--outputGraph=$memgraph" "$pid" > "$leaks_output" 2>&1 || leaks_status=$?
+leaks --noContent "--outputGraph=$memgraph" "$pid" > "$leaks_output" 2>&1 || leaks_status=$?
 
 echo "leaks_exit_status: $leaks_status" >> "$metadata"
 

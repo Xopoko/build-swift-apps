@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Develop and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, Xcode, SwiftPM, Tuist or App Store Connect.
+description: Develop and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode, SwiftPM, Tuist or App Store Connect.
 ---
 
 # Build Swift Apps
@@ -8,14 +8,17 @@ description: Develop and ship Swift apps. Use for Swift 6 upgrades, concurrency,
 Choose by the requested result. Read the matching sibling skill's `SKILL.md`
 from the parent skills directory, even if the host lists only this router. Open another
 only for a distinct step. Handle ordinary edits or explanations directly.
-Skip unrelated tasks. For official API questions check the target SDK and
-Apple or Swift documentation directly.
+Skip unrelated work outside app development and distribution. For official
+API questions check the target SDK and Apple or Swift documentation directly.
 
 Follow the project's build entry point, deployment target and Swift mode.
-Run Apple tools on the project's Mac or configured remote host. For bundled
-helpers, `PLUGIN_ROOT` is two directories above this file's directory.
+Run Apple tools on the project's Mac. For SSH builds from another host,
+checkout drift or broken command quoting use `remote-mac-runner` first.
+If already working on the Mac or a working remote MCP session, go directly
+to the task. `PLUGIN_ROOT` is two directories above this file's directory.
 Preserve scope across handoffs. A plan, audit or dry run authorizes no live
-changes. Report what actually ran, the result and any unverified behavior.
+changes. Report what actually ran and what remains unverified. For a visible
+bug [replay the failing interaction](../../shared/swiftui/verification.md) on the new build.
 
 ## Swift and UI
 
@@ -23,9 +26,9 @@ changes. Report what actually ran, the result and any unverified behavior.
 - Actor isolation, Sendable, cancellation or races: `swift-concurrency`.
 - Unit tests and XCTest migration: `swift-testing`. UI automation: `xcode-ui-test-stabilizer`.
 - Screens and scenes: `ios-swiftui-architect` or `macos-swiftui-architect`.
-  Split views without changing behavior: `swiftui-view-architect` or `macos-view-architect`.
+  Refactor an existing view or Mac window root with `swiftui-view-architect`.
 - Window lifecycle: `macos-window-architect`. AppKit interop: `macos-appkit-bridge`.
-- Glass: `ios-liquid-glass-designer` or `macos-liquid-glass-designer`.
+- Liquid Glass on iOS, iPadOS or Mac: `swiftui-liquid-glass-designer`.
   Shortcuts: `ios-intents-architect`. App icons: `app-icon-studio`.
 
 ## Run and diagnose
@@ -33,13 +36,15 @@ changes. Report what actually ran, the result and any unverified behavior.
 - iOS build, launch, logs or UI inspection: `ios-simulator-debugger`.
   Interactive mirror or package previews: `ios-simulator-browser`.
   RocketSim commands: `ios-rocketsim-operator`.
-- Mac app: `macos-runtime-debugger`. Package executable: `macos-swiftpm-runner`.
+- Mac launch, linked libraries or crashes: `macos-runtime-debugger`.
+  Build or run a Swift package: `macos-swiftpm-runner`.
   Failed, flaky or missing Mac tests: `macos-test-diagnoser`. Log instrumentation: `macos-telemetry-probe`.
-- SwiftUI updates: `swiftui-performance-inspector`. iOS CPU trace:
-  `ios-ettrace-profiler`. Leaks and retain cycles: `ios-memgraph-inspector`.
+- SwiftUI hitches or excessive updates: `swiftui-performance-inspector`.
+  CPU sampling with Instruments: use the platform debugger above.
+  Explicit ETTrace profiles: `ios-ettrace-profiler`. iOS leaks: `ios-memgraph-inspector`.
 
 ## Specialized tasks
 
 - [Build speed and Tuist](references/builds.md)
-- [Signing, distribution, TestFlight, store listings and Apple Ads](references/release.md)
-- Community articles: `apple-dev-research`. Firmware, dyld and Mach-O: `apple-firmware-inspector`.
+- [Signing, releases, TestFlight, listings, Apple Ads and RevenueCat](references/release.md)
+- Community articles and tutorials: `apple-dev-research`.

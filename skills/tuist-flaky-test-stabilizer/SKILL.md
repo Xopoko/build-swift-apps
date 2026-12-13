@@ -1,99 +1,54 @@
 ---
 name: tuist-flaky-test-stabilizer
-description: Use Tuist test insights, case IDs and repeated runs to reproduce and fix flaky tests.
+description: Use Tuist Test Insights, case IDs and repeated runs to reproduce and fix flaky tests.
 ---
 
 # Tuist Flaky Test Stabilizer
 
-Use this skill to move from flaky-test evidence to a small code or test fix.
+Use the configured project and supported commands from `tuist test case --help`.
+For a discovery request, start with `tuist test case list --flaky --json`.
+Without access, use supplied results or local runs.
 
-## Inputs
+## Compare runs
 
-Accept any of:
-
-- Tuist test case URL or UUID
-- `Module/Suite/testName` identifier
-- request to discover flaky tests in the current project
-
-## Discover Evidence
-
-Check the installed Tuist version and subcommand help. Use available test
-insights with the configured project account. Without access, preserve the
-case identifier and work from the provided logs or local runs.
+Resolve `CASE_ID` from the Tuist case URL, UUID or module-qualified name.
+Use the [case run history](https://tuist.dev/en/docs/cli/test/case/run/list)
+to identify both passing and failing examples. Select `RUN_ID` from a
+specific case run, distinct from the test session ID.
 
 ```bash
-tuist test case list --flaky --json --page-size 50
 tuist test case show "$CASE_ID" --json
-tuist test case run list "$TEST_ID" --flaky --json
+tuist test case run list "$CASE_ID" --json
 tuist test case run show "$RUN_ID" --json
 ```
 
-Collect:
+Compare revision, runner, plan, parallelism and failure location. Check
+retry sequences and crashes. A filter such as `--flaky` selects a subset,
+so use the reported rate and sample size or a complete comparable window.
+Keep quarantine settings and assertion strength intact.
 
-- reliability/flakiness rate and sample size
-- failure messages, source path, and line
-- branch/CI clustering
-- retry sequence if present
-- crash report details if the test runner crashed
+## Reproduce and verify
 
-## Analyze The Test
+On the build Mac match the original scheme, test plan and destination.
+Resolve `TEST_ID` independently from the Xcode runner. When supported,
+use `xcodebuild test` with `-enumerate-tests -test-enumeration-style flat`
+and matching selection options. A Tuist UUID is not an Xcode selector.
 
-Open the reported source line, then inspect setup, teardown, shared fixtures,
-global state, async waits, mocked services, file system use, and clock/timezone
-dependencies.
-
-Common root causes:
-
-- async assertion before work completes
-- fixed sleeps instead of condition-based waits
-- shared singleton or static state leaking between tests
-- non-unique temp files, ports, identifiers, users, or database rows
-- real network/service dependency
-- order dependence exposed by parallel testing
-- force unwrap/precondition crash hidden by retry
-
-## Fix Rules
-
-- Make the test deterministic at the smallest relevant boundary.
-- Prefer dependency injection, explicit clocks, temp directories, mocks, and
-  condition-based waits.
-- Reset shared state in setup/teardown or remove the shared state dependency.
-- Do not quarantine, skip, or weaken assertions unless the user explicitly asks.
-- Avoid broad refactors while stabilizing one flaky test.
-
-## Verify
-
-On the build Mac, repeat the narrow test under the same plan and destination.
-Choose a run budget appropriate to the failure rate and test duration.
-Use the actual workspace, scheme and destination. Set `TEST_ID` to the
-full discovered identifier and `TEST_TARGET` to the containing target.
-These runs stop on the first failure or the iteration limit.
+Set a bounded `ITERATIONS` based on duration and observed frequency.
+For a named plan, add `-testPlan "$TEST_PLAN"` to the command.
 
 ```bash
-xcodebuild test \
-  -workspace "$WORKSPACE" \
-  -scheme "$SCHEME" -destination "$DESTINATION" \
-  -only-testing:"$TEST_ID" \
-  -test-iterations 50 \
-  -run-tests-until-failure
+xcodebuild test -workspace "$WORKSPACE" -scheme "$SCHEME" \
+  -destination "$DESTINATION" -only-testing:"$TEST_ID" \
+  -test-iterations "$ITERATIONS" -run-tests-until-failure
 ```
 
-If the flake depends on parallelism, broaden the scope:
+Check that the intended case actually ran and inspect the first failure.
+With scope to investigate process state, compare normal repetitions
+with `-test-repetition-relaunch-enabled YES`. A failure only in the suite
+suggests shared fixtures, ordering or parallel access. For async races
+check [completion and cleanup](../swift-testing/SKILL.md).
 
-```bash
-xcodebuild test \
-  -workspace "$WORKSPACE" \
-  -scheme "$SCHEME" -destination "$DESTINATION" \
-  -only-testing:"$TEST_TARGET" \
-  -parallel-testing-enabled YES \
-  -test-iterations 20 \
-  -run-tests-until-failure
-```
-
-Use Thread Sanitizer when a data race is plausible and the project can run with
-TSan enabled.
-
-## Output
-
-Report the root cause, fix, before/after evidence, exact verification command,
-and any residual risk if the original flake could not be reproduced locally.
+After a targeted fix, repeat the same experiment. Report the exact
+command, observed iterations and failures before and after, and what
+remains uncertain. A passing retry alone cannot verify a fix.

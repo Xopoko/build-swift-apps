@@ -1,51 +1,39 @@
-# Input toolbar (bottom anchored)
+# Bottom input bar
 
-## Intent
-
-Use a bottom-anchored input bar for chat, composer, or quick actions without fighting the keyboard.
-
-## Core patterns
-
-- Use `.safeAreaInset(edge: .bottom)` to anchor the toolbar above the keyboard.
-- Keep the main content in a `ScrollView` or `List`.
-- Drive focus with `@FocusState` and set initial focus when needed.
-- Avoid embedding the input bar inside the scroll content; keep it separate.
-
-## Example: scroll view + bottom input
+Attach the composer to the scrolling surface with `safeAreaInset`. Keep
+focus on the field. This iOS 16+ example assumes the caller synchronously
+accepts the draft. For an asynchronous write, keep the text available on
+failure and avoid clearing a newer draft on completion.
 
 ```swift
-@MainActor
-struct ConversationView: View {
-  @FocusState private var isInputFocused: Bool
+import SwiftUI
+
+struct ConversationView<Messages: View>: View {
+  @State private var draft = ""
+  let send: (String) -> Void
+  @ViewBuilder let messages: () -> Messages
 
   var body: some View {
-    ScrollViewReader { _ in
-      ScrollView {
-        LazyVStack {
-          ForEach(messages) { message in
-            MessageRow(message: message)
-          }
-        }
-        .padding(.horizontal, .layoutPadding)
-      }
-      .safeAreaInset(edge: .bottom) {
-        InputBar(text: $draft)
-          .focused($isInputFocused)
-      }
-      .scrollDismissesKeyboard(.interactively)
-      .onAppear { isInputFocused = true }
+    ScrollView {
+      LazyVStack { messages() }
     }
+    .safeAreaInset(edge: .bottom) {
+      HStack {
+        TextField("Message", text: $draft, axis: .vertical)
+          .lineLimit(1...4)
+        Button("Send") {
+          send(draft)
+          draft = ""
+        }
+        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      }
+      .padding()
+      .background(.bar)
+    }
+    .scrollDismissesKeyboard(.interactively)
   }
 }
 ```
 
-## Design choices to keep
-
-- Keep the input bar visually separated from the scrollable content.
-- Use `.scrollDismissesKeyboard(.interactively)` for chat-like screens.
-- Ensure send actions are reachable via keyboard return or a clear button.
-
-## Pitfalls
-
-- Avoid placing the input view inside the scroll stack; it will jump with content.
-- Avoid nested scroll views that fight for drag gestures.
+Check the last row, Send button and keyboard dismissal with large text
+and a multiline draft. For initial keyboard focus see [field focus](focus.md).

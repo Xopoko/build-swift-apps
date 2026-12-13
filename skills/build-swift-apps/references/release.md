@@ -31,7 +31,6 @@ between stages. Check remote state before retrying an ambiguous write.
 
 ## Tools and accounts
 
-- Resolve IDs: `appstore-id-resolver`. New app record: `appstore-record-creator`.
-  General asc CLI or API: `appstore-connect-cli`. Named workflows: `appstore-workflow-runner`.
+- Resolve IDs, configure asc or inspect the API with `appstore-connect-cli`.
+  New app record: `appstore-record-creator`. Named workflows: `appstore-workflow-runner`.
 - Apple Ads campaigns and reports: `appstore-ads-operator`.
-  Wall of Apps entries: `appstore-wall-publisher`.

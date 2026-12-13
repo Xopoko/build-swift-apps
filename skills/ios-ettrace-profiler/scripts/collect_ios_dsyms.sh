@@ -12,16 +12,14 @@ Required:
   --out-dir DIR              Destination dSYM directory
 
 Optional:
-  --search-root DIR          Directory to search for .dSYM bundles (repeatable)
+  --search-root DIR          Search beyond the app product directory (repeatable)
   --extra-dsym DIR           Known .dSYM bundle to include in candidates (repeatable)
   --require-framework NAME   Require a matching dSYM for an embedded framework
   --require-all-frameworks   Require matching dSYMs for every embedded framework
 
 Example:
   collect_ios_dsyms.sh --app build/Debug-iphonesimulator/MyApp.app \
-    --out-dir /tmp/profile/dsyms \
-    --search-root build \
-    --search-root ~/Library/Developer/Xcode/DerivedData
+    --out-dir "$RUN_DIR/dsyms"
 USAGE
 }
 
@@ -123,28 +121,10 @@ mkdir -p "$out_dir"
 out_dir="$(cd "$out_dir" && pwd)"
 candidates_file="$out_dir/dsym-candidates.txt"
 
-default_roots=(
-  "$(dirname "$app_path")"
-  "$PWD"
-  "$PWD/build"
-  "$PWD/bazel-bin"
-  "$PWD/bazel-out"
-)
-
-for root in "${default_roots[@]}"; do
-  if [[ -d "$root" ]]; then
-    search_roots+=("$root")
-  fi
-done
-
-if [[ -d "$HOME/Library/Developer/Xcode/DerivedData" ]]; then
-  search_roots+=("$HOME/Library/Developer/Xcode/DerivedData")
-fi
-
-: > "$candidates_file"
-if [[ ${#search_roots[@]} -gt 0 ]]; then
-  find -L "${search_roots[@]}" -type d -name "*.dSYM" -prune -print 2>/dev/null >> "$candidates_file" || true
-fi
+# Xcode places the dSYM next to the product. Search other build directories
+# only when supplied, without following nested symlinks into unrelated trees.
+search_roots+=("$(dirname "$app_path")")
+find -H "${search_roots[@]}" -type d -name "*.dSYM" -prune -print > "$candidates_file"
 
 if [[ ${#extra_dsyms[@]} -gt 0 ]]; then
   for dsym in "${extra_dsyms[@]}"; do
@@ -246,7 +226,12 @@ copy_matching_dsym() {
   printf 'matched %s UUIDs %s -> %s\n' "$label" "${binary_uuids[*]}" "$dest"
 }
 
-copy_matching_dsym "$app_binary" "$executable.app" required
+if [[ -f "$app_binary.debug.dylib" ]]; then
+  copy_matching_dsym "$app_binary.debug.dylib" "$executable.debug.dylib" required
+  copy_matching_dsym "$app_binary" "$executable launcher" optional
+else
+  copy_matching_dsym "$app_binary" "$executable.app" required
+fi
 
 if [[ -d "$app_path/Frameworks" ]]; then
   for framework in "$app_path"/Frameworks/*.framework; do

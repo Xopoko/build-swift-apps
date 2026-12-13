@@ -2,24 +2,25 @@
 
 Use this reference when creating or verifying Apple signing assets.
 
-## Required Objects
+## Scope
 
-An App Store release normally needs:
+Check access for the requested stage. Apple allows the Developer role to
+[upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/).
+Verify signing and review permissions separately. Local inspection of an
+existing archive requires neither API credentials nor a private key.
 
-- Apple Developer Program team membership with App Manager, Admin, or Account Holder access for the needed operations.
-- Bundle ID / App ID matching the app's `CFBundleIdentifier`.
-- Enabled capabilities matching the app entitlements.
-- Apple Distribution certificate with private key installed in the local keychain or CI secret store.
-- App Store provisioning profile for the Bundle ID and distribution certificate.
-- App Store Connect API key with enough permissions for metadata, builds, and review operations.
+For new builds match the team, capabilities, bundle ID and provisioning
+profile of each signed target. Use the project's automatic signing setup
+when configured. For local manual signing, verify the distribution identity
+and matching private key on the signing host.
 
 ## Local Inspection
 
-Inspect signing identities:
+Use a private working directory outside git. For local signing inspect identities and public certificates.
 
 ```bash
 security find-identity -p codesigning -v
-security find-certificate -a -c 'Apple Distribution' -p > "$release_dir/distribution-certs.pem"
+security find-certificate -a -c 'Apple Distribution' -p > "${release_dir:?}/distribution-certs.pem"
 ```
 
 Before archiving, set `profile` to the actual installed provisioning profile
@@ -58,67 +59,15 @@ App ID. The [App ID prefix](https://developer.apple.com/library/archive/qa/qa187
 can differ from the Team ID. Check each extension separately. Entitlements in
 the archive must be compatible with its profile.
 
-## Secret Handling
+## Secret handling
 
-Recommended local layout:
-
-```text
-.codex-private/apple/
-  api-keys/AuthKey_<KEY_ID>.p8
-  certificates/
-  provisioning-profiles/
-  SHA256SUMS
-```
-
-Add `.codex-private/` to `.gitignore`. Use permissions:
-
-```bash
-chmod 700 .codex-private .codex-private/apple
-chmod 600 .codex-private/apple/api-keys/AuthKey_*.p8
-```
-
-Do not commit:
-
-- `.p8` API keys
-- `.p12` exports
-- private key passwords
-- provisioning profiles
-- decoded profile plists
-- keychain exports
-
-It is acceptable to record non-secret identifiers in the handoff: Team ID, key ID, issuer ID, certificate resource ID, profile name, profile UUID, certificate SHA-1/SHA-256, and expiry dates.
-
-## App Store Connect API Environment
-
-Many tools accept these variables:
-
-```bash
-export ASC_ISSUER_ID='<issuer-uuid>'
-export ASC_KEY_ID='<key-id>'
-export ASC_PRIVATE_KEY_PATH="$PWD/.codex-private/apple/api-keys/AuthKey_<key-id>.p8"
-```
-
-For `xcrun altool`, pass values explicitly:
-
-```bash
---api-key "$ASC_KEY_ID" \
---api-issuer "$ASC_ISSUER_ID" \
---p8-file-path "$ASC_PRIVATE_KEY_PATH"
-```
-
-## Creating Or Recreating Assets
-
-Prefer existing repo scripts or documented team tooling. If working manually:
-
-1. Create or locate the Bundle ID in Apple Developer / App Store Connect.
-2. Enable required capabilities on the Bundle ID.
-3. Create an Apple Distribution certificate or reuse a valid one whose private key is installed locally.
-4. Create an App Store provisioning profile for the Bundle ID and certificate.
-5. Install the profile through Xcode or the installed `asc profiles local install` command. Check the discovered installation location.
-6. Verify the profile UUID, expiry, Team ID, and entitlements.
-7. Archive using manual signing with `DEVELOPMENT_TEAM`, `CODE_SIGN_IDENTITY`, and `PROVISIONING_PROFILE_SPECIFIER`.
-
-If profile creation fails because capabilities are missing, fix the Bundle ID capabilities first and regenerate the profile afterwards.
+Keep API keys, certificate exports, profiles and decoded plists outside the
+repository. Use protected files or the CI secret store. Report identifiers,
+fingerprints and expiry only as needed. Keep raw keychain and profile data
+private. Use [signing setup](../../appstore-signing-setup/SKILL.md) for
+authorized changes to capabilities, certificates and profiles. Check
+[upload authentication](build-upload-submit.md#validate-ipa) only when
+calling the corresponding tool.
 
 ## CI Notes
 

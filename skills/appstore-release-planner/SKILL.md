@@ -22,16 +22,17 @@ decision. Distinguish readiness to stage from readiness to submit.
    age rating, rights, privacy, encryption, pricing and availability. For
    digital goods and Game Center verify the applicable review items.
 
-## First-Submission Blockers
+## First submission and new product types
 
-- Availability missing: public edit commands may work after initial availability exists; bootstrap can require an experimental web-session or manual ASC action.
-- Subscriptions ready but not attached to first review: later reviews can use public subscription review paths; first review attachment can require an experimental web-session or manual ASC action.
-- IAP review readiness: public IAP validation/submission paths cover most cases; selecting IAPs with the first app version can require an experimental web-session or manual ASC action.
-- Check whether Game Center records and applicable component versions are included in the review items.
-- App Privacy: public API cannot fully prove publish state; use read-only evidence from an authorized web session or manual App Store Connect confirmation.
-- Check whether a reviewer needs demo access and whether it is available. Keep credentials out of the report.
-
-Call out all `asc web ...` commands as experimental web-session escape hatches.
+- Inspect `asc pricing availability view --app "APP_ID"`. If availability
+  is absent, check `asc pricing availability create --help` for initialization
+  options. A permissions error alone cannot establish missing availability.
+- Check [which product versions belong in the same submission](../appstore-review-readiness/references/appstore-review-readiness.md#digital-goods).
+  A first item of a given type can require a new app version even for an
+  established app. Check actual draft membership and any Game Center items.
+- Verify published App Privacy answers and reviewer access where applicable.
+  If the API lacks evidence, use an authorized App Store Connect session
+  or report the gap. Keep credentials and demo account details private.
 
 ## Decision
 

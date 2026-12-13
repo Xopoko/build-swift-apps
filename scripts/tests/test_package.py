@@ -23,8 +23,9 @@ class RoutingTests(unittest.TestCase):
                          [{"id": row["id"], "task": row["task"]} for row in self.cases])
         names = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
         labels = {row["skill"] for row in self.cases}
-        self.assertTrue({"direct", "none"} <= labels)
-        self.assertTrue(labels <= names | {"direct", "none"})
+        self.assertEqual(labels, (names - {"build-swift-apps"}) | {"direct", "none"})
+        self.assertEqual(len(self.cases), len({row["id"] for row in self.cases}))
+        self.assertEqual(len(self.cases), len({row["task"] for row in self.cases}))
 
     def test_scorer_detects_wrong_missing_extra_and_duplicate_choices(self):
         replies = [{"id": row["id"], "skill": row["skill"]} for row in self.cases]
@@ -80,3 +81,13 @@ class PackageTests(unittest.TestCase):
             VALIDATION["check_routes"](names | {"new-specialist"})
         with self.assertRaises(SystemExit):
             VALIDATION["references"](ROOT / "skills/skill/SKILL.md", "[helper](scripts/missing.py)")
+
+    def test_guides_need_a_path_from_a_skill_even_when_they_form_a_cycle(self):
+        skill = ROOT / "skills/example/SKILL.md"
+        guide = skill.parent / "references/guide.md"
+        shared = ROOT / "shared/example.md"
+        links = {skill: set(), guide: {shared}, shared: {guide}}
+        with self.assertRaisesRegex(SystemExit, "guide.md"):
+            VALIDATION["check_guides"](links, [skill])
+        links[skill].add(guide)
+        VALIDATION["check_guides"](links, [skill])

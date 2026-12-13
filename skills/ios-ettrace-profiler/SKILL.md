@@ -1,73 +1,62 @@
 ---
 name: ios-ettrace-profiler
-description: Capture symbolicated iOS Simulator CPU traces with ETTrace for launch, scrolling and navigation.
+description: Capture or analyze symbolicated ETTrace profiles for iOS Simulator launch, scrolling and navigation.
 ---
 
-# iOS ETTrace Profiler
+# iOS ETTrace profiling
 
-Capture one focused, symbolicated ETTrace profile from an iOS simulator app. Pair with `ios-simulator-debugger` for build/install/launch/UI/log work.
+For a supplied processed recording, go straight to analysis. For CPU
+sampling without instrumentation use [Instruments](../../shared/cpu-profiling.md).
 
-## Workflow
+## Capture a new trace
 
-1. Define one flow with clear start/stop points; avoid broad "use the app for a while" traces.
-2. Use a disposable Debug configuration on the Mac. Link the matching simulator `ETTrace.xcframework` to the app target only when instrumentation is in scope.
-3. Build and install that instrumented app. After capture, undo only the temporary instrumentation you introduced.
-4. Collect UUID-matched app and first-party framework dSYMs.
-5. Capture launch or runtime trace with a TTY.
-6. Preserve fresh processed `output_<thread>.json` files immediately.
-7. Analyze processed JSON only; report artifacts, hotspots, symbols, and caveats.
+Choose one repeatable interaction and a fresh private directory per run.
+Set `SKILL_DIR` to this skill folder. Verify `ettrace --help` on the Mac.
+Link a matching Simulator `ETTrace.xcframework` only when instrumentation
+is in scope. Use a disposable configuration of the app target. Prefer
+the project's copy or use the matching [ETTrace release](https://github.com/EmergeTools/ETTrace).
 
-## Setup
-
-```bash
-RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-ios-ettrace.XXXXXX")"
-command -v ettrace
-```
-
-The host runner is `ettrace`; the app must link an iOS Simulator
-`ETTrace.xcframework`. Check for top-level `nodes` in the processed JSON before using the analyzer.
-
-Prefer a repo-vendored simulator xcframework. Otherwise build one into `RUN_DIR` from `EmergeTools/ETTrace` using the runner-matching tag. Link the app target, not tests/resources/launcher targets. Confirm launch logs include `Starting ETTrace`. Profile one instrumented simulator app at a time because simulator mode uses a fixed localhost port.
-
-Bazel: `apple_dynamic_xcframework_import`. Xcode: temporary Link Binary With Libraries / Embed Frameworks for the debug simulator build.
-
-## dSYM Gate
-
-Do not interpret unsymbolicated traces.
+Use [Simulator debugging](../ios-simulator-debugger/SKILL.md) to build,
+install and verify the instrumented app. Look for `Starting ETTrace`.
+Run one instrumented app at a time because Simulator mode shares a port.
+Match dSYM UUIDs to the built app and first-party frameworks.
 
 ```bash
-SKILL_DIR="<absolute skill dir>"
-APP="<built simulator App.app>"
+RUN_DIR="$(mktemp -d)" || exit 1
 DSYMS="$RUN_DIR/dsyms"
-"$SKILL_DIR/scripts/collect_ios_dsyms.sh" \
-  --app "$APP" --out-dir "$DSYMS"
+"$SKILL_DIR/scripts/collect_ios_dsyms.sh" --app "$APP" --out-dir "$DSYMS"
 ```
 
-Pass `--extra-dsym <path>` for a known dSYM outside the build search roots.
-Add `--require-framework <Name>` for app-owned dynamic frameworks. Use `--require-all-frameworks` only when every embedded framework should have symbols. If required dSYMs are missing, rebuild that exact app with dSYM generation or add the right build output as a search root. Use `dwarfdump --uuid` when symbolication looks suspicious. Meaningful first-party "have library but no symbol" lines fail the trace; small system/ETTrace buckets are usually acceptable.
+The helper searches the product directory. Add `--search-root DIR` or
+`--extra-dsym PATH` for external symbols and `--require-framework NAME`
+for each required app framework. With [a split debug layout](https://developer.apple.com/documentation/xcode/understanding-build-product-layout-changes)
+the helper requires symbols for the app's `.debug.dylib`. The launcher
+can have a different UUID. Stop on missing
+or mismatched required symbols. After rebuilding, collect symbols again.
 
-## Capture
-
-Run in an interactive terminal on the Mac.
+From a terminal, run the chosen mode in the fresh directory.
 
 ```bash
-cd "$RUN_DIR"
-CAPTURE_MARKER="$RUN_DIR/.ettrace-capture-start"; : > "$CAPTURE_MARKER"
-ettrace --simulator --launch --verbose --dsyms "$DSYMS"
+cd "$RUN_DIR" && ettrace --simulator --launch --verbose --dsyms "$DSYMS"
 ```
 
-Use a fresh run directory for each capture. Omit `--launch` when profiling an already running app. For first launch after install, set `ETTraceRunAtStartup=YES`, run `ettrace --simulator`, then launch from the home screen. Add `--multi-thread` only when needed.
+Omit `--launch` for a running app. For the first launch after installation,
+set the Boolean Info.plist key `ETTraceRunAtStartup` to true in the disposable
+build, start the runner without `--launch`, then launch from the home screen.
+Use `--multi-thread` for background work. Remove only the instrumentation
+introduced for this run.
 
-## Preserve And Report
+## Analysis
+
+Set `TRACE` to a processed `output_<thread>.json` file from the intended
+capture. The analyzer accepts v1.1.x flamegraphs with top-level `nodes`.
+A raw `emerge-output/output.json` still needs processing and symbolication.
 
 ```bash
-PRESERVED_DIR="$(mktemp -d "$RUN_DIR/run-$(date +%Y%m%d-%H%M%S).XXXXXX")"
-: > "$PRESERVED_DIR/summary.txt"
-find "$RUN_DIR" -maxdepth 1 -name 'output_*.json' -newer "$CAPTURE_MARKER" -print | while read -r json; do
-  cp "$json" "$PRESERVED_DIR/${json##*/}"
-  python3 "$SKILL_DIR/scripts/analyze_flamegraph_json.py" "$PRESERVED_DIR/${json##*/}" >> "$PRESERVED_DIR/summary.txt"
-done
-test -s "$PRESERVED_DIR/summary.txt"
+python3 "$SKILL_DIR/scripts/analyze_flamegraph_json.py" "$TRACE" --top 10
 ```
 
-Do not analyze `output.json` or raw `emerge-output/output.json`. Report flow, build, simulator/runtime, run count, preserved JSON paths, top active leaves/inclusive first-party stacks, symbolication completeness, caveats, and comparable before/after deltas.
+Inspect each relevant thread separately. Check attribution before naming a
+hotspot. Inclusive frames overlap. Idle filtering is a heuristic. Report
+flow, build, Simulator runtime, thread, capture location, missing symbols
+and top self and inclusive frames. Compare only equivalent runs.

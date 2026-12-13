@@ -1,97 +1,49 @@
-# Form
+# Forms and validation
 
-## Intent
+Use `Form` and `Section` when the screen benefits from the platform's
+grouping, accessibility and row behavior. Preserve the surrounding
+navigation stack. A standalone sheet can provide its own.
 
-Use `Form` for structured settings, grouped inputs, and action rows. This pattern keeps layout, spacing, and accessibility consistent for data entry screens.
-
-## Core patterns
-
-- Wrap the form in a `NavigationStack` only when it is presented in a sheet or standalone view without an existing navigation context.
-- Group related controls into `Section` blocks.
-- Use `.scrollContentBackground(.hidden)` plus a custom background color when you need design-system colors.
-- Apply `.formStyle(.grouped)` for grouped styling when appropriate.
-- Use `@FocusState` to manage keyboard focus in input-heavy forms.
-
-## Example: settings-style form
+Compute synchronous validity from the edited value. For asynchronous
+validation, match the response to the current input before enabling Save.
 
 ```swift
-@MainActor
-struct SettingsView: View {
-  @Environment(Theme.self) private var theme
+import SwiftUI
 
-  var body: some View {
-    NavigationStack {
-      Form {
-        Section("General") {
-          NavigationLink("Display") { DisplaySettingsView() }
-          NavigationLink("Haptics") { HapticsSettingsView() }
-        }
-
-        Section("Account") {
-          Button("Edit profile") { /* open sheet */ }
-            .buttonStyle(.plain)
-        }
-        .listRowBackground(theme.primaryBackgroundColor)
-      }
-      .navigationTitle("Settings")
-      .navigationBarTitleDisplayMode(.inline)
-      .scrollContentBackground(.hidden)
-      .background(theme.secondaryBackgroundColor)
-    }
-  }
-}
-```
-
-## Example: modal form with validation
-
-```swift
-@MainActor
-struct AddRemoteServerView: View {
+struct RenameSheet: View {
   @Environment(\.dismiss) private var dismiss
-  @Environment(Theme.self) private var theme
+  @State private var draft = ""
+  let rename: (String) -> Void
 
-  @State private var server: String = ""
-  @State private var isValid = false
-  @FocusState private var isServerFieldFocused: Bool
+  private var name: String {
+    draft.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
 
   var body: some View {
     NavigationStack {
       Form {
-        TextField("Server URL", text: $server)
-          .keyboardType(.URL)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .focused($isServerFieldFocused)
-          .listRowBackground(theme.primaryBackgroundColor)
-
-        Button("Add") {
-          guard isValid else { return }
-          dismiss()
-        }
-        .disabled(!isValid)
-        .listRowBackground(theme.primaryBackgroundColor)
+        TextField("Name", text: $draft)
       }
-      .formStyle(.grouped)
-      .navigationTitle("Add Server")
-      .navigationBarTitleDisplayMode(.inline)
-      .scrollContentBackground(.hidden)
-      .background(theme.secondaryBackgroundColor)
-      .scrollDismissesKeyboard(.immediately)
-      .toolbar { CancelToolbarItem() }
-      .onAppear { isServerFieldFocused = true }
+      .navigationTitle("Rename")
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") {
+            guard !name.isEmpty else { return }
+            rename(name)
+            dismiss()
+          }
+          .disabled(name.isEmpty)
+        }
+      }
     }
   }
 }
 ```
 
-## Design choices to keep
-
-- Prefer `Form` over custom stacks for settings and input screens.
-- Keep rows tappable by using `.contentShape(Rectangle())` and `.buttonStyle(.plain)` on row buttons.
-- Use list row backgrounds to keep section styling consistent with your theme.
-
-## Pitfalls
-
-- Avoid heavy custom layouts inside a `Form`; it can lead to spacing issues.
-- If you need highly custom layouts, prefer `ScrollView` + `VStack`.
-- Don’t mix multiple background strategies; pick either default Form styling or custom colors.
+This iOS 16+ example assumes a synchronous, infallible action. For a
+[fallible save](sheets.md), preserve the draft on error and prevent repeated
+submission while saving. Check whitespace-only input, cancellation, keyboard
+access and large text. See [field focus](focus.md) for multi-field forms.
