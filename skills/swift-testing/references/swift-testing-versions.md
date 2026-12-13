@@ -21,6 +21,35 @@ Check for `SWIFT_TESTING_XCTEST_INTEROP_MODE` in the test environment.
   runner and restore the intended expectation. When migrating, prefer replacing
   an incompatible assertion over changing package defaults or muting failures.
 
+## Deferred callbacks
+
+When replacing an expectation, identify what completes the operation.
+If the API schedules a callback and returns, starting it inside
+[`confirmation`](https://developer.apple.com/documentation/testing/testing-asynchronous-code)
+can finish the check before delivery. Await the operation inside the
+closure. For example, when the caller can join the work:
+
+```swift
+import Testing
+
+@MainActor
+func schedule(_ callback: @escaping @MainActor () -> Void) -> Task<Void, Never> {
+    Task { @MainActor in callback() }
+}
+
+@Test @MainActor
+func deferredDelivery() async {
+    await confirmation("delivery") { @MainActor confirm in
+        let pending = schedule { confirm() }
+        await pending.value
+    }
+}
+```
+
+If no completion handle exists, drive a controlled dependency or retain
+the bounded XCTest wait until the event can be observed reliably. Preserve
+timeouts, cancellation and over-fulfillment checks. Avoid timing sleeps.
+
 ## Choosing an API
 
 - For shared setup on Swift 6.1+, a [test scoping trait](https://github.com/swiftlang/swift-evolution/blob/main/proposals/testing/0007-test-scoping-traits.md)

@@ -5,8 +5,9 @@ description: Write Swift unit and integration tests, migrate XCTest cases to Swi
 
 # Swift Testing and XCTest
 
-For migration and test modernization consult the installed
-[Apple testing guide](../../shared/apple-skills.md) for the active toolchain.
+Use [Apple's migration guide](../../shared/apple-skills.md) for XCTest
+conversions when installed. Match each conversion to the active toolchain
+and the original test's completion semantics.
 
 Identify the observable contract, test target, runner and nearest test.
 Swift 6 toolchains bundle Swift Testing. Use it for new unit suites when
@@ -26,8 +27,9 @@ before relying on interoperability.
 - Tests can run concurrently. Give each test its own dependencies, paths,
   defaults and clock. Serializing a suite leaves unrelated suites free to run.
 - Await completion or drive the operation through a controlled callback,
-  stream or clock. Swift Testing checks `confirmation` when its body returns.
-  Keep the body alive through the event. In async XCTest use
+  stream or clock. `confirmation` checks the count when its body returns.
+  [Wait for deferred delivery inside it](references/swift-testing-versions.md#deferred-callbacks).
+  In async XCTest use
   `await fulfillment(of:timeout:)` where available. Avoid timing sleeps.
 - When migrating, preserve setup, cleanup, expected failures, assertion
   strength and test-plan membership. Check discovery before removing an old

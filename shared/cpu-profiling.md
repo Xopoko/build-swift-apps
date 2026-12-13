@@ -1,37 +1,55 @@
-# CPU sampling with Instruments
+# Inspect CPU samples and hangs
 
-For an existing recording, go straight to the affected time range. Otherwise,
-choose a repeatable action and a representative build with matching symbols.
-Prefer a device when the question concerns user-visible performance.
-Keep captures local. They can contain app data and signposts.
+Reuse the requested trace. Keep captures local. For CLI details use
+[Apple's xctrace guide](apple-skills.md) if installed. Check `xcrun xctrace help`
+and the specific subcommand on the profiling Mac. Use available features
+independently of Xcode version.
 
-For Instruments CLI work consult the installed [Apple xctrace guide](apple-skills.md)
-as needed. Confirm available schemas against the actual trace.
+## Record only when needed
 
-On a Mac with Xcode, verify the template with `xcrun xctrace list templates`.
-For a running app, match the PID to the selected device and build before
-attaching. Set `DEVICE` to a device listed by `xcrun xctrace list devices`.
-Omit `--device "$DEVICE"` when profiling the Mac itself.
+Check `xcrun xctrace list templates`, device and PID. For a running
+device app use a fresh output path.
 
 ```bash
-OUT="$(mktemp -d)" || exit 1
 xcrun xctrace record --template 'Time Profiler' --device "$DEVICE" \
-  --attach "$PID" --time-limit 15s --output "$OUT/Sample.trace" &&
-  xcrun xctrace export --input "$OUT/Sample.trace" --toc
+  --attach "$PID" --time-limit 15s --output "$TRACE"
 ```
 
-Exercise the action during recording. For a launch problem start profiling
-before launch using the scheme's Profile action. An attachment to a running
-process misses early startup. If recording is unavailable, state the
-specific limitation and work from any existing trace or sample.
+Omit the device option for the local Mac. For startup profile from launch
+in Instruments. Check recording status, matching symbols and sample presence.
 
-Check process, time range and sample presence in Instruments. The exported
-table of contents lists available data. Inspect actual stacks in Instruments
-or export a matching table with `--xpath` from that recording. Attribute
-self time and inclusive time separately.
-Check `xcrun xctrace help export` before scripting a call tree. When
-available, use the filtered text or Markdown exports described in the
-[Xcode 27.3 notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes).
-On XML-only versions keep the table query above. For a stall with sparse CPU
-samples, check waits, main-thread dependencies and task lifetimes. Compare
-like-for-like recordings and distinguish Simulator evidence from device timing.
+## Inspect an existing run
+
+Select `RUN` with `xcrun xctrace list runs --input "$TRACE"` where supported.
+For XML-only tools use the exported table of contents and a matching
+`--xpath` query or open Instruments.
+
+```bash
+if xcrun xctrace help toc >/dev/null 2>&1; then
+  xcrun xctrace toc --input "$TRACE" --run "$RUN"
+else
+  xcrun xctrace export --input "$TRACE" --toc
+fi
+```
+
+Use track and detail names from that run. For dynamic tracks resolve
+the instance with `list tracks --type`. If `help show` supports these
+options, narrow the tree to the interaction. Set `START` and `SPAN`
+with units, for example `1s` and `500ms`.
+
+```bash
+xcrun xctrace show --input "$TRACE" --run "$RUN" --track "$TRACK" \
+  --calltree "$TREE" --time-start "$START" --duration "$SPAN" --format markdown
+```
+
+For a freeze only, check `help triage` and confirm **Hangs and Time Profiler**
+in the same run. Match the recorded PID or process name.
+
+```bash
+xcrun xctrace triage --input "$TRACE" --run "$RUN" --process "$PROCESS" \
+  --style hangs --format markdown
+```
+
+Treat errors, missing tracks or empty reports as inconclusive. Inspect
+stacks and waits manually when needed. Separate self from inclusive time
+and compare equivalent runs on the same hardware.

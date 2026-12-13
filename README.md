@@ -31,7 +31,8 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
   for SwiftUI, document apps, resizing, App Intents, Instruments, test
   migration, security settings and C bounds safety. Together with device
   input these cover all 11 skills exported by Xcode 27.2. Apple content
-  stays outside the package.
+  stays outside the package. Without those guides use the local workflows
+  and the active SDK.
 - Inspect Simulator logs, record a specific display, run UI tests or
   render SwiftUI previews. Check live resizing on iPhone Duo.
 - Implement and test StoreKit purchases and on-device Foundation Models
@@ -180,7 +181,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
-| `swiftui-performance-inspector` | Diagnose hangs, hitches and repeated SwiftUI updates from source or Instruments traces. |
+| `swiftui-performance-inspector` | Diagnose hangs, hitches and repeated SwiftUI updates from source or Instruments traces with optional xctrace analysis. |
 
 ### SwiftUI, AppKit, and product UI
 

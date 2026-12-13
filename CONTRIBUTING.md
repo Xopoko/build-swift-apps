@@ -107,6 +107,23 @@ separate session per task without showing the router. For runtime changes,
 also exercise an actual task on a disposable project and check its outcome
 independently. Byte counts of files or logs measure only their size.
 
+## Compare instruction costs
+
+Keep prompts, enabled Apple skills and the tokenizer fixed across revisions.
+Record each task's router, specialist and references actually opened,
+including external Apple files. Count each read once per task for a
+deduplicated estimate. Compare the same file sets separately to isolate
+editing from different routing choices. Include a run without Apple
+guides. Keep the measurements and exports outside the package. Report
+instruction tokens separately from model usage, tool output and cache hits.
+Check the answers and verification steps before treating a smaller total
+as an improvement.
+
+The trace tests exercise the profiling guide with synthetic arguments.
+On a Mac, also check the commands against a disposable recording. Verify
+track names, process, time range and a recognizable stack frame. Empty
+triage output cannot establish that the app is responsive.
+
 ## Check test transitions
 
 The [test helper](shared/test-plans.md) implements a bounded form of

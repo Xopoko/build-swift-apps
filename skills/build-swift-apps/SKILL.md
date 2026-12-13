@@ -32,10 +32,10 @@ Preserve scope across handoffs. A plan, audit or dry run authorizes no live
 changes. Report what actually ran and what remains unverified. For a visible
 bug [replay the failing interaction](../../shared/swiftui/verification.md) on the new build.
 
-Use [optional Apple specialists](../../shared/apple-skills.md) for a
-matching SDK, document, security or migration task. Keep the existing
-workflow when unavailable. For installation or refresh use the
-[profile guide](../../docs/INSTALL.md#apple-specialists).
+Consult [Apple specialists](../../shared/apple-skills.md) only for the
+requested subtask. Keep reviews read-only and migrations scoped. Use
+local guidance when absent. Check [setup](../../docs/INSTALL.md#apple-specialists)
+only for installation or diagnosis.
 
 ## Swift and UI
 
@@ -57,7 +57,7 @@ workflow when unavailable. For installation or refresh use the
   Refactor an existing view or Mac window root with `swiftui-view-architect`.
 - Window lifecycle: `macos-window-architect`. AppKit interop: `macos-appkit-bridge`.
 - Liquid Glass on iOS, iPadOS or Mac: `swiftui-liquid-glass-designer`.
-  Shortcuts: `ios-intents-architect`. App icons: `app-icon-studio`.
+  App Intents and Shortcuts: `ios-intents-architect`. App icons: `app-icon-studio`.
 
 ## Run and diagnose
 
@@ -70,7 +70,7 @@ workflow when unavailable. For installation or refresh use the
   Build or run a Swift package: `macos-swiftpm-runner`.
   Failed, flaky or missing Mac tests: `macos-test-diagnoser`. Log instrumentation: `macos-telemetry-probe`.
 - SwiftUI hitches or excessive updates: `swiftui-performance-inspector`.
-  CPU sampling with Instruments: use the platform debugger above.
+  CPU sampling or call trees with xctrace: use the platform debugger above.
   Explicit ETTrace profiles: `ios-ettrace-profiler`. iOS leaks: `ios-memgraph-inspector`.
 
 ## Specialized tasks

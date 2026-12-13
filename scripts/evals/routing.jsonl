@@ -144,3 +144,9 @@
 {"id":"144","task":"Which Apple skills appeared after I upgraded Xcode? Check only.","skill":"direct"}
 {"id":"145","task":"Review the submitted app's privacy manifest for required reasons. Leave Xcode settings alone.","skill":"appstore-compliance-auditor"}
 {"id":"146","task":"Fix pointer annotations in a Linux-only C service with no Apple or Swift targets.","skill":"none"}
+{"id":"147","task":"Diagnose repeated short SwiftUI view updates in a saved scroll trace. No new capture.","skill":"swiftui-performance-inspector"}
+{"id":"148","task":"Read the CPU call tree of the iOS app in a saved Time Profiler recording on an older Xcode without launching it.","skill":"ios-simulator-debugger"}
+{"id":"149","task":"Migrate an XCTest expectation whose callback fires after the method returns. Keep timeouts and coverage.","skill":"swift-testing"}
+{"id":"150","task":"The shared App Intent runs in our widget process, but the iOS app loses the requested destination on cold launch.","skill":"ios-intents-architect"}
+{"id":"151","task":"Review this single iPhone screen on Duo at two sizes. Do not migrate scenes or edit other screens.","skill":"ios-swiftui-architect"}
+{"id":"152","task":"Split this SwiftUI editor view and preserve the draft and focus through a parent refresh.","skill":"swiftui-view-architect"}

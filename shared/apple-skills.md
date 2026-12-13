@@ -1,58 +1,43 @@
 # On-demand Apple specialists
 
-Use the relevant installed Apple skill for a matching subtask. Prefer
-the host's named skill when available. In Codex the ten optional guides
-can be read explicitly at `$CODEX_HOME/skills/<name>/SKILL.md` (default
-`~/.codex/skills`). Resolve references from that directory. Read only the
-relevant section and linked example. Host rules, user scope and the
-project's deployment minimum still apply.
+Select one relevant guide per question. Scope it to the requested target,
+files and operation. An audit permits no edits, plan files or automatic
+migration. Check SDK availability and deployment minimum.
 
-| Need | Xcode export name |
+Use the host's named skill or read `$CODEX_HOME/skills/<name>/SKILL.md`
+(default `~/.codex/skills`) and only the needed reference. If absent or
+stale, use local examples, SDK declarations, Apple documentation and
+project tests. Reserve [setup](../docs/INSTALL.md#apple-specialists)
+for explicit installation or diagnosis.
+
+| Task | Apple skill |
 | --- | --- |
-| Window resizing, iPhone Duo poses, multitasking and multiwindow | `app-resizability` |
-| SwiftUI animation, observation, environment, rendering or performance | `swiftui-specialist` |
-| New SwiftUI APIs and SDK 27 adoption | `swiftui-whats-new-27` |
-| App Intents execution, discovery, queries and correctness | `app-intents-specialist` |
-| App Intents changes and schema adoption in SDK 27 | `app-intents-whats-new-27` |
-| Instruments CLI capture and trace inspection | `xctrace` |
-| Swift Testing migration and modernization | `modernize-tests` |
-| DocumentGroup, document formats, undo, autosave and migration | `building-document-based-swiftui-applications` |
-| Xcode security diagnostics, static analysis and Enhanced Security | `audit-xcode-security-settings` |
-| C pointer annotations, compiler modes and bounds checks | `adopt-c-bounds-safety` |
-| Live Simulator input and UI hierarchy with Xcode MCP | [`device-interaction`](xcode-runtime.md#device-input) |
-
-Check [installation and version drift](../docs/INSTALL.md#apple-specialists)
-only for setup or a suspected mismatch. If absent or stale, continue with
-the local specialist, active SDK, Apple documentation and project tests.
-Avoid installing tools during routine app work. Use the separate
-[device workflow](xcode-runtime.md#device-input) for live interaction.
+| Resize and scene migration within scope | `app-resizability` |
+| SwiftUI structure, identity, data flow and rendering | `swiftui-specialist` |
+| SwiftUI SDK 27 changes and State macro diagnostics | `swiftui-whats-new-27` |
+| App Intents, queries and discovery | `app-intents-specialist` |
+| App Intents SDK 26/27 execution, schemas and migration | `app-intents-whats-new-27` |
+| Instruments CLI and trace inspection | `xctrace` |
+| XCTest migration and modernization | `modernize-tests` |
+| Live Simulator input | [`device-interaction`](xcode-runtime.md#device-input) |
 
 ## SwiftUI documents
 
-Use `building-document-based-swiftui-applications` for document lifecycle
-and formats. For scene restoration alone, inspect window state first.
-Check OS availability before [migrating](https://developer.apple.com/documentation/swiftui/updating-your-document-based-app)
-from `FileDocument` or `ReferenceFileDocument`. Preserve older deployment
-paths and compatibility with saved files. For OS 27 choose `ReadableDocument`
-for a viewer and `Document` for editing. Verify undo registration when
-moving from value bindings. On disposable copies test open, edit, undo,
-redo, autosave and reopen. Check read-only flows leave the original intact.
+Use `building-document-based-swiftui-applications` for formats and lifecycle.
+When [migrating](https://developer.apple.com/documentation/swiftui/updating-your-document-based-app),
+preserve older targets and files. On copies verify undo registration,
+autosave and reopen. A read-only viewer must leave originals intact.
 
 ## Xcode security settings
 
-For `audit-xcode-security-settings` start with effective settings per target,
-configuration and SDK. Trace inherited values to their owner. Separate
-compiler diagnostics, analyzer checks and [Enhanced Security](https://developer.apple.com/documentation/xcode/enabling-enhanced-security-for-your-app).
-An audit produces findings only. Keep project files, entitlements and
-reports on disk unchanged unless requested. For requested changes, check
-target compatibility, apply one group at a time and verify diagnostics,
-builds and affected behavior. Check signing and privacy independently.
+For `audit-xcode-security-settings` compare effective settings and inherited
+values by target, configuration and SDK. Separate warnings, static analysis
+and [Enhanced Security](https://developer.apple.com/documentation/xcode/enabling-enhanced-security-for-your-app).
+Only apply requested changes. Verify builds, diagnostics and affected behavior.
+Check signing and privacy independently.
 
 ## C bounds safety
 
-Use `adopt-c-bounds-safety` only for C code or headers in scope. Check
-the active Clang version, actual compile flags and pointer contracts at
-call sites before adopting `-fbounds-safety`. Distinguish byte sizes from
-element counts. Keep vendor code and unrelated targets unchanged. Build
-the C target and its Swift consumer. Exercise empty and exact-size inputs
-and the caller's rejection of inconsistent lengths.
+Use `adopt-c-bounds-safety` for scoped C code. Check Clang flags and pointer
+contracts, including bytes versus element counts. Build the C target and Swift
+consumer. Test empty, exact-size and rejected inconsistent inputs.

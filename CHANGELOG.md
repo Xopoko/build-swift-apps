@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.2
+
+- Shorten App Intents, SwiftUI refactoring and performance, and Simulator
+  guidance. Use optional Apple references only for the requested subtask.
+  Keep local examples, deployment checks and non-MCP alternatives.
+- Inspect Instruments tracks with `toc` and `show` when available. Scope
+  hang triage to compatible recordings and keep the XML fallback.
+  Consolidate duplicate hang and SwiftUI recording advice.
+- Exercise the shipped trace commands with a local stub. Test delayed
+  callback delivery in Swift 5 and 6 language modes, including a control
+  that detects an early return from `confirmation`.
+
 ## 0.13.1
 
 - Support all 11 Xcode 27.2 skills across the two opt-in Apple profiles.

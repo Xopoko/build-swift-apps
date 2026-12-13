@@ -4,7 +4,9 @@ from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 from pathlib import Path
+import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,52 @@ from unittest.mock import patch
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
 ETTRACE = SKILLS / "ios-ettrace-profiler/scripts"
 LEAKS = SKILLS / "ios-memgraph-inspector/scripts/summarize_memgraph_leaks.py"
+
+
+@unittest.skipUnless(shutil.which("bash") and sys.platform != "win32", "POSIX Bash required")
+class TraceGuideTests(unittest.TestCase):
+    """Run the shipped examples with a local shell stub, never a real recording."""
+
+    def invoke(self, subcommand, legacy=False, fail=False):
+        guide = SKILLS.parent / "shared/cpu-profiling.md"
+        blocks = re.findall(r"^```bash\n(.*?)^```", guide.read_text(encoding="utf-8"), re.M | re.S)
+        script, = [block for block in blocks if f"xcrun xctrace {subcommand} " in block]
+        stub = r"""
+PATH=''
+TRACE='test run.trace' DEVICE='test device' PID=123 RUN=2
+TRACK='Time Profiler' TREE='Example Tree' START=1s SPAN=2s PROCESS='Test App'
+xcrun() {
+    [[ "$1" == xctrace ]] || return 5
+    shift
+    if [[ "$1" == help ]]; then
+        [[ "$2" == toc && "$legacy" == no ]]
+        return
+    fi
+    printf '%s\0' "$@"
+    [[ "$fail" == no ]] || return 9
+}
+"""
+        setup = f"legacy={'yes' if legacy else 'no'}; fail={'yes' if fail else 'no'}\n"
+        result = subprocess.run(["bash", "--noprofile", "--norc", "-eu", "-c", setup + stub + script],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 9 if fail else 0, result.stderr)
+        return result.stdout.rstrip("\0").split("\0")
+
+    def test_select_toc_by_capability_without_retrying_a_failed_read(self):
+        modern = ["toc", "--input", "test run.trace", "--run", "2"]
+        self.assertEqual(self.invoke("toc"), modern)
+        self.assertEqual(self.invoke("toc", fail=True), modern)
+        self.assertEqual(self.invoke("toc", legacy=True), ["export", "--input", "test run.trace", "--toc"])
+
+    def test_record_and_read_are_separate_and_scoped(self):
+        self.assertEqual(self.invoke("record"), ["record", "--template", "Time Profiler", "--device",
+                         "test device", "--attach", "123", "--time-limit", "15s", "--output", "test run.trace"])
+        scope = ["--input", "test run.trace", "--run", "2"]
+        self.assertEqual(self.invoke("show"), ["show", *scope, "--track", "Time Profiler",
+                         "--calltree", "Example Tree", "--time-start", "1s", "--duration", "2s",
+                         "--format", "markdown"])
+        self.assertEqual(self.invoke("triage"), ["triage", *scope, "--process", "Test App",
+                         "--style", "hangs", "--format", "markdown"])
 
 
 class ProfileEvidenceTests(unittest.TestCase):

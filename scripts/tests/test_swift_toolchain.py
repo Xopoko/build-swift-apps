@@ -83,6 +83,45 @@ class SettingsTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform in ("darwin", "linux") and shutil.which("swift"), "Swift required")
 class MixedLanguageModeTests(unittest.TestCase):
+    def test_deferred_confirmation_needs_an_in_scope_wait(self):
+        info = PROBE["compiler"](["swiftc"])
+        if not re.search(r"Swift version (?:[6-9]|[1-9]\d+)\.", info.get("compiler", ""), re.I):
+            self.skipTest("Swift 6 compiler required")
+        guide = ROOT / "skills/swift-testing/references/swift-testing-versions.md"
+        example, = re.findall(r"^```swift\n(.*?)^```", guide.read_text(encoding="utf-8"), re.M | re.S)
+        # A main-actor task cannot deliver until the synchronous scheduling
+        # step yields. Waiting outside confirmation is deliberately too late.
+        control = """
+@Test @MainActor
+func lateDelivery() async {
+    let pending = await confirmation("late event") { @MainActor confirm in
+        schedule { confirm() }
+    }
+    await pending.value
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            tests = root / "Tests/Delivery"
+            tests.mkdir(parents=True)
+            (tests / "Delivery.swift").write_text(example + control, encoding="utf-8")
+            for mode in (5, 6):
+                with self.subTest(mode=mode):
+                    (root / "Package.swift").write_text(f"""// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(name: "Probe", platforms: [.macOS(.v14)],
+    targets: [.testTarget(name: "Delivery")], swiftLanguageModes: [.v{mode}])
+""", encoding="utf-8")
+                    for case, success in (("deferredDelivery", True), ("lateDelivery", False)):
+                        run = subprocess.run(["swift", "test", "--filter", case], cwd=root,
+                                             capture_output=True, timeout=150)
+                        log = (run.stdout + run.stderr).decode("utf-8", "replace")
+                        self.assertEqual(run.returncode == 0, success, log)
+                        self.assertIn(case, log)
+                        if not success:
+                            self.assertIn("late event", log)
+                            self.assertIn("0 times", log)
+
     def test_manifest_and_effective_modes(self):
         info = PROBE["compiler"](["swiftc"])
         self.assertIn("compiler", info)

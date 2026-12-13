@@ -1,52 +1,16 @@
-# Understanding and Improving SwiftUI Performance (Summary)
+# Interpret SwiftUI tracks
 
-Context: Apple guidance on diagnosing SwiftUI performance with Instruments and applying design patterns to reduce long or frequent updates.
+Set the inspection range around the reported interaction and align the
+[SwiftUI tracks](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance)
+with Time Profiler. Compare equivalent intervals.
 
-## Core concepts
+| Signal | What to check |
+| --- | --- |
+| Long View Body Updates | Filter the call tree to that body. Attribute formatting, decoding and sorting before moving work. |
+| Long Update Groups with short bodies | Count updates per action. Use Show Causes where available to trace broad observation, unstable IDs or geometry feedback. |
+| Long Platform View Updates | Check representable updates and AppKit or UIKit layout work. |
+| Other Long Updates | Inspect text measurement, geometry and layout passes. |
+| Hitches with little SwiftUI activity | Correlate missed frames with main-thread stacks and rendering. |
 
-- SwiftUI is declarative; view updates are driven by state, environment, and observable data dependencies.
-- View bodies must compute quickly to meet frame deadlines; slow or frequent updates lead to hitches.
-- Instruments is the primary tool to find long-running updates and excessive update frequency.
-
-## Instruments workflow
-
-1. Profile via Product > Profile.
-2. Choose the SwiftUI template and record.
-3. Exercise the target interaction.
-4. Stop recording and inspect the SwiftUI track + Time Profiler.
-
-## SwiftUI timeline lanes
-
-- Update Groups: overview of time SwiftUI spends calculating updates.
-- Long View Body Updates: orange >500us, red >1000us.
-- Long Platform View Updates: AppKit/UIKit hosting in SwiftUI.
-- Other Long Updates: geometry/text/layout and other SwiftUI work.
-- Hitches: frame misses where UI wasn’t ready in time.
-
-## Diagnose long view body updates
-
-- Expand the SwiftUI track; inspect module-specific subtracks.
-- Set Inspection Range and correlate with Time Profiler.
-- Use call tree or flame graph to identify expensive frames.
-- Repeat the update to gather enough samples for analysis.
-- Filter to a specific update (Show Calls Made by `MySwiftUIView.body`).
-
-## Diagnose frequent updates
-
-- Use Update Groups to find long active groups without long updates.
-- Set inspection range on the group and analyze update counts.
-- Use Cause graph ("Show Causes") to see what triggers updates.
-- Compare causes with expected data flow; prioritize the highest-frequency causes.
-
-## Remediation patterns
-
-- Move expensive work out of `body` and cache results.
-- Use the `@Observable` macro to scope dependencies to properties actually read.
-- Avoid broad dependencies that fan out updates to many views.
-- Reduce layout churn; isolate state-dependent subtrees from layout readers.
-- Avoid storing closures that capture parent state; precompute child views.
-- Gate frequent updates (e.g., geometry changes) by thresholds.
-
-## Verification
-
-- Re-record after changes to confirm reduced update counts and fewer hitches.
+Repeat a short spike to collect samples. After a focused change compare
+update counts, body duration or missed frames for the same action.

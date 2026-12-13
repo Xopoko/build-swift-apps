@@ -1,7 +1,8 @@
 # Adaptive layouts and iPhone Duo
 
-For resizing work consult the installed [Apple resizability skill](../apple-skills.md)
-and [Duo guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
+Use the [Apple resizability skill](../apple-skills.md) for requested
+migration of affected screens. A pose check or layout review alone
+needs no project-wide scan or edits. See [Duo guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
 Design for the space the window gets. Avoid selecting an entire interface by
 model name, display pixels or physical angle. Keep selection, navigation
 path, focus and unsaved content outside branches that change with size.

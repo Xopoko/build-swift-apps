@@ -8,9 +8,8 @@ description: Fix macOS SwiftUI window identity, opening, restoration, placement,
 Trace the scene declaration, opening call and saved state. Reproduce the
 specific lifecycle transition before changing window behavior.
 
-- Use a unique `Window` ID for one instance. Use a `WindowGroup` for
-  independent windows. For a data-driven group, open with a stable value
-  and handle a missing or deleted record.
+- Check the [scene type](../macos-swiftui-architect/references/windowing.md).
+  Open data-driven groups with stable values and handle deleted records.
 - Distinguish initial launch, explicit opening, reopening and restoration.
   Preserve existing restoration and minimize behavior unless the task calls
   for changing them. Check default placement separately from zoom.
