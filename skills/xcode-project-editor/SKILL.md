@@ -1,6 +1,6 @@
 ---
 name: xcode-project-editor
-description: Create or edit native Xcode projects, targets, synchronized folders and package links. Convert project.pbxproj to project.xcproj or evaluate replacing a generator.
+description: Create or edit native Xcode projects, targets, synchronized folders and package links. Configure security settings or adopt C bounds safety. Convert project.pbxproj to project.xcproj or evaluate replacing a generator.
 ---
 
 # Xcode Project Editor
@@ -11,6 +11,10 @@ XcodeGen or another tool generates the project, edit its manifest. For an
 explicit migration away from a generator, keep a separate comparison build.
 Inventory shared schemes, test plans, scripts, signing, generated resources,
 module caching and selective tests before removing anything.
+
+For requested hardening changes use the [security settings guide](../../shared/apple-skills.md#xcode-security-settings).
+For C pointer annotations and compiler adoption use [C bounds safety](../../shared/apple-skills.md#c-bounds-safety).
+For an audit alone use the [read-only workflow](../xcode-project-auditor/SKILL.md).
 
 ## Use a template in Xcode MCP
 

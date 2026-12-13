@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist, App Store Connect, App Review privacy checks, store analytics, In-App Events, StoreKit purchases or Apple Foundation Models.
+description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, document apps, AppKit, Xcode security settings, C bounds safety, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist, App Store Connect, App Review privacy checks, store analytics, In-App Events, StoreKit purchases or Apple Foundation Models.
 ---
 
 # Build Swift Apps
@@ -33,14 +33,17 @@ changes. Report what actually ran and what remains unverified. For a visible
 bug [replay the failing interaction](../../shared/swiftui/verification.md) on the new build.
 
 Use [optional Apple specialists](../../shared/apple-skills.md) for a
-specific SDK question or migration. Keep the existing workflow when
-unavailable. For installation or refresh use the
+matching SDK, document, security or migration task. Keep the existing
+workflow when unavailable. For installation or refresh use the
 [profile guide](../../docs/INSTALL.md#apple-specialists).
 
 ## Swift and UI
 
 - Create an app project, edit targets, switch to JSON or retire a generator:
   `xcode-project-editor`. For a screen in an existing app use the UI skills below.
+- Read-only Xcode security settings audit: `xcode-project-auditor`.
+  To change hardening settings or adopt C bounds safety in an app target
+  use `xcode-project-editor`.
 - Toolchain mismatch, Swift version upgrade or language mode: `swift-migration`.
 - Actor isolation, Sendable, cancellation or races: `swift-concurrency`.
 - Unit tests and XCTest migration: `swift-testing`. UI automation: `xcode-ui-test-stabilizer`.
@@ -49,7 +52,8 @@ unavailable. For installation or refresh use the
   `storekit-purchases`. For product catalog changes use the store routes.
 - iPhone Duo adaptation or iOS UX review: `ios-swiftui-architect`.
   Figma and SwiftUI mapping: `swiftui-view-architect`.
-- Screens and scenes: `ios-swiftui-architect` or `macos-swiftui-architect`.
+- Screens, scenes and SwiftUI document apps (including migration and autosave):
+  `ios-swiftui-architect` or `macos-swiftui-architect` by platform.
   Refactor an existing view or Mac window root with `swiftui-view-architect`.
 - Window lifecycle: `macos-window-architect`. AppKit interop: `macos-appkit-bridge`.
 - Liquid Glass on iOS, iPadOS or Mac: `swiftui-liquid-glass-designer`.
@@ -71,6 +75,6 @@ unavailable. For installation or refresh use the
 
 ## Specialized tasks
 
-- [Build speed and Tuist](references/builds.md)
+- [Build speed, Swift package inspection and Tuist](references/builds.md)
 - [App Review, privacy, releases, signing, TestFlight, listings, analytics, events, Apple Ads and RevenueCat](references/release.md)
 - Community articles and tutorials: `apple-dev-research`.

@@ -3,6 +3,7 @@ import contextlib
 import io
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -10,7 +11,8 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SYNC = runpy.run_path(str(ROOT / "scripts/apple_skills.py"))["sync"]
+APPLE = runpy.run_path(str(ROOT / "scripts/apple_skills.py"))
+SYNC = APPLE["sync"]
 SCOPED = runpy.run_path(str(ROOT / "skills/ios-simulator-debugger/scripts/with_ui.py"))["scoped"]
 
 
@@ -60,6 +62,88 @@ class AppleSkillTests(unittest.TestCase):
         (self.home / "build-swift-apps" / (self.name + ".json")).unlink()
         self.assertEqual(self.sync(self.export("other")), 1)
         self.assertEqual(local.read_text(), "custom")
+
+    def test_metadata_field_order_and_block_contents(self):
+        export = self.export("data")
+        source = export / self.name / "SKILL.md"
+        def write(fields):
+            source.write_bytes(("\n".join(["---", *fields, "---", "Body", ""])).encode())
+
+        fields = ['name: "modernize-tests"', 'description: |\n  First\n  Second',
+                  'when_to_use: >-\n  Use for: examples\n  with details', 'effort: high']
+        write(fields)
+        original = source.read_bytes()
+        self.assertEqual(self.sync(export, False), 1)
+        self.assertEqual(self.sync(export), 0)
+        self.assertFalse((source.parent / "agents").exists())
+        self.assertEqual((self.dest / "SKILL.md").read_bytes(), original)
+        write(reversed(fields))
+        self.assertEqual(self.sync(export, False), 0)
+        fields[1] = 'description: |\n  Second\n  First'
+        write(fields)
+        self.assertEqual(self.sync(export, False), 1)
+        local = self.dest / "SKILL.md"
+        edited = original.replace(b"effort: high", b"effort: low")
+        local.write_bytes(edited)
+        self.assertEqual(self.sync(export), 1)
+        self.assertEqual(local.read_bytes(), edited)
+
+    def test_reject_ambiguous_or_empty_metadata(self):
+        export = self.export("data")
+        source = export / self.name / "SKILL.md"
+        for header in ('description: |', 'description: >-\n  ', 'description: " "',
+                       'description: # nothing', 'description: Test\ndescription: More',
+                       'description: Test\nname: another', '  description: Test',
+                       'description: "unclosed', 'description: Test\nbad'):
+            with self.subTest(header=header), self.assertRaises(ValueError):
+                source.write_bytes(f"---\nname: {self.name}\n{header}\n---\nBody\n".encode())
+                self.sync(export)
+        self.assertFalse(self.home.exists())
+
+    def test_report_unknown_skills_without_installing_them(self):
+        export = self.export("data")
+        fresh = export / "new-guide"
+        fresh.mkdir()
+        (fresh / "SKILL.md").write_text("Unknown format")
+        (export / "resources").mkdir()
+        for apply, status in ((False, 1), (True, 0), (False, 0)):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(SYNC(export, self.home, "Xcode A", [self.name], apply), status)
+            self.assertIn("new-guide", output.getvalue())
+            self.assertNotIn("resources", output.getvalue())
+            self.assertFalse((self.home / "skills/new-guide").exists())
+            self.assertFalse((self.home / "build-swift-apps/new-guide.json").exists())
+
+    def test_full_selection_and_device_policy(self):
+        export = self.export("data")
+        for name in APPLE["KNOWN"]:
+            if name == self.name:
+                continue
+            target = export / name
+            shutil.copytree(export / self.name, target)
+            (target / "SKILL.md").write_bytes(
+                f"---\ndescription: |\n  Fixture: sample\nname: {name}\n---\nBody\n".encode())
+        self.assertEqual(self.sync(export, names=APPLE["SPECIALISTS"]), 0)
+        self.assertFalse((self.home / "skills/device-interaction").exists())
+        self.assertEqual(self.sync(export, False, names=APPLE["KNOWN"]), 1)
+        self.assertEqual(self.sync(export, names=APPLE["KNOWN"]), 0)
+        self.assertEqual(self.sync(export, False, names=APPLE["KNOWN"]), 0)
+        for name in APPLE["KNOWN"]:
+            dest = self.home / "skills" / name
+            self.assertEqual((dest / "SKILL.md").read_bytes(), (export / name / "SKILL.md").read_bytes())
+            self.assertEqual((dest / "agents/openai.yaml").exists(), name != "device-interaction")
+
+    def test_apple_policy_conflict_and_missing_exports(self):
+        export = self.export("data")
+        policy = export / self.name / "agents/openai.yaml"
+        policy.parent.mkdir()
+        policy.write_bytes(b"policy: {}\n")
+        with self.assertRaisesRegex(ValueError, "metadata"):
+            self.sync(export)
+        self.assertEqual(policy.read_bytes(), b"policy: {}\n")
+        with self.assertRaisesRegex(ValueError, "xctrace.*adopt-c-bounds-safety"):
+            self.sync(export, names=["xctrace", "adopt-c-bounds-safety"])
+        self.assertFalse(self.home.exists())
 
     def test_validate_entire_selection_before_writing(self):
         with self.assertRaises(ValueError):

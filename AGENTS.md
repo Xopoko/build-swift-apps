@@ -22,7 +22,9 @@ Use ASCII by default.
   [Apple device input](shared/xcode-runtime.md#device-input). Keep Apple's
   skills external. Test [Apple skill setup](docs/INSTALL.md#apple-specialists)
   only with isolated Codex homes and synthetic exports in CI. Preserve
-  local edits and the CLI and UI-test paths without delegation.
+  local edits and the CLI and UI-test paths without delegation. Report new
+  Xcode exports for review. Keep the device profile separate from the
+  on-demand guides and verify both profiles together.
 - Keep remote build checks opt-in. Test `remote-mac-runner` with synthetic
   checkouts and a local transport stub. Keep host names, session exports and
   build artifacts out of fixtures and packages.

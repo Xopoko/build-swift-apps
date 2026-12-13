@@ -6,11 +6,12 @@ between stages. Check remote state before retrying an ambiguous write.
 
 ## Release and signing
 
-- Go/no-go assessment or sequence: `appstore-release-planner`.
+- Decide whether a build is ready to submit or ship: `appstore-release-planner`.
   Coordinate a whole release: `appstore-release-director`.
-  Validate, stage, submit, track review or answer a rejection: `appstore-review-readiness`.
+  Run ASC validation, stage, submit, track review or answer a rejection: `appstore-review-readiness`.
 - App Review risks, privacy manifests, required reasons, in-app consent
   and accessibility declarations: `appstore-compliance-auditor`.
+- Read-only review of Xcode security settings: `xcode-project-auditor`.
 - Existing Mac signature, entitlements or Gatekeeper: `macos-signing-inspector`.
   Developer ID package readiness: `macos-notarization-packager`.
   Apple notarization, status, logs or stapling: `appstore-notary-runner`.

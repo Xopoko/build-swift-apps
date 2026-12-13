@@ -1,10 +1,11 @@
 ---
 name: ios-swiftui-architect
-description: Build or fix iPhone and iPad SwiftUI screens, tabs, navigation, sheets, forms and adaptive layouts. Review iOS user journeys and iPhone Duo transitions.
+description: Build or fix iPhone and iPad SwiftUI screens, document apps, navigation, sheets, forms and adaptive layouts. Review iOS user journeys and iPhone Duo transitions.
 ---
 
 # iOS SwiftUI Architect
 
+For DocumentGroup, migration or autosave use [SwiftUI documents](../../shared/apple-skills.md#swiftui-documents).
 For a design review trace [one journey](../../shared/swiftui/ux-review.md).
 For iPhone Duo, Split View or live resizing use the [adaptive matrix](../../shared/swiftui/adaptive.md).
 For rendering or SDK 27 adoption consult the relevant

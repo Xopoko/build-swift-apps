@@ -107,4 +107,44 @@ if "$installer" --profile device-interaction --yes >"$fixture_root/collision.out
 fi
 grep -Fx 'preexisting file' "$dest" >/dev/null
 
+# Exercise installation and discovery against a synthetic future Xcode.
+export CODEX_HOME="$fixture_root/All Skills"
+cat > "$fixture_root/xcodebuild" <<'STUB'
+#!/usr/bin/env bash
+echo 'Xcode fixture'
+STUB
+cat > "$fixture_root/xcrun" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+  -f|--find) echo "$2" ;;
+  agent)
+    [[ "$2" == skills && "$3" == export ]]
+    for guide in device-interaction app-resizability swiftui-specialist swiftui-whats-new-27 \
+      app-intents-specialist app-intents-whats-new-27 xctrace modernize-tests \
+      building-document-based-swiftui-applications audit-xcode-security-settings \
+      adopt-c-bounds-safety future-guide; do
+      mkdir -p "$4/$guide"
+      printf '%s\n' '---' "name: $guide" 'description: |' '  Fixture: sample' 'effort: high' '---' 'Body' > "$4/$guide/SKILL.md"
+    done
+    ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$fixture_root/xcodebuild" "$fixture_root/xcrun"
+run_case guides --profile apple-skills --profile device-interaction --yes
+[[ ! -e "$CODEX_HOME/skills/future-guide" ]]
+doctor="$script_dir/../doctor.sh"
+bash "$doctor" --profile device-interaction --profile apple-skills --strict >"$fixture_root/combined"
+grep -F 'future-guide' "$fixture_root/combined" >/dev/null
+[[ ! -e "$CODEX_HOME/skills/future-guide" ]]
+echo "local change" >> "$CODEX_HOME/skills/device-interaction/SKILL.md"
+bash "$doctor" --profile apple-skills --strict >"$fixture_root/guides-only"
+if bash "$doctor" --profile apple-skills --profile device-interaction --strict >"$fixture_root/changed"; then
+  echo "Combined check missed a device skill change" >&2
+  exit 1
+fi
+grep -F 'device-interaction: preserve local copy' "$fixture_root/changed" >/dev/null
+grep -Fx 'local change' "$CODEX_HOME/skills/device-interaction/SKILL.md" >/dev/null
+
 echo "install-deps tests passed"

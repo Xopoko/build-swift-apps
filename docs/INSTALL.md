@@ -192,7 +192,7 @@ Profiles:
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
 | `screenshots` | Simulator capture and Swift image processing | Checks Xcode, Swift and `sips`. Koubou is optional for frames. |
 | `simulator` | Simulator and Device Hub | Checks Xcode. Apple MCP and the local input skill are optional. |
-| `apple-skills` | Seven on-demand Apple guides for Codex | Explicit only. Compare exports and update managed copies. |
+| `apple-skills` | Ten on-demand Apple guides for Codex | Explicit only. Compare managed copies and discover new exports. |
 | `device-interaction` | Interactive Simulator checks in Codex | Explicit only. Exports Apple's skill from the selected Xcode. |
 | `performance` | Instruments, memory graphs and build performance | Checks Xcode, Python and available profiling tools. |
 | `browser` | Browser mirroring and SwiftUI package hot reload | Installs Node.js with Homebrew when missing. Requires Node 20+, npm and npx. |
@@ -300,8 +300,8 @@ The plugin never registers an MCP server or changes permissions on its own.
 
 On a Mac with Python 3.9+ and Xcode supporting `xcrun agent skills export`,
 use the [selection guide](../shared/apple-skills.md) to choose between
-resizing, SwiftUI, App Intents, release-specific guides, Instruments and
-test migration. These specialists are independent of MCP access.
+SwiftUI, document apps, resizing, App Intents, Instruments, test migration,
+security settings and C bounds safety. The ten guides work without MCP.
 
 ```bash
 ./scripts/install-deps.sh --profile apple-skills --dry-run
@@ -309,24 +309,44 @@ test migration. These specialists are independent of MCP access.
 ./scripts/doctor.sh --profile apple-skills --strict
 ```
 
-For a subset, run `python3 scripts/apple_skills.py check --skill app-resizability`.
-Repeat `--skill` as needed. Use `install` in place of `check` to apply the
-selection. Repeat after changing Xcode. The explicit seven-skill profile
-expects every listed guide. Use the subset command on older versions.
-The separate `device-interaction` profile below keeps its install-only
-behavior. To enroll an identical existing copy for future version checks,
-use `python3 scripts/apple_skills.py install --skill device-interaction`.
+To include [live device interaction](#apple-device-interaction), select
+both profiles. This covers all 11 skills exported by Xcode 27.2. The
+combined doctor also compares the device skill against Xcode and checks
+the MCP bridge. The device installer keeps existing copies.
+
+```bash
+./scripts/install-deps.sh --profile apple-skills --profile device-interaction --yes
+./scripts/doctor.sh --profile apple-skills --profile device-interaction --strict
+```
+
+After switching Xcode, run the doctor again. New export names appear as
+informational notices, even when a previously supported guide is missing.
+They are outside the managed list and never installed automatically.
+Both profiles stay opt-in, including when using `--all`.
+
+For a subset or an older Xcode, repeat `--skill` as needed. Replace
+`check` with `install` to apply the selection.
+
+```bash
+python3 scripts/apple_skills.py check --skill audit-xcode-security-settings
+python3 scripts/apple_skills.py check --skill building-document-based-swiftui-applications --skill adopt-c-bounds-safety
+```
+
+To compare all 11 without checking MCP, run
+`python3 scripts/apple_skills.py check --include-device`. To manage
+future updates of an identical device copy through the helper, run
+`python3 scripts/apple_skills.py install --skill device-interaction`.
 
 The helper exports into a temporary directory, validates the requested
 skills, and compares file digests with receipts in `$CODEX_HOME/build-swift-apps`.
-By default Codex home is `~/.codex`. The seven guides get a separate
+By default Codex home is `~/.codex`. The ten guides get a separate
 `agents/openai.yaml` for explicit invocation. No Apple content is bundled.
 An existing different copy without a matching receipt, including a locally
 edited reference, is preserved and reported. Inspect conflicts before
 merging manually. An interrupted update can leave a `.recovery` directory
 beside receipts. Inspect it before retrying. Check returns 1 for content
 differences or missing skills, 2 for invalid inputs or export errors.
-A matching copy without a current receipt is labeled `record`.
+A matching copy without a current receipt needs only a receipt on install.
 Refresh the client's skill list and check the names in a new session.
 
 ### Apple device-interaction

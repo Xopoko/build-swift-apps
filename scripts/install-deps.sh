@@ -28,7 +28,7 @@ Profiles:
   performance  Instruments, memory graphs and build performance
   simulator    Xcode Simulator
   browser      Node/npm/npx for browser mirrors and package hot reload
-  apple-skills  Seven on-demand Codex specialists from Xcode (explicit only)
+  apple-skills  Ten on-demand Xcode guides for Codex (explicit only)
   device-interaction  Apple Simulator input skill for Codex (explicit only)
   asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
@@ -401,8 +401,8 @@ install_tool() {
     asc) install_asc ;;
     apple-skills)
       if [[ "$dry_run" == true ]]; then
-        echo "Would compare seven Codex specialists with the selected Xcode and preserve local edits."
-      elif confirm "Install or refresh seven Codex specialists from the selected Xcode?"; then
+        echo "Would compare ten Xcode guides, report new exports and preserve local edits."
+      elif confirm "Install or refresh ten Codex guides from the selected Xcode?"; then
         python3 -B "$repo_root/scripts/apple_skills.py" install
       fi
       ;;

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.1
+
+- Support all 11 Xcode 27.2 skills across the two opt-in Apple profiles.
+  Add on-demand routes for SwiftUI document apps, Xcode security settings
+  and C bounds safety. Separate read-only audits from changes. Clarify
+  offline package inspection and release readiness decisions.
+- Handle multiline Xcode metadata and extra fields while preserving
+  existing receipts and local edits. Report new exports without installing
+  them. Check the device skill against Xcode when both profiles are selected.
+
 ## 0.13.0
 
 - Add StoreKit purchases and Apple Foundation Models workflows with

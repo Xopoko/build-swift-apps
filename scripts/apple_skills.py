@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -14,11 +15,53 @@ import tempfile
 SPECIALISTS = (
     "app-resizability", "swiftui-specialist", "swiftui-whats-new-27",
     "app-intents-specialist", "app-intents-whats-new-27", "xctrace", "modernize-tests",
+    "building-document-based-swiftui-applications", "audit-xcode-security-settings",
+    "adopt-c-bounds-safety",
 )
 DEVICE = "device-interaction"
+KNOWN = (*SPECIALISTS, DEVICE)
+POLICY_FILE = "agents/openai.yaml"
+POLICY = b"policy:\n  allow_implicit_invocation: false\n"
 
 
-def fingerprint(root):
+def canonical_skill(data, name):
+    """Sort whole Xcode metadata fields, retaining block contents and old receipt hashes."""
+    header, end, body = data.removeprefix(b"---\n").partition(b"\n---\n")
+    invalid = ValueError(f"Invalid metadata for {name}")
+    if not data.startswith(b"---\n") or not end or not body.strip():
+        raise invalid
+    fields = {}
+    key = None
+    for line in header.decode("utf-8").split("\n"):
+        if key and (line.startswith(" ") or not line):
+            fields[key].append(line)
+            continue
+        key, sep, value = line.partition(":")
+        if (not sep or not re.fullmatch(r"[A-Za-z_][\w-]*", key) or key in fields
+                or (value and not value.startswith(" "))):
+            raise invalid
+        fields[key] = [line]
+
+    def scalar(field):
+        lines = fields.get(field, [""])
+        value = lines[0].partition(":")[2].strip()
+        if re.fullmatch(r"[|>][+-]?", value):
+            return "\n".join(lines[1:]).strip()
+        if len(lines) > 1 or value.startswith("#") or value.lower() in ("null", "~"):
+            raise invalid
+        if value.startswith(('"', "'")):
+            if len(value) < 2 or value[-1] != value[0]:
+                raise invalid
+            return value[1:-1]
+        return value
+
+    if scalar("name") != name or not scalar("description").strip():
+        raise invalid
+    blocks = sorted("\n".join(lines) for lines in fields.values())
+    return "\n".join(blocks).encode() + b"\n---\n" + body
+
+
+def fingerprint(root, add_policy=False):
     """Cover every regular file, ignoring only frontmatter key order in Xcode exports."""
     entries = {}
     if root.is_symlink() or not root.is_dir():
@@ -32,19 +75,16 @@ def fingerprint(root):
         data = path.read_bytes()
         key = path.relative_to(root).as_posix()
         if key == "SKILL.md":
-            start, sep, rest = data.partition(b"\n")
-            header, end, body = rest.partition(b"\n---\n")
-            lines = header.splitlines()
-            if (start != b"---" or not sep or not end or not body.strip()
-                    or len(lines) != 2 or not any(
-                        line in (b"name: " + root.name.encode(), b'name: "' + root.name.encode() + b'"')
-                        for line in lines)
-                    or not any(line.startswith(b"description: ") and line[13:].strip() for line in lines)):
-                raise ValueError(f"Invalid metadata for {root.name}")
-            data = b"\n".join(sorted(lines)) + b"\n---\n" + body
+            data = canonical_skill(data, root.name)
         entries[key] = hashlib.sha256(data).hexdigest()
     if "SKILL.md" not in entries:
         raise ValueError(f"No SKILL.md for {root.name}")
+    if add_policy:
+        # Compare the installed layout without writing into the export.
+        if POLICY_FILE in entries or "agents" in entries or POLICY_FILE + "/" in entries:
+            raise ValueError(f"Existing agent metadata for {root.name} requires review")
+        entries["agents/"] = "dir"
+        entries[POLICY_FILE] = hashlib.sha256(POLICY).hexdigest()
     return hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
 
 
@@ -53,17 +93,16 @@ def sync(export, home, version, names, apply):
     state = home / "build-swift-apps"
     if export.is_symlink() or skills.is_symlink() or state.is_symlink():
         raise ValueError("Refusing a linked export, skills or receipt directory")
+    for child in sorted(export.iterdir()):
+        if (child.name not in KNOWN and not child.is_symlink() and child.is_dir()
+                and not (child / "SKILL.md").is_symlink() and (child / "SKILL.md").is_file()):
+            print(f"New Xcode skill: {child.name!r} (unmanaged, review before use)")
+    missing = [name for name in names if not (export / name).is_dir()]
+    if missing:
+        raise ValueError("Missing from Xcode export: " + ", ".join(missing))
     plan = []
     for name in names:
-        source = export / name
-        fingerprint(source)
-        # Keep Apple's files intact. Opt the seven reference skills out of auto-selection.
-        if name != DEVICE:
-            policy = source / "agents/openai.yaml"
-            policy.parent.mkdir(exist_ok=True)
-            with policy.open("x", encoding="utf-8") as stream:
-                stream.write("policy:\n  allow_implicit_invocation: false\n")
-        desired = fingerprint(source)
+        desired = fingerprint(export / name, add_policy=name != DEVICE)
         dest = skills / name
         receipt = state / (name + ".json")
         if receipt.is_symlink():
@@ -82,7 +121,8 @@ def sync(export, home, version, names, apply):
         else:
             action = "preserve local copy"
         plan.append((name, action, existing, desired))
-        print(f"{name}: {action}")
+        label = "matches export (receipt absent or outdated)" if action == "record" and not apply else action
+        print(f"{name}: {label}")
     if not apply:
         return int(any(action not in ("current", "record") for _, action, _, _ in plan))
 
@@ -102,6 +142,11 @@ def sync(export, home, version, names, apply):
             receipt.write_text(json.dumps({"sha256": desired, "xcode": version}) + "\n", encoding="utf-8")
             if action != "record":
                 shutil.copytree(export / name, staged)
+                if name != DEVICE:
+                    policy = staged / POLICY_FILE
+                    policy.parent.mkdir(exist_ok=True)
+                    with policy.open("xb") as stream:
+                        stream.write(POLICY)
                 if fingerprint(staged) != desired:
                     raise ValueError(f"Export changed for {name}")
             if existing is not None and fingerprint(dest) != existing:
@@ -126,10 +171,15 @@ def sync(export, home, version, names, apply):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "install"))
-    parser.add_argument("--skill", choices=(*SPECIALISTS, DEVICE), action="append")
+    parser.add_argument("--skill", choices=KNOWN, action="append",
+                        help="Select one skill (repeatable). Defaults to all reference guides.")
+    parser.add_argument("--include-device", action="store_true",
+                        help="Also compare or manage the separate device-interaction skill.")
     args = parser.parse_args()
     home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
     names = list(dict.fromkeys(args.skill or SPECIALISTS))
+    if args.include_device and DEVICE not in names:
+        names.append(DEVICE)
     try:
         version = subprocess.check_output(["xcodebuild", "-version"], text=True).strip()
         if not version.startswith("Xcode "):

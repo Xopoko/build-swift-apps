@@ -1,10 +1,11 @@
 ---
 name: macos-swiftui-architect
-description: Design macOS SwiftUI scenes, commands, settings, menu bar extras, sidebars and inspectors.
+description: Design macOS SwiftUI scenes, document apps, commands, settings, menu bar extras, sidebars and inspectors.
 ---
 
 # macOS SwiftUI Architect
 
+For document loading, editing, migration or autosave use [SwiftUI documents](../../shared/apple-skills.md#swiftui-documents).
 For new platform APIs or layout behavior consult the
 [Apple SwiftUI specialists](../../shared/apple-skills.md). Verify
 [resizing](../../shared/swiftui/adaptive.md) on the running app.

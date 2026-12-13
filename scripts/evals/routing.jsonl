@@ -136,3 +136,11 @@
 {"id":"136","task":"Change only subscription display names in the App Store Connect catalog.","skill":"appstore-subscription-localizer"}
 {"id":"137","task":"Fix stale disk writes in our reentrant actor cache.","skill":"swift-concurrency"}
 {"id":"138","task":"Replace the unit test's live network request with a deterministic fake and verify cancellation.","skill":"swift-testing"}
+{"id":"139","task":"Audit security warnings and Enhanced Security for our Xcode app and extension. Report only.","skill":"xcode-project-auditor"}
+{"id":"140","task":"Apply the approved static analyzer settings to the Xcode app target and verify its build.","skill":"xcode-project-editor"}
+{"id":"141","task":"Move a macOS SwiftUI editor from FileDocument to Document. Keep existing files readable.","skill":"macos-swiftui-architect"}
+{"id":"142","task":"После перехода на Document в iPadOS перестало работать автосохранение. Исправь и проверь Undo.","skill":"ios-swiftui-architect"}
+{"id":"143","task":"Adopt -fbounds-safety for one C target in the iOS app and test its Swift caller.","skill":"xcode-project-editor"}
+{"id":"144","task":"Which Apple skills appeared after I upgraded Xcode? Check only.","skill":"direct"}
+{"id":"145","task":"Review the submitted app's privacy manifest for required reasons. Leave Xcode settings alone.","skill":"appstore-compliance-auditor"}
+{"id":"146","task":"Fix pointer annotations in a Linux-only C service with no Apple or Swift targets.","skill":"none"}

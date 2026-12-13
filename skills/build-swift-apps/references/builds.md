@@ -7,8 +7,8 @@ Choose one skill under the plugin's `skills/` directory.
 | Investigate slow builds across the project | `xcode-build-strategist` |
 | Measure builds or compare existing timing artifacts | `xcode-build-baseline` |
 | Attribute slow compilation or type checking to code | `xcode-compile-profiler` |
-| Audit schemes, build settings, scripts and invalidations | `xcode-project-auditor` |
-| Diagnose Swift Build regressions, package graph, plugin or dependency overhead | `swiftpm-build-inspector` |
+| Audit schemes, security settings, scripts and invalidations | `xcode-project-auditor` |
+| Inspect Swift package references, branches and pins in Xcode or diagnose Swift Build, graph and plugin costs | `swiftpm-build-inspector` |
 | Implement and remeasure a chosen optimization | `xcode-build-tuner` |
 | Migrate an existing project to Tuist | `tuist-migration-planner` |
 | Work in a Tuist-generated workspace | `tuist-workspace-navigator` |

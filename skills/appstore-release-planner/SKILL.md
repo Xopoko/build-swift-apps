@@ -26,6 +26,10 @@ decision. Distinguish readiness to stage from readiness to submit.
    blockers, missing privacy evidence and untested reviewer paths separately.
    Confirm that the targeted submission has no unintended event or product items.
 
+If the release review includes Xcode hardening, use the
+[read-only settings audit](../xcode-project-auditor/SKILL.md). Distinguish
+project security goals from App Store submission requirements.
+
 ## First submission and new product types
 
 - Inspect `asc pricing availability view --app "APP_ID"`. If availability

@@ -1,6 +1,6 @@
 ---
 name: xcode-project-auditor
-description: Audit Xcode build settings, schemes, target dependencies and scripts for avoidable build work.
+description: Audit Xcode security settings, compiler warnings and static analysis, or find unnecessary build work in schemes, dependencies and scripts.
 ---
 
 # Xcode Project Auditor
@@ -12,6 +12,11 @@ With [Xcode MCP](../../shared/xcode-mcp.md#files-and-settings) compare
 `GetTargetBuildSettings` for the actual producer and consumer. For a
 single outlier inspect `GetFileCompilerFlags`. Confirm Swift flags in
 the module invocation. Keep an audit read-only.
+
+For a security review use [Apple's audit guide](../../shared/apple-skills.md#xcode-security-settings).
+Report effective values, applicable protections, compatibility risks and
+unverified targets. Skip the timing workflow below unless build performance
+is also in scope.
 
 Start with the selected scheme, project or workspace, configuration,
 destination and Xcode version. For a source-only audit, label suspected

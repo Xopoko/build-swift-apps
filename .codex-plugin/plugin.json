@@ -1,6 +1,6 @@
 {
   "name": "build-swift-apps",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "author": {
     "name": "Build Swift Apps Maintainers",

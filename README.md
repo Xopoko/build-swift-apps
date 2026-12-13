@@ -27,9 +27,11 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
   or XCTest regression tests.
 - Check taps, typing and scrolling with Apple's
   [device-interaction skill](docs/INSTALL.md#apple-device-interaction).
-- Load [seven optional Xcode specialists](docs/INSTALL.md#apple-specialists)
-  for SwiftUI, resizing, App Intents, Instruments and test migration.
-  Apple skills stay outside the package.
+- Load [ten on-demand Xcode guides](docs/INSTALL.md#apple-specialists)
+  for SwiftUI, document apps, resizing, App Intents, Instruments, test
+  migration, security settings and C bounds safety. Together with device
+  input these cover all 11 skills exported by Xcode 27.2. Apple content
+  stays outside the package.
 - Inspect Simulator logs, record a specific display, run UI tests or
   render SwiftUI previews. Check live resizing on iPhone Duo.
 - Implement and test StoreKit purchases and on-device Foundation Models
@@ -163,7 +165,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and data races. |
 | `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
 | `remote-mac-runner` | Check selected files in a Mac checkout and run SwiftPM or Xcode over configured SSH. |
-| `xcode-project-editor` | Create native projects, edit targets and package links, or convert the project format. |
+| `xcode-project-editor` | Create native projects, edit targets, configure hardening or C bounds safety, and convert the project format. |
 | `macos-runtime-debugger` | Build, launch, log, and debug local macOS apps and desktop executables. |
 | `macos-swiftpm-runner` | Build, run, and test SwiftPM-first macOS packages and command-line tools. |
 | `macos-test-diagnoser` | Triage failing Xcode or SwiftPM test runs and separate real regressions from setup issues. |
@@ -186,8 +188,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 | --- | --- |
 | `storekit-purchases` | Build and test StoreKit purchases, subscription access, refunds and restore. |
 | `apple-foundation-models` | Implement guided local generation, streaming and tool calling with availability fallbacks. |
-| `ios-swiftui-architect` | Build iOS SwiftUI screens with navigation, layout, state, forms, sheets, and media patterns. |
-| `macos-swiftui-architect` | Build macOS SwiftUI scenes, commands, toolbars, settings, split views, and menu bar extras. |
+| `ios-swiftui-architect` | Build iOS SwiftUI screens and document apps with navigation, layout, state, forms and sheets. |
+| `macos-swiftui-architect` | Build macOS SwiftUI scenes, document apps, commands, toolbars, settings and menu bar extras. |
 | `swiftui-view-architect` | Split SwiftUI views and Mac window roots while keeping state and focus intact. |
 | `macos-appkit-bridge` | Bridge SwiftUI to AppKit only where native macOS behavior needs it. |
 | `macos-window-architect` | Tune macOS 15+ SwiftUI windows, placement, restoration, and scene behavior. |
@@ -201,7 +203,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `xcode-build-strategist` | Identify what delays Xcode builds and measure the impact of requested changes. |
 | `xcode-build-baseline` | Produce repeatable clean and incremental Xcode build baselines with artifacts. |
 | `xcode-compile-profiler` | Find Swift compile and type-checking hotspots with compiler diagnostics. |
-| `xcode-project-auditor` | Audit build settings, schemes, target dependencies, and script phases. |
+| `xcode-project-auditor` | Audit security and build settings, schemes, target dependencies and script phases. |
 | `swiftpm-build-inspector` | Analyze Swift Package Manager graph shape, plugins, pins, and module variants. |
 | `xcode-build-tuner` | Apply approved build optimizations and re-benchmark to prove impact. |
 
