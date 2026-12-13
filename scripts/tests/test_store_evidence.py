@@ -37,7 +37,8 @@ class ProductAudit(LocalEvidence):
         self.app = self.archive / "Products/Applications/Sample.app"
         self.app.mkdir(parents=True)
         self.info = {"CFBundleIdentifier": "org.example.app", "CFBundleVersion": "7",
-                     "CFBundleShortVersionString": "1.2"}
+                     "CFBundleShortVersionString": "1.2", "CFBundleExecutable": "Sample"}
+        (self.app / "Sample").write_bytes(b"fixture")
         (self.app / "Info.plist").write_bytes(plistlib.dumps(self.info, fmt=plistlib.FMT_BINARY))
         self.ipa = self.root / "export.ipa"
         self.category = {"NSPrivacyAccessedAPITypes": [{
@@ -47,6 +48,7 @@ class ProductAudit(LocalEvidence):
 
     def export(self, extra, info=None):
         with ZipFile(self.ipa, "w") as archive:
+            archive.writestr("Payload/Sample.app/Sample", b"fixture")
             for path, data in {"Info.plist": info if info is not None else self.info, **extra}.items():
                 archive.writestr("Payload/Sample.app/" + path, plistlib.dumps(data))
 
@@ -100,13 +102,27 @@ class ProductAudit(LocalEvidence):
             z.writestr("Payload/Second.app/Info.plist", plistlib.dumps(self.info))
         self.invoke(2, AUDIT, self.ipa)
 
+    def test_main_executable_must_exist_in_correct_bundle(self):
+        for executable in (None, "Other", "../Sample", "Contents/MacOS/Sample"):
+            info = dict(self.info, CFBundleExecutable=executable)
+            if executable is None:
+                del info["CFBundleExecutable"]
+            self.export({}, info)
+            issues = self.invoke(1, AUDIT, self.ipa)["findings"]
+            self.assertIn("CFBundleExecutable", issues[0]["detail"])
+        (self.app / "Sample").write_bytes(b"")
+        self.invoke(1, AUDIT, self.archive)
+        (self.app / "Sample").unlink()
+        self.invoke(1, AUDIT, self.app)
+
     def test_missing_manifest_is_not_automatically_a_violation(self):
         issues = self.invoke(0, AUDIT, self.app)["findings"]
         self.assertEqual([i["level"] for i in issues], ["unverified"])
 
     def test_mac_product_and_extension(self):
         contents = self.app / "Contents"
-        contents.mkdir()
+        (contents / "MacOS").mkdir(parents=True)
+        (self.app / "Sample").rename(contents / "MacOS/Sample")
         (self.app / "Info.plist").rename(contents / "Info.plist")
         ext = contents / "PlugIns/Widget.appex/Contents"
         ext.mkdir(parents=True)

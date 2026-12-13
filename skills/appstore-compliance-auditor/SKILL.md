@@ -23,7 +23,8 @@ python3 scripts/audit.py "$ARCHIVE" --export "$IPA" --source "$SOURCE_DIR"
 
 Read stdout as JSON. Exit 1 means a structural blocker, 2 an incomplete
 scan, 0 no detected local blockers. Keep findings and coverage gaps even on
-exit 0. Store reports privately. Without a build inspect the available
+exit 0. The main executable check verifies the declared path and a nonempty
+file. Check binary architecture, launch and signing separately. Store reports privately. Without a build inspect the available
 sources and explicitly leave shipping behavior unverified.
 
 - Check the [privacy and signing evidence](references/product.md) for each

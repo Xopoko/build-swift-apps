@@ -55,7 +55,11 @@ def relevant(p):
     )
 
 
-def product(path):
+def executable_location(path):
+    return len(path.parts) == 1 or path.parent.as_posix() == "Contents/MacOS"
+
+
+def product(path, binaries):
     if path.suffix == ".ipa":
         with zipfile.ZipFile(path) as ipa:
             roots = set()
@@ -64,12 +68,16 @@ def product(path):
                 if len(p.parts) < 3 or p.parts[0] != "Payload" or not p.parts[1].endswith(".app"):
                     continue
                 roots.add(p.parts[1])
+                relative = PurePosixPath(*p.parts[2:])
+                if (executable_location(relative) and not item.is_dir() and item.file_size
+                        and not stat.S_ISLNK(item.external_attr >> 16)):
+                    binaries.add(str(relative))
                 if not relevant(p):
                     continue
                 if ".." in p.parts or stat.S_ISLNK(item.external_attr >> 16):
                     raise ValueError
                 with ipa.open(item) as f:
-                    yield str(PurePosixPath(*p.parts[2:])), f.read(LIMIT + 1)
+                    yield str(relative), f.read(LIMIT + 1)
             if len(roots) != 1:
                 raise ValueError
         return
@@ -78,9 +86,12 @@ def product(path):
     if path.suffix != ".app" or not path.is_dir() or path.is_symlink():
         raise ValueError
     for p in files(path):
+        relative = p.relative_to(path)
+        if executable_location(relative) and p.stat().st_size:
+            binaries.add(relative.as_posix())
         if relevant(p):
             with p.open("rb") as f:
-                yield p.relative_to(path).as_posix(), f.read(LIMIT + 1)
+                yield relative.as_posix(), f.read(LIMIT + 1)
 
 
 def strings(values):
@@ -124,7 +135,8 @@ def inspect(path, tag, add):
     plists = {}
     seen = set()
     app_categories = set()
-    for name, raw in product(path):
+    binaries = set()
+    for name, raw in product(path, binaries):
         def issue(level, rule, detail):
             add(level, rule, tag + "/" + name, detail)
 
@@ -156,6 +168,11 @@ def inspect(path, tag, add):
     if main is None:
         add("blocker", "review", tag, "Missing or unreadable main Info.plist")
     else:
+        executable = main.get("CFBundleExecutable")
+        prefix = "" if "Info.plist" in plists else "Contents/MacOS/"
+        if (not isinstance(executable, str) or not executable.strip() or "/" in executable
+                or prefix + executable not in binaries):
+            add("blocker", "review", tag, "CFBundleExecutable must name a nonempty main executable")
         for key in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion"):
             if not isinstance(main.get(key), str) or not main[key].strip():
                 add("blocker", "review", tag, "Check missing or invalid " + key)
@@ -175,7 +192,7 @@ def compare(first, second, add):
             keys = first[name].keys() | second[name].keys()
             for key in sorted(keys):
                 identity = key in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion")
-                if (identity or key.endswith("UsageDescription") or key == "UIDeviceFamily") and (
+                if (identity or key.endswith("UsageDescription") or key in ("UIDeviceFamily", "CFBundleExecutable")) and (
                     first[name].get(key) != second[name].get(key)
                 ):
                     add("blocker" if identity else "warning", "review", name, "Export differs for " + key)
