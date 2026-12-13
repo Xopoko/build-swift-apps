@@ -21,7 +21,8 @@ repeating work.
 
 1. [Discover the project and any prior handoff](references/end-to-end-workflow.md).
    Find the owning manifest, workspace or project, scheme, platform, bundle
-   ID, version, build and source revision. Preserve user edits.
+   ID, version, build and source revision. For an open [Xcode workspace](../../shared/xcode-mcp.md#workspace)
+   compare the active scheme with the actual archive scheme. Preserve user edits.
 2. [Check signing](references/signing-and-provisioning.md) for every signed
    target. Reuse valid identities and profiles. Keep secrets outside git.
 3. [Inspect ASC](references/app-store-connect-api.md) for the account, app,

@@ -7,12 +7,12 @@ description: Render SwiftUI previews using Xcode, mirror Simulator in a browser 
 
 ## Native previews
 
-For a view in an existing target, select its scheme and a compatible
-destination. Render the relevant `#Preview` in the Xcode canvas or use
-`RenderPreview` through a [configured Xcode bridge](../../docs/INSTALL.md#mcp-servers)
-if exposed. Check the returned destination, variant and rendered pixels.
+Use [`RenderPreview`](../../shared/xcode-runtime.md#preview) in the intended
+scheme when available. Check the snapshot against the requested variant
+and destination. Otherwise render the relevant `#Preview` in Xcode's canvas.
 A preview does not exercise launch or persistence. For live device input
-use Device Hub or Simulator. Stop here when this answers the request.
+use [device interaction](../../shared/xcode-runtime.md#device-input) or Simulator.
+Stop here when this answers the request.
 
 ## Optional browser tools
 

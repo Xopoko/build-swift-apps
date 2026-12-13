@@ -1,13 +1,32 @@
 ---
 name: appstore-crash-insights
-description: "Analyze TestFlight crashes, beta feedback and App Store performance diagnostics by build."
+description: "Triage Xcode field performance and crash signatures by version, TestFlight feedback and App Store diagnostics by build."
 ---
 
 # App Store Crash Insights
 
-Fetch, analyze, and summarize TestFlight crash reports, beta feedback, and performance diagnostics.
+Choose the reporting source that matches the question. Use supplied
+evidence for offline triage. Redact personal data, paths and secrets.
 
-## Workflow
+## Xcode field reports
+
+For an authorized Apple service query through [Xcode MCP](../../shared/xcode-mcp.md#workspace),
+check bundle ID, platform, app version and release channel. Pass explicit
+filters when known. A version can include multiple builds.
+
+- Use `GetTopCrashIssues` for signatures ranked by affected devices.
+  Request `GetCrashIssueLogs` with the returned `signature_name` and
+  matching filters. Check `is_beta` when separating TestFlight from production.
+- Use `GetTopFieldPerformanceIssues` with `diagnostic_type` set to
+  `launches`, `hangs`, `diskwrites` or `energy`. If the version is unknown,
+  inspect available versions first. Pass `app_version`, `diagnostic_type`
+  and `signature_name` to `GetFieldPerformanceIssueLogs`. Respect channel
+  support per diagnostic.
+- Verify service success and the actual reporting window. Report sample
+  limits and access failures. Keep release-channel evidence separate.
+  For feedback, exact build IDs or an asc workflow use the commands below.
+
+## App Store Connect CLI
 
 1. Resolve app ID with `asc apps list` if missing.
 2. Resolve build ID when diagnostics need one.
@@ -51,8 +70,8 @@ Resolve IDs with `asc apps list --name "AppName"`, `asc apps list --bundle-id "c
 
 ## Summary
 
-Report total count, top crash signatures, affected builds, device/OS breakdown,
-timeline/spikes, and highest-weight performance signatures. Output defaults are
+Report the relevant counts, signatures, versions, devices and changes over
+time. Identify builds only when the evidence includes them. CLI defaults are
 TTY-aware: interactive terminals use tables, while pipes, files, and CI use
 JSON. Pass `--output json` explicitly for automation, use table/markdown for
 quick human review, `--paginate` for full analysis, and `--pretty` for JSON

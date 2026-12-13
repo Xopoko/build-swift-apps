@@ -10,6 +10,10 @@ Check clean and incremental timings for `SwiftCompile`, `SwiftEmitModule`,
 `SwiftDriver`, dependency scans and planning. Use the build timeline to
 locate work delaying completion. Cumulative task times can overlap.
 
+For a matching IDE build, narrow [`GetBuildLog`](../../shared/xcode-mcp.md#build-and-diagnostics)
+by file glob or compiler task. Verify the actual frontend invocation
+before attributing a delay to flags or a particular expression.
+
 ## Instrument a separate build
 
 On the Mac, set `PLUGIN_ROOT` to the installed plugin directory and

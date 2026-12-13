@@ -11,6 +11,12 @@ external change. Use `appstore-screenshot-studio` for marketing composition.
 
 ## Capture
 
+For a single interactive state, use an existing [Xcode device session](../../shared/xcode-runtime.md#device-input)
+on the selected simulator if available. Verify the hierarchy and inspect
+the full-resolution capture. Exclude thumbnails and private session data.
+Skip installation for a matching running build. Prefer the process below
+for repeatable locale batches.
+
 1. Inspect the project's capture setup and supported simulator destinations.
    Match the bundle ID, scheme, UDID, locale and target device family. Use
    deterministic sample data with no personal information. Choose an empty

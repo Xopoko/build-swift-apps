@@ -13,6 +13,8 @@ description: Refactor SwiftUI views and macOS window roots while preserving stat
 - Check [state and identity](../../shared/swiftui/state-ownership.md) when
   moving an owner. Changing a branch, a row ID or the view carrying a
   [task](../../shared/swiftui/async-state.md) can reset a draft or restart work.
+- Compare the same [preview variant](../../shared/xcode-runtime.md#preview)
+  before and after a structural layout change.
 - [Replay the behavior](../../shared/swiftui/verification.md) on the rebuilt
   target. Trigger the parent update with an active selection or draft and
   check its contents, focus and navigation state afterward.

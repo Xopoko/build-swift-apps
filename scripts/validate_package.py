@@ -13,8 +13,8 @@ SOURCE = "https://github.com/Xopoko/build-swift-apps"
 SCHEMAS = "https://agent-plugins.org/schemas/1.0.0/"
 HOME = re.compile(rb"(?:[a-z]:[\\/]+Users[\\/]+|/(?:Users|home)/)[a-z0-9][\w.-]*", re.I)
 LOCAL_REFS = (
-    re.compile(r"`((?:(?:\.\.?/)+|references/|shared/|scripts/)[^`\n]*?\.(?:md|py|sh|mjs|json)(?:#[^`\n]*)?)`"),
-    re.compile(r"\]\((?![A-Za-z][A-Za-z0-9+.-]*:|#)([^)\n]*?\.(?:md|py|sh|mjs|json)(?:#[^)\n]*)?)\)"),
+    re.compile(r"`((?:(?:\.\.?/)+|references/|shared/|scripts/)[^`\n]*?\.(?:md|py|sh|mjs|json|swift)(?:#[^`\n]*)?)`"),
+    re.compile(r"\]\((?![A-Za-z][A-Za-z0-9+.-]*:|#)([^)\n]*?\.(?:md|py|sh|mjs|json|swift)(?:#[^)\n]*)?)\)"),
 )
 
 
@@ -31,11 +31,16 @@ def references(source, text):
     targets = set()
     for pattern in LOCAL_REFS:
         for match in pattern.finditer(text):
-            relative = match[1].strip().strip("<>").split("#", 1)[0]
+            relative, _, fragment = match[1].strip().strip("<>").partition("#")
             target = (source.parent / relative).resolve()
             line = text.count("\n", 0, match.start()) + 1
             require(ROOT in target.parents and target.is_file(),
                     f"{source}:{line}: missing or out-of-package reference: {relative}")
+            if fragment and target.suffix == ".md":
+                headings = re.findall(r"^#{1,6}\s+(.+)$", read(target), re.MULTILINE)
+                anchors = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
+                require(fragment in anchors,
+                        f"{source}:{line}: missing heading: {relative}#{fragment}")
             targets.add(target)
     return targets
 

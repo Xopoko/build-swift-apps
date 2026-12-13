@@ -10,6 +10,10 @@ mutable value, its owner and the closure, actor hop or suspension involved.
 Check [the affected target's settings](../../shared/swift-toolchain.md).
 An app, its tests and its packages can each use a different isolation model.
 
+In Xcode, use [file diagnostics and build notes](../../shared/xcode-mcp.md#build-and-diagnostics)
+to follow a transfer from its source to the later use. Rebuild consumers.
+For a runtime race, reproduce the interleaving with a focused test.
+
 ## Diagnose the boundary
 
 - **Migration.** Work one module at a time. In Swift 5 mode, enable complete

@@ -32,7 +32,11 @@ before relying on interoperability.
 
 ## Prove execution
 
-Prefer the project's test command. For SwiftPM use `swift test list` and
+In an [Xcode MCP test session](../../shared/test-plans.md#xcode-mcp)
+use `GetTestList` and `RunSomeTests` for the changed case. Check the
+actual target, case and result before expanding scope.
+
+For CLI runs prefer the project's test command. For SwiftPM use `swift test list` and
 `swift test --filter '<regex>'`. Escape regex metacharacters in literal
 signatures. Verify the cases selected. For Xcode use the
 existing scheme, test plan and destination with `-only-testing:<identifier>`.

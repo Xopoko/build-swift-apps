@@ -1,6 +1,6 @@
 {
   "name": "build-swift-apps",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "license": "MIT",
   "repository": {

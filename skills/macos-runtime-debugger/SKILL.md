@@ -9,6 +9,11 @@ Work on the Mac that owns the project and app session. Use the existing
 entrypoint, scheme or run action. For a reusable loop or Codex Run action,
 see the [bootstrap procedure](references/run-button-bootstrap.md).
 
+For an Xcode scheme use the [MCP launch and debugger](../../shared/xcode-runtime.md#launch-and-debugger)
+when connected. Confirm the native Mac or Catalyst destination, use
+`RunProject` once and match the PID to the expected window. For a binary,
+custom launch flags or a CLI reproduction, follow the steps below.
+
 1. Build the runnable macOS scheme with the project's configuration and
    destination. Locate the built app from the matching target's
    `TARGET_BUILD_DIR` and `FULL_PRODUCT_NAME` in `xcodebuild -showBuildSettings`.

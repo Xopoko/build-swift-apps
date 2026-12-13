@@ -10,6 +10,10 @@ Use existing traces first. For source review, identify an expensive path
 or broad dependency and explain how to test the hypothesis. A code smell
 alone cannot establish runtime impact.
 
+For a shipping hang use [Xcode field diagnostics](../appstore-crash-insights/SKILL.md#xcode-field-reports)
+to locate affected versions and stacks. Reproduce locally and measure
+with Instruments. Preview latency is a separate workload.
+
 | Evidence in the affected interval | Next check |
 | --- | --- |
 | Long view body | Match Time Profiler samples to formatting, decoding, sorting or other work |

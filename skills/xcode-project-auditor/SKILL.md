@@ -8,6 +8,11 @@ description: Audit Xcode build settings, schemes, target dependencies and script
 For native graphs inspect the [project and targets](../xcode-project-editor/SKILL.md#inspect-and-edit)
 in either format. Leave the file format unchanged during an audit.
 
+With [Xcode MCP](../../shared/xcode-mcp.md#files-and-settings) compare
+`GetTargetBuildSettings` for the actual producer and consumer. For a
+single outlier inspect `GetFileCompilerFlags`. Confirm Swift flags in
+the module invocation. Keep an audit read-only.
+
 Start with the selected scheme, project or workspace, configuration,
 destination and Xcode version. For a source-only audit, label suspected
 costs and provide a verification command. For measured delays, locate

@@ -16,6 +16,10 @@ Xcode versions on the build Mac.
 
 ## Map the original project
 
+For open projects, compare [Xcode workspace selections](../../shared/xcode-mcp.md#workspace)
+and `XcodeListTargets` between the original and generated graphs. Keep
+each workspace handle paired with its own path.
+
 Capture the working build or first existing failure. Preserve the actual
 workspace or project, shared schemes, configurations, SDK, destination and
 test plans. Compare effective `xcodebuild -showBuildSettings` per target,

@@ -7,7 +7,8 @@ description: Find Swift, SwiftUI and Xcode community articles and tutorials with
 
 Send only public terms to [Apple Dev Search](https://appledevsearch.com/).
 Remove project names, code and identifiers. For SDK contracts and OS
-availability check official documentation or the target SDK directly.
+availability check [`DocumentationSearch`](../../shared/xcode-mcp.md#documentation-and-app-localization)
+or the target SDK directly. Preserve requests for community sources.
 
 Set `PLUGIN_ROOT` to the installed plugin directory. Use a focused query.
 

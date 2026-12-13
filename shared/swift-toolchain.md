@@ -10,6 +10,11 @@ generated sources, dependencies and build settings. A build with
 `CODE_SIGNING_ALLOWED=NO` leaves signing and installation unverified.
 Use [build and test evidence](build-evidence.md) to report what ran.
 
+For an open project, compare the affected targets with
+[Xcode MCP settings](xcode-mcp.md#files-and-settings) and correlate
+`GetBuildLog` with the failing build. Verify the compiler and actual
+flags separately when Xcode and shell toolchains differ.
+
 ## Collect just the relevant fields
 
 Set `PLUGIN_ROOT` to this plugin's absolute root. Run the

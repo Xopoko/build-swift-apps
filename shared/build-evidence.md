@@ -6,6 +6,10 @@ bundle verification, use a [guarded test run](test-plans.md).
 From a separate client checkout, [compare selected inputs and run over SSH](../skills/remote-mac-runner/SKILL.md)
 without installing the plugin on the Mac.
 
+For the active IDE scheme use [Xcode MCP diagnostics](xcode-mcp.md#build-and-diagnostics)
+or [selected tests](test-plans.md#xcode-mcp) when they match the request.
+Keep the original command for custom flags and controlled measurements.
+
 ## One command
 
 For a noisy noninteractive command, run the optional [summary helper](build_summary.py)

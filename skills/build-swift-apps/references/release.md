@@ -15,7 +15,7 @@ between stages. Check remote state before retrying an ambiguous write.
   Provisioning profiles and certificates: `appstore-signing-setup`.
 - Archive, export or upload: `appstore-archive-uploader`. Build processing:
   `appstore-build-monitor`. Beta groups and testers: `appstore-testflight-coordinator`.
-  Crash reports or feedback: `appstore-crash-insights`.
+  Xcode field performance, crash signatures or TestFlight feedback: `appstore-crash-insights`.
 
 ## Storefront
 

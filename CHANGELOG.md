@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0
+
+- Use an existing Apple Xcode MCP connection for workspace discovery,
+  template creation, target settings, diagnostics and interactive builds.
+  Keep CLI and CI workflows available without a server.
+- Run selected tests by the identifiers returned for the active plan.
+  Check the actual results and use the matching result bundle when needed.
+- Connect SwiftUI previews, device checks, console logs and LLDB to the
+  selected app. Separate Apple field diagnostics from TestFlight feedback.
+- Document scoped connection checks, optional Apple skill requirements
+  and how to preserve other workspaces, devices and running sessions.
+
 ## 0.9.0
 
 - Prefer Xcode, SwiftPM, Simulator, XCUITest and Instruments. Add

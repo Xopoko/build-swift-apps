@@ -27,6 +27,10 @@ retry sequences and crashes. A filter such as `--flaky` selects a subset,
 so use the reported rate and sample size or a complete comparable window.
 Keep quarantine settings and assertion strength intact.
 
+For a local [Xcode rerun](../../shared/test-plans.md#xcode-mcp), map the
+Tuist case to the generated test target and discovered Xcode identifier.
+Keep the original Tuist case ID for historical comparisons.
+
 ## Reproduce and verify
 
 On the build Mac match the original scheme, test plan and destination.

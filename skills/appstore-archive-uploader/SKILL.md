@@ -22,6 +22,10 @@ validated artifact does not require rebuilding it.
 
 ## Version And Build
 
+Use [Xcode MCP](../../shared/xcode-mcp.md#files-and-settings) to locate
+the owning app and extension targets when helpful. Verify values under
+the archive configuration. `BuildProject` cannot create a release archive.
+
 Check `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the effective
 settings of each release target. Change the owning xcconfig, generator
 manifest or [native project](../xcode-project-editor/SKILL.md) only for a

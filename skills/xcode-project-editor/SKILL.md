@@ -12,9 +12,28 @@ explicit migration away from a generator, keep a separate comparison build.
 Inventory shared schemes, test plans, scripts, signing, generated resources,
 module caching and selective tests before removing anything.
 
+## Use a template in Xcode MCP
+
+For an authorized new project, use `XcodeListTemplates` with `kind` set
+to `project`. Filter by platform and query the chosen `templateIdentifier`
+for its options. For `XcodeNewProject` supply that identifier, `productName`
+and the absolute parent `destinationPath`. Check the new subdirectory
+is free. Use the project's organization ID and string-valued options.
+Leave signing team selection alone unless specified. Check the returned
+`projectPath`, [open that exact container](../../shared/xcode-mcp.md#workspace)
+and verify `XcodeListTargets` even if `createdTargets` is empty.
+
+For an existing project list templates of kind `target`. Use `XcodeNewTarget`
+with the intended owner and, when needed, the embedding app. Check the
+returned target name, additional targets, scheme and membership before
+building. For native settings see [target edits](../../shared/xcode-mcp.md#files-and-settings).
+Use `AddInfoPlist` or `AddEntitlement` only for requested keys after
+checking existing values, types, capabilities and configuration ownership.
+Review changes and verify the built plist or signed entitlements.
+
 ## Create a native app
 
-Use `xcrun xcodeproj help init` on the build Mac to check support. The
+For CLI creation, check `xcrun xcodeproj help init` on the build Mac. The
 [Apple CLI](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
 edits project files. Use Xcode for workspace and scheme creation or when
 the CLI lacks the needed operation. Check every developer and CI Xcode

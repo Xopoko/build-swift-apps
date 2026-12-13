@@ -22,7 +22,7 @@ the package root or specify `--package-path` for a nested package.
   same build options. Output paths changed with Swift Build.
 - Use `swift run NAME` followed by program arguments for an executable.
   For an app with a host scheme, signing or embedded extensions, use its
-  Xcode workflow. For a GUI bundle see `macos-runtime-debugger`.
+  [Xcode workflow](../../shared/xcode-mcp.md#workspace). For a GUI bundle see `macos-runtime-debugger`.
 - Check `swift test list`, then `swift test --filter 'Suite/testName'`.
   Swift Build can run a separate test runner per target. Verify the cases
   across all runners. Use [guarded runs](../../shared/test-plans.md) for a

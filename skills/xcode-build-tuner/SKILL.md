@@ -9,6 +9,11 @@ Use the requested optimization and [matching baseline](../xcode-build-baseline/S
 If the baseline is missing, measure the original first. Keep other edits
 intact and isolate changes whose effects need separate attribution.
 
+For a native target-wide edit use [Xcode MCP settings](../../shared/xcode-mcp.md#files-and-settings)
+after measuring the override. Reserve `UpdateFileCompilerFlags` for a
+proven per-file requirement. Check the original flags and preserve them.
+Swift compilation can ignore per-file flags.
+
 - **Settings.** Check effective values per target, destination and
   configuration with `xcodebuild -showBuildSettings`. Test a proposed override
   for that invocation before editing the owning xcconfig, manifest or project.

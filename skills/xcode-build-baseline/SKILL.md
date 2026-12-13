@@ -10,6 +10,10 @@ destination, runtime, [toolchain](../../shared/swift-toolchain.md) and
 cache settings. For an original `swift build` regression, [measure the CLI](../swiftpm-build-inspector/references/spm-analysis-checks.md).
 An Xcode scheme exercises a different workflow.
 
+If the baseline is for an IDE workflow, record the
+[active scheme and destination](../../shared/xcode-mcp.md#workspace)
+before measuring. Avoid a warm-up `BuildProject` before a cold sample.
+
 ## Measure
 
 From the app repository set `PLUGIN_ROOT` to this plugin's directory and

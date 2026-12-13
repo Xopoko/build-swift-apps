@@ -20,6 +20,10 @@ specific lifecycle transition before changing window behavior.
 - For panel or responder behavior that requires AppKit, see
   [window and panel integration](../macos-appkit-bridge/references/window-panels.md).
 
-Build and launch the app. Reopen the same window twice and test the
+For an [Xcode run](../../shared/xcode-runtime.md#launch-and-debugger)
+check the PID and launch reference before comparing restoration events.
+A second launch can change the very state under investigation.
+
+In the running app, reopen the same window twice and test the
 relevant resize, drag or relaunch path. Report the observed number of
 windows, focus or restored state and any unverified display setup.

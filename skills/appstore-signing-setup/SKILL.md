@@ -10,6 +10,11 @@ targets, capabilities, keychain identities and existing profiles first. Reuse
 valid assets. Creation, revocation and encrypted sync are independent writes.
 Store keys, CSRs and downloaded profiles in a private directory outside git.
 
+For project-side checks, match each [Xcode target](../../shared/xcode-mcp.md#files-and-settings)
+to the team, bundle ID and entitlements file. An `AddEntitlement` project
+edit does not establish portal capability or profile coverage. Recheck
+the signed product separately.
+
 ## Preconditions
 
 Auth is configured (`asc auth login` or `ASC_*` env vars), bundle id/platform are known, and certificate creation has a CSR or will use `--generate-csr`.

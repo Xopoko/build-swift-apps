@@ -1,9 +1,40 @@
 # Guarded test runs
 
-Use [test_plan.py](test_plan.py) when the task already specifies both
+For a CLI run use [test_plan.py](test_plan.py) when the task specifies both
 steps. Run it from the project directory on the build host. `PLUGIN_ROOT`
 is the plugin's absolute root. For one command, custom build scripts or
 an undecided next step, use the [single-command guide](build-evidence.md).
+
+## Xcode MCP
+
+For an interactive test in an [Xcode workspace](xcode-mcp.md#workspace),
+check the active scheme, destination and plan. Use this path when it
+matches the requested runner. Preserve CLI filters and CI commands for
+reproduction. Run just one path.
+
+1. Use `GetTestList` and verify the intended case is enabled. When
+   truncated, search `fullTestListPath` on the host. A display name or
+   source method name can differ from the runner's identifier.
+2. Pass the discovered `targetName` and exact `identifier` as
+   `tests[].targetName` and `tests[].testIdentifier` to `RunSomeTests`.
+   Preserve punctuation, parameterization and parentheses. For example,
+   given an enabled test with identifier `CartTests/testTotal()`, use
+
+   ```json
+   {"tests":[{"targetName":"ShopTests","testIdentifier":"CartTests/testTotal()"}]}
+   ```
+
+   Add the current `workspaceIdentifier` when supported. Reserve
+   `RunAllTests` for a requested full run of the active plan. Never
+   broaden the run to work around an unmatched selector.
+3. Check scheme, plan, target and returned case states. Inspect
+   `fullSummaryPath` for truncated results. Distinguish skipped, not run,
+   expected failures and cancellation. Require the selected case to
+   actually pass before claiming a fix. Use the returned `xcresultBundlePath`
+   with [result queries](build-evidence.md#result-bundles) when needed.
+   Preserve the first failure and avoid retries after ambiguous completion.
+   If a fresh CLI bundle or explicit result path is required, use the
+   [guarded Xcode command](#xcode) below from the start.
 
 ## SwiftPM
 

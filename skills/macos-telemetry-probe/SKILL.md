@@ -32,8 +32,10 @@ For asynchronous work keep the interval open through completion or
 cancellation. Use a separate ID per overlapping operation. For a single
 event without a duration, use the logger alone.
 
-Build the app. Start a stream with the actual subsystem and category
-before triggering the action.
+For an [Xcode launch](../../shared/xcode-runtime.md#launch-and-debugger)
+use `GetConsoleOutput` with its launch reference, `outputType` set to
+`oslog` and `includeMetadata` enabled. Check subsystem and category.
+For an independent stream start this before triggering the action.
 
 ```bash
 /usr/bin/log stream --level info --style compact \

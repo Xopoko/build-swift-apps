@@ -5,6 +5,9 @@ description: Inspect and control a running iOS Simulator with the RocketSim CLI,
 
 # RocketSim
 
+For a generic simulator request, start with [native device tools](../../shared/xcode-runtime.md#device-input).
+Use this workflow for RocketSim-specific actions or troubleshooting.
+
 Use [Simulator debugging](../ios-simulator-debugger/SKILL.md) for builds,
 installation and launch. For an inspection request, keep the current app
 and Simulator state. Use the requested UDID.

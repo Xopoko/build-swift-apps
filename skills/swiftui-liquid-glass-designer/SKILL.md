@@ -35,5 +35,9 @@ For custom floating controls, see [shape, grouping and transitions](../../shared
   Exercise pointer and keyboard actions with the target window focused.
   Inspect contrast in both active and inactive windows.
 
+Compare [rendered previews](../../shared/xcode-runtime.md#preview) using
+the same background and destination. Use the running app for motion,
+focus, scrolling and material changes behind a moving control.
+
 Check busy backgrounds, Reduce Transparency and Reduce Motion. Report
 which OS versions, appearance settings and fallback actions you verified.

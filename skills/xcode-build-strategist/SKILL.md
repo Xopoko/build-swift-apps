@@ -14,6 +14,10 @@ For `swift build` or `swift test`, measure the original CLI workflow.
 Investigate [Swift Build engine changes](../swiftpm-build-inspector/references/spm-analysis-checks.md)
 when a toolchain upgrade changes the baseline.
 
+For an IDE report correlate [`GetBuildLog`](../../shared/xcode-mcp.md#build-and-diagnostics)
+with the slow build to locate candidate tasks. A single `elapsedTime`
+cannot establish an improvement.
+
 Use matching recent measurements or [collect a baseline](../xcode-build-baseline/SKILL.md)
 on the build Mac. Check completion, sample count and spread. Inspect the
 timeline for the work that delays completion. Cumulative task times can

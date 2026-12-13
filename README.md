@@ -84,8 +84,17 @@ Open your Swift project in the agent and ask for an outcome. The
 name the skill in your prompt. In Claude Code, call a skill with
 `/build-swift-apps:<skill-name>`.
 
-> Use `ios-simulator-debugger` to build and run this app. Show the first
-> screen with `ios-simulator-browser` and summarize any launch errors.
+With [Xcode MCP configured](docs/INSTALL.md#mcp-servers), the skills use
+the matching workspace for project edits, diagnostics, previews, tests
+and debugging. They keep the project's own commands for CI and release
+builds. See [workspace selection](shared/xcode-mcp.md) and
+[runtime checks](shared/xcode-runtime.md).
+
+> Run this app on the selected iOS Simulator. Check that the home screen
+> appears and summarize any launch errors.
+
+> In Xcode, run just the failing Swift Testing case from the active plan.
+> Verify the case actually passed and leave the other workspaces alone.
 
 > Use [remote-mac-runner](skills/remote-mac-runner/SKILL.md) to compare the
 > changed files with the Mac checkout before testing the scheme over SSH.
@@ -196,6 +205,9 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `appstore-screenshot-studio` | Generate, revise, translate, scrape, and crop App Store marketing screenshot panels. |
 
 ### App Store Connect
+
+For field issues use [Xcode crash and performance reports](skills/appstore-crash-insights/SKILL.md#xcode-field-reports)
+when available. Use TestFlight for build-specific feedback.
 
 Archive and export locally with `xcodebuild`, capture with Simulator or
 XCUITest, and notarize with `notarytool`. For App Store Connect API

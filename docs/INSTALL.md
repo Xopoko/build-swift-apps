@@ -266,19 +266,37 @@ using Node.js and a trusted source checkout.
 
 ### MCP Servers
 
-The plugin starts no server. For normal builds use `xcodebuild` and
-`xcrun simctl`. For IDE features such as rendering previews, check
-`xcrun --find mcpbridge`. Follow [Apple's access instructions](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode)
-in Xcode Settings > Intelligence. Open the workspace in Xcode and
-configure the bridge once in the client on that Mac. For Codex use
+The package starts no server. When available, the skills use the
+[Apple bridge](../shared/xcode-mcp.md) configured by the host. A CLI-only
+setup works without it. Check `xcrun --find mcpbridge` on the build Mac.
+For interactive Xcode follow [Apple's access instructions](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode).
+On releases with background service support, `xcrun mcp-server status`
+can show service state and pending requests. Keep that output private.
+A stopped background service alone does not diagnose an IDE connection.
+
+In Codex, check `codex mcp list` first. If you want the bridge and it
+is missing, register it once on the Mac that owns the checkout.
 
 ```bash
 codex mcp add xcode -- xcrun mcpbridge
+codex mcp get xcode
 ```
 
-Approve the intended client in Xcode and verify that it can list the
-expected workspace. On supported versions `xcrun mcp-server --help`
-lists management commands. The doctor checks binary availability only.
+Refresh the client tools if needed. The doctor checks executable
+availability and `mcp get` checks configuration. To verify the connection,
+ask the agent to list the intended Xcode workspace and read its targets.
+For a first-use permission request open the intended container using
+`XcodeOpenWorkspace`. Approve only the intended client and project folder.
+A listed server alone does not prove access. For a build check, choose a
+trusted project and verify the scheme and destination before `BuildProject`.
+
+The skills check the available tools at runtime. Some Xcode workflows
+require extra Apple skills. See [device input](../shared/xcode-runtime.md#device-input)
+and [translation prerequisites](../shared/xcode-mcp.md#documentation-and-app-localization).
+On Xcode versions with skill export, `xcrun agent skills export` can
+produce a copy for inspection in an empty scratch directory. Check
+which skills the client actually exposes before relying on them. The
+plugin does not change server mode, permissions or installed integrations.
 
 If a workflow depends on the [MobileBuildMCP integration](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1)
 from 0.8, configure it separately in the host. The previous command was

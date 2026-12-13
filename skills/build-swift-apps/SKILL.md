@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode, SwiftPM, Tuist or App Store Connect.
+description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist or App Store Connect.
 ---
 
 # Build Swift Apps
@@ -9,11 +9,21 @@ Choose by the requested result. Read the matching sibling skill's `SKILL.md`
 from the parent skills directory, even if the host lists only this router. Open another
 only for a distinct step. Handle ordinary edits or explanations directly.
 Skip unrelated work outside app development and distribution. For official
-API questions check the target SDK and Apple or Swift documentation directly.
+APIs use `DocumentationSearch` when available and confirm target SDK
+availability. For in-app catalogs handle the edit directly using
+[Apple's prerequisites](../../shared/xcode-mcp.md#documentation-and-app-localization).
 
-Start with Xcode and SwiftPM. Preserve the project's entry point, deployment
-target, generator and Swift mode. Prefer Apple tools for new work. Use an
-external integration when requested or needed for a specific capability.
+For work in an Xcode project, prefer [native Xcode MCP](../../shared/xcode-mcp.md)
+when connected to the correct checkout. Match the workspace by path and
+reuse its identifier. Use [runtime tools](../../shared/xcode-runtime.md)
+for previews, device input and debugging. Handle simple build checks and
+bridge diagnosis directly. Use [setup checks](../../docs/INSTALL.md#mcp-servers)
+for a connection problem. Use the existing CLI workflow for missing tools,
+explicit commands, standalone packages, CI parity and release artifacts.
+Avoid duplicate launches or builds. Source-only work needs no connection.
+
+Preserve the project's entry point, deployment target, generator and Swift
+mode. Use an external integration when requested or needed for a specific capability.
 Run Apple tools on the project's Mac. For SSH builds from another host,
 checkout drift or broken command quoting use `remote-mac-runner` first.
 If already working on the Mac or a working remote MCP session, go directly

@@ -36,6 +36,11 @@ for example `tuist generate tag:feature:payments --no-open`. Keep the app
 host and dependent tests in scope. Check which modules the active cache
 profile replaced with binaries when source edits appear to have no effect.
 
+For [Xcode MCP](../../shared/xcode-mcp.md#workspace) match the freshly
+generated workspace. Recheck the focused targets and shared schemes.
+Use `BuildProject` for an equivalent IDE run only. Change the manifest
+and regenerate for graph fixes. For the command-line run follow below.
+
 Set `WORKSPACE` from successful generation. Inspect shared schemes using
 `xcodebuild -list -workspace "$WORKSPACE"`. Set `SCHEME` to the actual scheme
 and `DESTINATION` to a compatible target such as `platform=iOS Simulator,id=$UDID` or

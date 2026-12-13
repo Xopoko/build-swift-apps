@@ -11,6 +11,9 @@ artwork. For design work use the app's visual identity and the user's assets.
 See [concept and generation guidance](references/icon-strategy-and-imagegen.md)
 when new imagery is needed. Use the available design or generation tools.
 
+For an Xcode integration issue, check [target settings](../../shared/xcode-mcp.md#files-and-settings)
+and asset compiler messages in `GetBuildLog` before regenerating assets.
+
 ## Preserve the project's format
 
 - **Icon Composer.** Inspect the existing `.icon` document and its source

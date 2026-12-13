@@ -82,6 +82,17 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             VALIDATION["references"](ROOT / "skills/skill/SKILL.md", "[helper](scripts/missing.py)")
 
+    def test_runtime_guide_links(self):
+        source = ROOT / "skills/ios-simulator-debugger/SKILL.md"
+        references = VALIDATION["references"]
+        guide = "../../shared/xcode-runtime.md"
+        self.assertEqual(references(source, f"[input]({guide}#device-input)"),
+                         {ROOT / "shared/xcode-runtime.md"})
+        with self.assertRaisesRegex(SystemExit, "missing heading"):
+            references(source, f"[old]({guide}#missing)")
+        with self.assertRaisesRegex(SystemExit, "missing or out-of-package"):
+            references(source, "[helper](missing.swift)")
+
     def test_guides_need_a_path_from_a_skill_even_when_they_form_a_cycle(self):
         skill = ROOT / "skills/example/SKILL.md"
         guide = skill.parent / "references/guide.md"

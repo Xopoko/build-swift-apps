@@ -9,7 +9,8 @@ Inspect a live simulator process or an existing `.memgraph` on macOS. Memory gra
 
 ## Live capture
 
-1. Build, launch, and drive the exact flow that should release objects.
+1. Reproduce the release path with the [simulator workflow](../../shared/xcode-runtime.md#device-input)
+   or UI tests. Keep the process alive and match the PID and UDID before capture.
 2. Capture with `scripts/capture_sim_memgraph.sh`.
 3. Summarize with `scripts/summarize_memgraph_leaks.py`.
 4. For app-owned leaked types, inspect ownership with `leaks --noContent --traceTree=<address> <file.memgraph>` and grouped leak evidence.

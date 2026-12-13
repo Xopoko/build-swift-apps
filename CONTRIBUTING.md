@@ -42,6 +42,30 @@ examples. The profiler fixture uses Xcode clang and dsymutil to verify
 UUID matching with and without a separate debug library. Keep those
 tests on compatible Xcode and Swift combinations.
 
+## Check Xcode MCP changes
+
+Use an authorized disposable project on the selected Mac. Record the
+client, Xcode build, SDK, compiler and destination. Compare referenced
+tool names and required parameters with the live client. Keep permissions
+and device selection local. Do not put an MCP login or agent in CI.
+
+1. Create a test app with Swift Testing or open a trusted fixture. Match
+   the returned workspace identifier to the container. Check actual
+   targets, scheme, destination and plan, including a second unrelated
+   open workspace when available.
+2. Build the fixture. Add a uniquely named test, discover it and run
+   only that test. Compare case state and counts with the fresh result
+   bundle. For UI work compare the preview with the running build.
+3. Stop only the runs and device sessions you started. Close temporary
+   workspaces. Check the CLI alternative without a connection.
+
+On macOS 27.2.1 arm64, Codex CLI 0.177.4, Xcode 27.2 (27B52),
+Apple Swift 6.4.2 (swiftlang-6.4.2.1.9) and macOS SDK 27.2, the App
+template returned an empty target list at creation. Listing targets in
+the opened workspace found the app, unit tests and UI tests. A path
+failed as a target query handle. The returned workspace identifier worked.
+These observations motivate checks for the installed version.
+
 ## Change a skill
 
 Keep each skill focused on one job. Link to shared material in

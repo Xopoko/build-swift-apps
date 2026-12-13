@@ -25,6 +25,10 @@ Keep rows scannable, let system sidebars and toolbars adapt, and expose
 primary actions to both pointer and keyboard. Resolve command targets from
 the focused scene. For launch or restoration defects see [window behavior](../macos-window-architect/SKILL.md).
 
+Use a [preview](../../shared/xcode-runtime.md#preview) for layout. For
+scene, menu or focus changes [launch the Mac scheme](../../shared/xcode-runtime.md#launch-and-debugger)
+and exercise the command with the intended window active.
+
 [Verify the scene](../../shared/swiftui/verification.md) at the affected
 window width. Check the pointer and keyboard paths for a changed command.
 For multiple windows, switch focus between different selections and verify

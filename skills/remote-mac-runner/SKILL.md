@@ -7,7 +7,9 @@ description: Run SwiftPM or Xcode from Windows or Linux over configured SSH, ver
 
 Use this when the editor and Apple tools run on different machines. If the
 agent already runs in the Mac checkout, work there directly. Keep a working
-remote MCP connection for Simulator actions. Never infer an SSH host from
+remote MCP connection for Simulator actions. Match the
+[workspace path](../../shared/xcode-mcp.md#workspace) on that host.
+A local Xcode session cannot verify another Mac's checkout. Never infer an SSH host from
 old logs or change credentials, trust settings or the global Xcode selection.
 
 ## Establish the build inputs

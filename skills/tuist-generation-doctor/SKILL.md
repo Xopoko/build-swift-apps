@@ -21,6 +21,8 @@ on failure so a stale workspace or app cannot hide it.
   `--cache-profile none` if [supported](https://tuist.dev/en/docs/cli/generate/run).
   Hold other inputs fixed and restore the requested profile afterwards.
 - **Build or link.** Inspect the [generated workspace and selected scheme](../tuist-workspace-navigator/SKILL.md#generate-and-verify).
+  After regeneration recheck [the open container](../../shared/xcode-mcp.md#workspace)
+  and its targets before relying on an IDE build log.
   Trace missing products to consumer edges, custom configurations or
   plugin outputs. For duplicate symbols compare static and dynamic
   linkage across the app, frameworks and tests.

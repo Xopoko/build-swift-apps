@@ -24,6 +24,10 @@ Open only the relevant example for [new app wiring](references/app-wiring.md),
 [stack history](references/navigationstack.md), [adaptive columns](references/split-views.md),
 [previews](references/previews.md) or [other components](references/components-index.md).
 
+For static variants, use [`RenderPreview`](../../shared/xcode-runtime.md#preview)
+with the intended device and locale. For a tap or keyboard regression
+replay the transition on the [running device](../../shared/xcode-runtime.md#device-input).
+
 [Verify the change](../../shared/swiftui/verification.md) in the affected
 app. Replay the gesture or tap with the reported keyboard and size class.
 Check one likely regression, such as returning from detail or rotating

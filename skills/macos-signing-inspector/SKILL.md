@@ -24,6 +24,11 @@ and failure as experienced by the user.
    Mac when available. For a developer signing failure, check the build
    Mac's local identities with `security find-identity -p codesigning -v`.
 
+If project access is in scope, compare the affected component with
+[`GetTargetBuildSettings`](../../shared/xcode-mcp.md#files-and-settings),
+including `CODE_SIGN_ENTITLEMENTS` and hardened runtime. Base conclusions
+about the shipped binary on its actual signature.
+
 Report the failing component, evidence and smallest relevant repair. For
 loader failures see [binary tools](references/binary-tools.md). For export
 checks see [Developer ID packaging](../macos-notarization-packager/SKILL.md)

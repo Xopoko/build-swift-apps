@@ -9,6 +9,10 @@ Start with the failing command, log or result bundle. Run macOS targets on
 a Mac with the project's toolchain. Preserve the scheme, test plan, host app,
 configuration and destination that reproduced the issue.
 
+For [Xcode MCP](../../shared/test-plans.md#xcode-mcp) check the active
+Mac destination and enabled cases in the current plan. Compare the exact
+failing identifier and host with the original run before a focused rerun.
+
 - **No tests ran.** Check the first build, signing or host launch failure.
   Verify filters against `swift test list` or the Xcode scheme's enabled tests.
   A zero exit can mean no matching cases. A zero XCTest count can coexist

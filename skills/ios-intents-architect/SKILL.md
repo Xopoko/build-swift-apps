@@ -25,6 +25,10 @@ app may run in different processes.
   executes it. Check [execution targets](references/system-surfaces.md#execution)
   on iOS 27+ before relying on app-only state.
 
+For Xcode projects compare host and extension with
+[`XcodeListTargets`](../../shared/xcode-mcp.md#files-and-settings).
+Filter `GetBuildLog` for App Intents extraction and the owning module.
+
 Build the app and affected extensions, inspect metadata extraction diagnostics,
 and invoke the action from the intended surface when available. Test an
 unavailable record or denied permission. For UI handoff, check cold and warm

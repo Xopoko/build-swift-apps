@@ -83,3 +83,18 @@
 {"id":"83","task":"Use the existing Xcode project to render a SwiftUI preview in the canvas. No browser.","skill":"ios-simulator-browser"}
 {"id":"84","task":"Use notarytool to inspect the rejection log for an existing submission without resubmitting.","skill":"appstore-notary-runner"}
 {"id":"85","task":"Inspect branch-based Swift dependencies in a project.xcproj offline, without querying any remotes.","skill":"swiftpm-build-inspector"}
+{"id":"86","task":"Is the Apple Xcode MCP bridge really working? Check the targets of the specified open workspace without building.","skill":"direct"}
+{"id":"87","task":"Create a macOS SwiftUI app from Xcode's App template with Swift Testing enabled, then verify the generated targets.","skill":"xcode-project-editor"}
+{"id":"88","task":"Use Xcode MCP to compare my target's effective build settings with its extension. Audit duplicate build work without edits.","skill":"xcode-project-auditor"}
+{"id":"89","task":"The Xcode workspace is open. Reproduce the Mac launch failure with LLDB and inspect just that launch's console.","skill":"macos-runtime-debugger"}
+{"id":"90","task":"Render the second SwiftUI preview in this source file in Polish, without launching the app.","skill":"ios-simulator-browser"}
+{"id":"91","task":"Inspect the already running simulator app's hierarchy and confirm the Save control responds. Do not reinstall it.","skill":"ios-simulator-debugger"}
+{"id":"92","task":"Why is my enabled macOS test marked as not run in this Xcode test plan? Leave other schemes alone.","skill":"macos-test-diagnoser"}
+{"id":"93","task":"Write a Swift Testing regression test and run only that case with RunSomeTests in Xcode.","skill":"swift-testing"}
+{"id":"94","task":"Compare energy issues for this shipping app version using Xcode field reports. Keep beta data separate.","skill":"appstore-crash-insights"}
+{"id":"95","task":"Translate a plural in the app's .xcstrings catalog. Do not change any store metadata.","skill":"direct"}
+{"id":"96","task":"An Xcode MCP build passed. Export a signed IPA from the release scheme, stopping before upload.","skill":"appstore-archive-uploader"}
+{"id":"97","task":"We have no MCP server on the runner. Measure clean and incremental Xcode build times with matching inputs.","skill":"xcode-build-baseline"}
+{"id":"98","task":"A previously generated Tuist workspace has stale schemes after generation. Diagnose the manifest issue.","skill":"tuist-generation-doctor"}
+{"id":"99","task":"An Xcode MCP server is available. Use SwiftPM to build a standalone Package.swift executable on macOS without creating an Xcode project.","skill":"macos-swiftpm-runner"}
+{"id":"100","task":"Set up a calendar MCP server to manage appointments. There is no Swift or Apple development task.","skill":"none"}

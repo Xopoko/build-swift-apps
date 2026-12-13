@@ -15,6 +15,9 @@ Use ASCII by default.
   for native project changes. Keep generator-owned projects on their manifests.
   Do not auto-start MCP servers or install browser and profiling integrations
   from native profiles. Test changes with the optional tools off PATH.
+  Keep [Xcode MCP](shared/xcode-mcp.md) optional. Check tool names and
+  arguments against the connected host. Verify changes in a disposable
+  workspace and keep session handles and private logs out of examples.
 - Keep remote build checks opt-in. Test `remote-mac-runner` with synthetic
   checkouts and a local transport stub. Keep host names, session exports and
   build artifacts out of fixtures and packages.

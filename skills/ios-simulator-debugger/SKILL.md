@@ -5,12 +5,26 @@ description: Build, launch, test or debug iOS Simulator apps, inspect UI trees, 
 
 # iOS Simulator Debugger
 
-Use the selected Xcode, `xcodebuild`, `simctl` and LLDB. For live interaction
-use Device Hub or Simulator on the Mac. Use [UI tests](../xcode-ui-test-stabilizer/SKILL.md)
-for repeatable input. Prefer [Instruments](../../shared/cpu-profiling.md) for profiling.
-For an already configured remote tool session, stay on its host.
+Start from the selected device and preserve its state. For repeatable input
+use [UI tests](../xcode-ui-test-stabilizer/SKILL.md). Prefer
+[Instruments](../../shared/cpu-profiling.md) for profiling. Keep an existing
+remote tool session on its own host.
 
 ## Build and launch
+
+For an [Xcode MCP workspace](../../shared/xcode-mcp.md#workspace), check
+the selected simulator. Choose one path.
+
+- Use `BuildProject` for a build without launch. For logs or LLDB use
+  [`RunProject` and the launch reference](../../shared/xcode-runtime.md#launch-and-debugger).
+- For taps, scrolling or inspecting a screen follow the [device session](../../shared/xcode-runtime.md#device-input)
+  lifecycle. Use the installed-app path for inspection. Check the expected
+  screen is ready before interpreting a blank frame as a rendering bug.
+- For a single capture use `simctl io` on the booted UDID. For custom
+  flags, a specific installed build or unavailable MCP tools use the
+  commands below. Device Hub and Simulator can provide direct input.
+
+## Command line
 
 Check for an existing session and preserve unrelated devices and app state.
 For inspection alone, skip building, booting and installation.
@@ -50,31 +64,11 @@ capture the stack and detach. For LLDB expression failures check
 [module paths](../../shared/swift-toolchain.md#debugging-a-copied-build).
 [Verify the interaction](../../shared/swiftui/verification.md) on the current build.
 
-## Optional remote or UI automation session
+## Existing remote integration
 
-Use the active tool schemas. The examples below apply to configured
-MobileBuildMCP sessions. Xcode's own bridge has different tools.
-
-- Check `session_show_defaults` before building. Use `list_sims` and prefer
-  the requested UDID or a compatible booted simulator. For a requested run,
-  boot a matching available device as needed. Keep inspection-only work
-  scoped to the existing session. Preserve app data and other simulators.
-- Resolve the project or workspace and scheme with `discover_projs` and
-  `list_schemes` if needed. Set `session_set_defaults` with that container,
-  scheme, configuration and `simulatorId`. Avoid persisting temporary choices.
-- Choose `build_sim`, `build_run_sim` or `test_sim` for the requested outcome.
-  To relaunch an installed app use `launch_app_sim`. Resolve an unknown bundle
-  ID from the selected build via `get_sim_app_path` and `get_app_bundle_id`.
-  Stop on a failed build or launch and inspect the first relevant diagnostic.
-- Use `snapshot_ui` to locate controls and `screenshot` to inspect rendering.
-  Tap by identifier or label, focus before `type_text`, and use `gesture` for
-  scrolling. Recheck the target before using coordinates. Wait for the
-  expected change with `wait_for_ui` when available or refresh the snapshot
-  within a bounded wait. [Match the evidence to the claim](../../shared/swiftui/verification.md).
-- Read the returned runtime log path if present. For a reproducible crash,
-  attach to the chosen app with `debug_attach_sim`, inspect `debug_stack`
-  while paused, then resume and detach when done. If Swift expression
-  evaluation fails, [check module paths](../../shared/swift-toolchain.md#debugging-a-copied-build).
+If the host already uses [MobileBuildMCP](references/mobilebuildmcp.md),
+use its session tools and device on that host. Keep Apple workspace
+identifiers and remote session defaults separate.
 
 Report the scheme, device/runtime, observed state, and any unverified step.
 Quote only relevant redacted log lines.

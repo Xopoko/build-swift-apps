@@ -16,7 +16,9 @@ the consuming target.
   [package checks](references/spm-analysis-checks.md).
 - For package-first projects compare the evaluated manifest with the
   resolved graph. For Xcode trace the product reference to the app
-  target and check the selected workspace's lockfile. A pin alone proves no usage.
+  target and check the selected workspace's lockfile. In an IDE build,
+  use [`GetBuildLog`](../../shared/xcode-mcp.md#build-and-diagnostics)
+  to distinguish resolution from repeated plugin work. A pin alone proves no usage.
 - Start with `xcrun xcodeproj pkg list --project App.xcodeproj` when available.
   The helper below scans `project.xcproj` or legacy `project.pbxproj` offline.
   Extended JSON uses macOS plutil. The legacy scan matches conventional

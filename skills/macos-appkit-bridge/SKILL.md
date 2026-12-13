@@ -23,6 +23,10 @@ See [representables](references/representables.md), [windows and panels](referen
 [responders and menus](references/responder-menus.md) or [drag and pasteboard](references/drag-drop-pasteboard.md)
 for the specific boundary.
 
+For focus and delegate bugs use the [attached Xcode debugger](../../shared/xcode-runtime.md#launch-and-debugger)
+to identify the live window, responder and callback order. A canvas
+render cannot establish event delivery.
+
 Build and test both directions of data flow. Change the selected record
 while the control is visible, edit it and reopen the window. Check for
 stale callbacks, duplicate events, focus loss and updates after dismissal.

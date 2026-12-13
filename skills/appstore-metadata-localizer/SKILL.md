@@ -5,6 +5,9 @@ description: "Translate and adapt App Store listing names, subtitles, descriptio
 
 # App Store Metadata Localizer
 
+Keep storefront copy in listing metadata. For an in-app `.xcstrings`
+request use the [catalog workflow](../../shared/xcode-mcp.md#documentation-and-app-localization).
+
 Use supplied source files for offline translation. Download to a separate directory if live data is needed. Upload only when authorized for the exact target and reviewed diff.
 
 Use `appstore-metadata-sync` for canonical JSON field edits that are not translation-first. Use `appstore-release-notes-writer` when the requested artifact is only What's New or promotional text. Use `appstore-subscription-localizer` for subscription, group, or IAP display names.
