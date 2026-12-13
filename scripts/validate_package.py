@@ -122,16 +122,8 @@ def check_manifest():
         target = (ROOT / interface[key]).resolve()
         require(ROOT in target.parents and target.is_file(), f"Missing or invalid {key}")
     mcp = json.loads(read("mcp.json"))
-    require(mcp["$schema"] == SCHEMAS + "mcp.schema.json" and set(mcp["mcpServers"]) == {"mobilebuildmcp"},
-            "Expected the local MobileBuildMCP server")
-    server = mcp["mcpServers"]["mobilebuildmcp"]
-    require(server["type"] == "stdio" and server["command"] == "npx" and
-            server["args"] == ["-y", "mobilebuildmcp@2.7.1", "mcp"],
-            "Check the tested MobileBuildMCP pin")
-    require(set(server["env"]["MOBILEBUILDMCP_ENABLED_WORKFLOWS"].split(",")) ==
-            {"simulator", "ui-automation", "debugging"} and
-            server["env"]["MOBILEBUILDMCP_SENTRY_DISABLED"] == "true",
-            "Check MobileBuildMCP workflow and telemetry settings")
+    require(mcp == {"$schema": SCHEMAS + "mcp.schema.json", "mcpServers": {}},
+            "MCP servers are opt-in. Keep the default install offline.")
     local = json.loads(read(".agents/plugins/marketplace.json"))
     require(local["name"] == ROUTER and len(local["plugins"]) == 1 and
             local["plugins"][0]["name"] == ROUTER and

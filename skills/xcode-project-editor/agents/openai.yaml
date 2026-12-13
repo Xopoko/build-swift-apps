@@ -1,0 +1,6 @@
+interface:
+  display_name: "Xcode Project Editor"
+  short_description: "Create and edit Xcode projects with Apple tools"
+  default_prompt: "Use $xcode-project-editor to set up a native Xcode project and verify its build."
+policy:
+  allow_implicit_invocation: false

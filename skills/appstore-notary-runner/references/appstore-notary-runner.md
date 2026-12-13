@@ -66,18 +66,19 @@ artifact="$out/YourApp-signed.pkg"
 productsign --sign "Developer ID Installer: YOUR NAME (TEAM_ID)" unsigned.pkg "$artifact"
 ```
 
-Once the chosen artifact exists, confirm the flags with `asc notarization submit --help` and submit it:
+Only for an authorized submission, set `PROFILE` to the existing notarytool
+Keychain profile. Preserve the ID, including on timeout. When using an
+existing asc workflow choose just one submission path.
 
 ```bash
-asc notarization submit --file "$artifact" --wait
+xcrun notarytool submit "$artifact" --keychain-profile "$PROFILE" --wait
 ```
 
 ## Status And Stapling
 
 ```bash
-asc notarization status --id "SUBMISSION_ID" --output table
-asc notarization log --id "SUBMISSION_ID"
-asc notarization list --limit 5 --output table
+xcrun notarytool info "$ID" --keychain-profile "$PROFILE"
+xcrun notarytool log "$ID" --keychain-profile "$PROFILE"
 ```
 
 After the submission reaches `Accepted`, staple and verify the exact DMG or PKG
@@ -102,6 +103,6 @@ ditto -c -k --keepParent "$app" "$out/YourAppExport/YourApp-stapled.zip"
 - Not Developer ID signed: re-export with `method=developer-id`.
 - Missing secure timestamp: use `xcodebuild -exportArchive` or manual `codesign --timestamp`.
 - On timeout check submission history and status first. Increase the upload timeout only when a new attempt is warranted.
-- Invalid result: fetch `asc notarization log --id ...`; common causes are unsigned nested binaries, missing hardened runtime, or embedded libraries without timestamps.
+- Invalid result: fetch the submission log. Common causes are unsigned nested binaries, missing hardened runtime, or embedded libraries without timestamps.
 
 See Apple's [notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) for accepted archive types and stapling rules.

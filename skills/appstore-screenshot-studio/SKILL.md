@@ -5,29 +5,38 @@ description: "Design, translate or crop App Store marketing panels from real app
 
 # App Store Screenshot Studio
 
-Use the Node scripts in this skill directory. Only the crop step needs `sharp`. Use macOS for simulator capture or `sips`.
+On the Mac set `STUDIO` to `scripts/studio.swift` in this skill. It uses
+Foundation, Core Graphics and Image I/O from the selected Xcode. Use a
+fresh directory for each set of panels.
 
 Use real app captures and concise localized captions. Confirm the supported device families against [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) before choosing a canvas.
 
 Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstore-screenshot-validator`, and `appstore-review-readiness`.
 
+## Single screenshot
+
+Inspect `sips -g hasAlpha "$PNG"` even for a Simulator capture. If asked to
+remove alpha, use `xcrun swift "$STUDIO" flatten --input "$PNG" --output-dir "$OUT"`
+for an opaque sRGB PNG on white with unchanged pixel dimensions. Verify
+the output and edges. Skip the marketing workflow for a single conversion.
+
 ## Workflow
 
-1. Resolve context: repo, README, onboarding, paywall, root screens, existing screenshots/listings, and brand rules. If given an App Store URL, run `scripts/scrape.mjs` and save JSON under `.appstore-screenshots/scraped/`. Ask only for missing facts that change direction: app name, devices, locales, panel count.
+1. Resolve context: repo, README, onboarding, paywall, root screens, existing screenshots/listings, and brand rules. If given an App Store URL, run `xcrun swift "$STUDIO" scrape --url "$APP_STORE_URL"` to save public metadata under `.appstore-screenshots/scraped/`. Append `--dry-run` to inspect the lookup URL offline. Ask only for missing facts that change direction: app name, devices, locales, panel count.
 2. Initialize:
 
    ```bash
-   node <skill-dir>/scripts/scaffold.mjs --output-dir .appstore-screenshots
+   xcrun swift "$STUDIO" scaffold --output-dir .appstore-screenshots
    ```
 
-   Work from `.appstore-screenshots/config.json`. Keep composites in `.appstore-screenshots/composites/` and final panels in a fresh directory under `.appstore-screenshots/panels/`. The crop helper replaces matching filenames.
+   Work from `.appstore-screenshots/config.json`. Keep composites in `.appstore-screenshots/composites/` and final panels in a fresh directory under `.appstore-screenshots/panels/`. Existing panels are preserved.
 
 3. Plan 3-5 install-focused benefits. Put the clearest value in panel 1. Keep captions readable in search results, concrete, truthful, localizable, and useful as standalone panels.
 4. Generate or assemble visuals. Use real app screenshots when accuracy matters; use image generation only for marketing composites. Keep important text/device edges crop-safe. Do not fake store badges, download buttons, nonexistent features, or misleading UI.
 5. Crop:
 
    ```bash
-   node <skill-dir>/scripts/crop.mjs \
+   xcrun swift "$STUDIO" crop \
      --input .appstore-screenshots/composites/iphone-en.png \
      --device iphone \
      --output-dir .appstore-screenshots/panels/iphone/en
@@ -50,7 +59,7 @@ Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstor
 | iPhone large display | `3870x2796` | `1290x2796` | `iphone` |
 | iPad | `6144x2732` | `2048x2732` | `ipad` |
 
-These are sample canvases. They may not cover all required sizes. The helper divides a composite into three horizontal panels with center cropping. For other sizes or layouts use the app asset pipeline. Inspect edge clipping and alpha before delivery.
+These are sample canvases. They may not cover all required sizes. The helper splits a PNG into three panels from left to right, center-crops to fill and flattens transparency onto white in sRGB. For other sizes or layouts use the app asset pipeline. Inspect edge clipping and alpha before delivery.
 
 ## Quality Bar
 

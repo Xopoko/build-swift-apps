@@ -1,6 +1,6 @@
 {
   "name": "build-swift-apps",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "license": "MIT",
   "repository": {
@@ -76,6 +76,7 @@
       "./skills/xcode-build-tuner",
       "./skills/xcode-compile-profiler",
       "./skills/xcode-project-auditor",
+      "./skills/xcode-project-editor",
       "./skills/xcode-ui-test-stabilizer"
     ]
   },
@@ -100,6 +101,7 @@
     "CONTRIBUTING.md",
     "NOTICE",
     "SECURITY.md",
+    "!**/node_modules/**",
     "!**/__pycache__/**",
     "!**/*.pyc",
     "!**/.DS_Store"

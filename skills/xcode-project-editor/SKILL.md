@@ -1,0 +1,82 @@
+---
+name: xcode-project-editor
+description: Create or edit native Xcode projects, targets, synchronized folders and package links. Convert project.pbxproj to project.xcproj or evaluate replacing a generator.
+---
+
+# Xcode Project Editor
+
+Check which file owns the graph. Use a native project for a new app and
+SwiftPM for reusable libraries unless the task needs a generator. If Tuist,
+XcodeGen or another tool generates the project, edit its manifest. For an
+explicit migration away from a generator, keep a separate comparison build.
+Inventory shared schemes, test plans, scripts, signing, generated resources,
+module caching and selective tests before removing anything.
+
+## Create a native app
+
+Use `xcrun xcodeproj help init` on the build Mac to check support. The
+[Apple CLI](https://developer.apple.com/documentation/xcode/xcode-command-line-tool-reference)
+edits project files. Use Xcode for workspace and scheme creation or when
+the CLI lacks the needed operation. Check every developer and CI Xcode
+version before adopting the [JSON format](https://developer.apple.com/documentation/xcode/updating-your-xcode-project-configuration-file-format).
+
+Example for a new iOS app in an empty directory on Xcode 27.2. Replace
+the name, bundle ID and deployment minimum. For Mac use `macosx` and
+`MACOSX_DEPLOYMENT_TARGET`. Keep tests and generated outputs outside
+the app's synchronized folder.
+
+```bash
+set -e
+mkdir Sources
+cat > Sources/DemoApp.swift <<'SWIFT'
+import SwiftUI
+@main struct DemoApp: App {
+    var body: some Scene { WindowGroup { Text("Hello") } }
+}
+SWIFT
+xcrun xcodeproj init Demo.xcodeproj
+xcrun xcodeproj target add Demo --product-type application
+xcrun xcodeproj target phase add --target Demo sources
+xcrun xcodeproj group add Sources --filesystem-path Sources
+xcrun xcodeproj group include --group Sources --target Demo
+xcrun xcodeproj setting set SDKROOT iphoneos
+xcrun xcodeproj setting set SWIFT_VERSION 6.0
+xcrun xcodeproj setting set IPHONEOS_DEPLOYMENT_TARGET 18.0
+xcrun xcodeproj setting set PRODUCT_BUNDLE_IDENTIFIER com.example.Demo --target Demo
+xcrun xcodeproj setting set ALWAYS_SEARCH_USER_PATHS NO
+xcodebuild -project Demo.xcodeproj -scheme Demo -destination 'generic/platform=iOS Simulator' build
+```
+
+`init` creates an empty project. Add phases for resources or linked
+frameworks when needed. A synchronized folder picks up new files, so
+check exclusions and membership before adding explicit references.
+For launch, select a [real Simulator destination](../ios-simulator-debugger/SKILL.md).
+
+## Inspect and edit
+
+```bash
+xcrun xcodeproj target list --project "$PROJECT"
+xcrun xcodeproj target info --target "$TARGET" --project "$PROJECT"
+xcrun xcodeproj pkg list --project "$PROJECT"
+```
+
+Use current phase indices from target info. Check `xcrun xcodeproj help pkg add`
+for the required version rule and link the requested product to the correct
+target. Compare raw settings with effective `xcodebuild -showBuildSettings`
+for the same configuration. Preserve xcconfig inheritance and Swift mode.
+Review the diff, build affected schemes and run the relevant tests.
+
+## Convert only on request
+
+The outer `.xcodeproj` bundle stays in place. In Xcode's File inspector
+choose Project Document > Project Format > JSON. With Xcode 27.2 the
+equivalent command on a backed-up, hand-maintained project is
+`xcodebuild -project "$PROJECT" -convert-project "Xcode Project"`.
+Check for exactly one of `project.xcproj` and `project.pbxproj`. The
+former can contain trailing commas. Inspect it using `xcrun xcprojformatter "$PROJECT"`.
+Avoid regex rewrites. Preserve the pre-conversion files for rollback.
+
+Compare `xcodebuild -list -json`, shared schemes, effective settings,
+package pins, build products and tests before and after. Check scripts
+that read the old file directly. Restore the original files if parity
+fails, preserving unrelated edits.

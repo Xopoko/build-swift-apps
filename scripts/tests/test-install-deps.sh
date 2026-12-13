@@ -20,13 +20,13 @@ run_case() {
 run_case first-profile --profile mcp --dry-run
 grep -Fx "Selected profiles: mcp" "$fixture_root/first-profile.out" >/dev/null
 
-run_case no-skips --profile mcp --dry-run
+run_case no-skips --profile browser --dry-run
 grep -F "== node ==" "$fixture_root/no-skips.out" >/dev/null
 
 run_case first-request --profile core --dry-run
 grep -F "== xcode ==" "$fixture_root/first-request.out" >/dev/null
 
-run_case no-requests --profile mcp --skip node --dry-run
+run_case no-requests --profile browser --skip node --dry-run
 grep -Fx "Skipped tools: node" "$fixture_root/no-requests.out" >/dev/null
 if grep -F "== node ==" "$fixture_root/no-requests.out" >/dev/null; then
   echo "Skipped node was still requested" >&2
@@ -41,7 +41,16 @@ if grep -Fx '== xcode ==' "$fixture_root/remote.out" >/dev/null; then
   exit 1
 fi
 
+run_case native --profile core --profile mcp --profile simulator --profile screenshots --profile performance --dry-run
+if grep -E '^== (node|asc|axe|ettrace|rocketsim|screenshot-deps) ==$' "$fixture_root/native.out" >/dev/null; then
+  echo "Native profiles should not install optional integrations" >&2
+  exit 1
+fi
+
 run_case all-profiles --all --dry-run
+for tool in node asc axe ettrace; do
+  grep -Fx "== $tool ==" "$fixture_root/all-profiles.out" >/dev/null
+done
 if grep -E '^== (ipsw|gh) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
   echo "Requested a tool without a corresponding workflow" >&2
   exit 1

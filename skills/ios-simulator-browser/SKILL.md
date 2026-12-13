@@ -1,9 +1,20 @@
 ---
 name: ios-simulator-browser
-description: Mirror a running iOS Simulator in a browser or hot reload SwiftUI package previews for interactive review.
+description: Render SwiftUI previews using Xcode, mirror Simulator in a browser or hot reload a package preview.
 ---
 
 # iOS Simulator Browser
+
+## Native previews
+
+For a view in an existing target, select its scheme and a compatible
+destination. Render the relevant `#Preview` in the Xcode canvas or use
+`RenderPreview` through a [configured Xcode bridge](../../docs/INSTALL.md#mcp-servers)
+if exposed. Check the returned destination, variant and rendered pixels.
+A preview does not exercise launch or persistence. For live device input
+use Device Hub or Simulator. Stop here when this answers the request.
+
+## Optional browser tools
 
 For a single screenshot, headless inspection or launch logs use
 [iOS Simulator Debugger](../ios-simulator-debugger/SKILL.md). For an interactive

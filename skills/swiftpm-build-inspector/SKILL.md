@@ -17,10 +17,12 @@ the consuming target.
 - For package-first projects compare the evaluated manifest with the
   resolved graph. For Xcode trace the product reference to the app
   target and check the selected workspace's lockfile. A pin alone proves no usage.
-- For an Xcode project with branch requirements, the optional helper
-  contacts Git remotes to check tags. Inspect URLs first and keep offline
-  reviews local. The helper matches conventional Xcode project formatting
-  and can miss generated variants. Confirm an empty scan against the project.
+- Start with `xcrun xcodeproj pkg list --project App.xcodeproj` when available.
+  The helper below scans `project.xcproj` or legacy `project.pbxproj` offline.
+  Extended JSON uses macOS plutil. The legacy scan matches conventional
+  Xcode formatting and can miss generated variants. Confirm an empty scan
+  against the project. Only add `--check-tags` for an authorized remote
+  lookup after inspecting and trusting the repository URLs.
   Set `PLUGIN_ROOT` to the installed plugin directory.
 
 ```bash

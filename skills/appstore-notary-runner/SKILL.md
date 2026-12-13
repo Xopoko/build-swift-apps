@@ -1,23 +1,24 @@
 ---
 name: appstore-notary-runner
-description: "Run asc notarization for a signed macOS Developer ID artifact, inspect rejection logs or staple tickets."
+description: "Run Apple notarization for a signed macOS Developer ID artifact, inspect rejection logs or staple tickets."
 ---
 
 # App Store Notary Runner
 
-For a status or log request, use authenticated `asc notarization status --id "SUBMISSION_ID"`
-or `asc notarization log --id "SUBMISSION_ID"`. Report the observed status,
-responsible binary and diagnostic if available. Stop there. A read by ID
-does not require a local build, signing key or new submission.
-
-Use for macOS apps distributed outside the App Store with Developer ID signing and Apple notarization.
+Use `xcrun notarytool` with an existing Keychain profile for Developer ID
+distribution outside the Mac App Store. For an existing submission use
+`xcrun notarytool info "$ID" --keychain-profile "$PROFILE"` and, for a
+completed submission, `xcrun notarytool log "$ID" --keychain-profile "$PROFILE"`.
+For an explicit asc workflow use `asc notarization status --id "$ID"` or
+`asc notarization log --id "$ID"`. Stop after the requested read.
+Keep credentials local. A status check needs no new build or upload.
 
 Use `macos-notarization-packager` first when the artifact is not clearly distribution-ready. Use `macos-signing-inspector` for local code-signing, entitlement, Gatekeeper, or trust-policy diagnosis.
 
 ## Preparing a new artifact on macOS
 
 - Use Xcode and signed artifacts on the Mac that owns the project.
-- `asc auth login` or `ASC_*`.
+- Check `xcrun notarytool help submit` and confirm the intended team.
 - For signing a new app, confirm a Developer ID Application identity in the keychain.
 - For an already signed artifact verify the signature without requiring access to the private key.
 

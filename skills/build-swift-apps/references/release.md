@@ -11,7 +11,7 @@ between stages. Check remote state before retrying an ambiguous write.
   Validate, stage, submit or track review: `appstore-review-readiness`.
 - Existing Mac signature, entitlements or Gatekeeper: `macos-signing-inspector`.
   Developer ID package readiness: `macos-notarization-packager`.
-  ASC notarization, status, logs or stapling: `appstore-notary-runner`.
+  Apple notarization, status, logs or stapling: `appstore-notary-runner`.
   Provisioning profiles and certificates: `appstore-signing-setup`.
 - Archive, export or upload: `appstore-archive-uploader`. Build processing:
   `appstore-build-monitor`. Beta groups and testers: `appstore-testflight-coordinator`.

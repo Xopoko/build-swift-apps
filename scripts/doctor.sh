@@ -18,12 +18,15 @@ Checks host tools used by the Build Swift Apps plugin.
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
   remote       Python and OpenSSH client for builds on a configured Mac
-  mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
+  mcp          Optional Apple Xcode MCP bridge
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
-  screenshots  Store screenshot capture/generation tools, AXe, and Node dependencies
-  performance  Instruments, memory graphs, ETTrace and build performance
-  simulator    RocketSim CLI and serve-sim browser mirror prerequisites
+  screenshots  Simulator capture and Swift screenshot processing
+  performance  Instruments, memory graphs and build performance
+  simulator    Xcode Simulator and optional RocketSim CLI
+  browser      Node/npm/npx for browser mirrors and package hot reload
+  asc-capture  Existing asc screenshot plans with AXe
+  ettrace      Instrumented ETTrace capture
   all          All profiles
 
 Options:
@@ -57,11 +60,14 @@ add_profile() {
     add_profile screenshots
     add_profile performance
     add_profile simulator
+    add_profile browser
+    add_profile asc-capture
+    add_profile ettrace
     return
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -188,7 +194,7 @@ check_swift_compilers() {
 
 check_node_runtime() {
   local profile="$1"
-  if swift_plugin_has_node "$profile"; then
+  if swift_plugin_has_node; then
     if ! already_checked "cmd:node"; then
       result_ok "node" "$(node --version) at $(command -v node)"
     fi
@@ -215,23 +221,6 @@ check_rocketsim() {
   fi
 }
 
-check_screenshot_deps() {
-  already_checked "screenshot-deps" && return
-
-  local scripts_dir
-  scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)/skills/appstore-screenshot-studio/scripts"
-  if [[ ! -f "$scripts_dir/package.json" ]]; then
-    result_missing optional "screenshot deps" "Missing $scripts_dir/package.json"
-    return
-  fi
-
-  if command -v npm >/dev/null 2>&1 && npm list --prefix "$scripts_dir" sharp >/dev/null 2>&1; then
-    result_ok "screenshot deps" "$scripts_dir/node_modules"
-  else
-    result_missing optional "screenshot deps" "Run: npm install --prefix $scripts_dir"
-  fi
-}
-
 check_profile() {
   local profile="$1"
   printf '\n== %s ==\n' "$profile"
@@ -242,6 +231,8 @@ check_profile() {
       check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_swift_compilers
+      check_xcrun_tool xcodeproj optional "Use Xcode with the project CLI or edit in the IDE."
+      check_xcrun_tool xcprojformatter optional "Use a supporting Xcode for JSON formatting."
       if swift_plugin_has_test_summary; then
         result_ok "xcresulttool" "Test result summaries available"
       else
@@ -263,6 +254,14 @@ check_profile() {
       check_command ssh required "Install the OpenSSH client on the calling computer."
       ;;
     mcp)
+      check_xcrun_tool mcpbridge optional "Use a supporting Xcode for agent tools. CLI builds work without MCP."
+      check_xcrun_tool mcp-server optional "Only needed for managing Xcode MCP sessions."
+      ;;
+    browser)
+      if [[ "$(uname -m)" != arm64 ]]; then
+        result_missing required "serve-sim" "Browser mirroring needs an Apple silicon Mac."
+      fi
+      check_xcode_runtime
       check_node_runtime "$profile"
       check_command npm required "Install Node.js, for example: brew install node."
       check_command npx required "Install Node.js, for example: brew install node."
@@ -282,16 +281,22 @@ check_profile() {
       check_executable spctl /usr/sbin/spctl optional "macOS Gatekeeper tool should exist at /usr/sbin/spctl."
       ;;
     screenshots)
-      check_command axe required "Install AXe for asc screenshots capture/run: brew install cameroncooke/axe/axe."
-      check_node_runtime "$profile"
-      check_command npm required "Install Node.js, for example: brew install node."
-      check_command kou optional "Install Koubou only for framing, following asc screenshots frame --help."
-      check_screenshot_deps
+      check_xcode_runtime
+      check_xcrun_tool swift required "Select Xcode with the Swift interpreter."
+      check_command sips required "Use macOS for screenshot validation."
+      check_command kou optional "Install Koubou only for framing."
+      ;;
+    asc-capture)
+      check_xcode_runtime
+      check_command asc required "Install App Store Connect CLI for asc plans."
+      check_command axe required "Install AXe for asc plans."
+      ;;
+    ettrace)
+      check_command ettrace required "Install ETTrace for instrumented captures."
       ;;
     performance)
       check_xcrun_tool xctrace optional "Select full Xcode for Instruments."
       check_command leaks optional "Use the macOS leaks tool for memory graphs."
-      check_command ettrace optional "Install ETTrace runner: brew install emergetools/homebrew-tap/ettrace."
       check_python_runtime
       check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
@@ -300,12 +305,6 @@ check_profile() {
     simulator)
       check_xcode_runtime
       check_rocketsim
-      if [[ "$(uname -m)" != arm64 ]]; then
-        result_missing optional "serve-sim" "Browser mirroring needs an Apple silicon Mac."
-      fi
-      check_command xcrun required "Install Xcode or Command Line Tools."
-      check_node_runtime "$profile"
-      check_command npx required "Install Node.js, for example: brew install node."
       ;;
   esac
 }

@@ -32,7 +32,7 @@ Set `skill_dir` to the installed `appstore-release-director` directory. Choose e
 Find the source of truth before editing. Examples:
 
 - Tuist: `Project.swift`
-- Xcode project: `project.pbxproj`
+- Xcode project: the owning xcconfig, `project.xcproj` or `project.pbxproj`
 - Generated Info.plist: only edit if it is the true source
 - Expo: `app.json`, `app.config.*`, or native project after prebuild
 - Flutter: `pubspec.yaml`

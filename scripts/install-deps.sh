@@ -21,12 +21,15 @@ manual setup instructions for tools that cannot be installed safely.
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
   remote       Python and OpenSSH client for builds on a configured Mac
-  mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
+  mcp          Optional Apple Xcode MCP bridge
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
-  screenshots  Store screenshot capture/generation tools, AXe, and Node dependencies
-  performance  Instruments, memory graphs, ETTrace and build performance
-  simulator    RocketSim CLI and serve-sim browser mirror prerequisites
+  screenshots  Simulator capture and Swift screenshot processing
+  performance  Instruments, memory graphs and build performance
+  simulator    Xcode Simulator
+  browser      Node/npm/npx for browser mirrors and package hot reload
+  asc-capture  Existing asc screenshot plans with AXe
+  ettrace      Instrumented ETTrace capture
   all          All profiles
 
 Options:
@@ -66,11 +69,14 @@ add_profile() {
     add_profile screenshots
     add_profile performance
     add_profile simulator
+    add_profile browser
+    add_profile asc-capture
+    add_profile ettrace
     return
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -116,6 +122,10 @@ request_profile_tools() {
       request_tool ssh
       ;;
     mcp)
+      request_tool xcode
+      ;;
+    browser)
+      request_tool xcode
       request_tool node
       ;;
     tuist)
@@ -126,19 +136,22 @@ request_profile_tools() {
       request_tool asc
       ;;
     screenshots)
+      request_tool xcode
+      ;;
+    asc-capture)
+      request_tool xcode
+      request_tool asc
       request_tool axe
-      request_tool node
-      request_tool screenshot-deps
       ;;
     performance)
       request_tool xcode
       request_tool python3
+      ;;
+    ettrace)
       request_tool ettrace
       ;;
     simulator)
       request_tool xcode
-      request_tool node
-      request_tool rocketsim
       ;;
   esac
 }
@@ -212,6 +225,15 @@ install_xcode() {
     xcrun --find xctrace >/dev/null 2>&1 || echo "Select full Xcode for Instruments."
     command -v leaks >/dev/null 2>&1 || echo "Memory graph inspection needs the macOS leaks tool."
   fi
+  if ! xcrun --find xcodeproj >/dev/null 2>&1; then
+    echo "Optional native project editing requires a supporting Xcode. Use the IDE on older versions."
+  fi
+  if ! xcrun --find xcprojformatter >/dev/null 2>&1; then
+    echo "Optional JSON formatting requires xcprojformatter in the active Xcode."
+  fi
+  if contains mcp "${selected_profiles[@]}" && ! xcrun --find mcpbridge >/dev/null 2>&1; then
+    echo "Optional Xcode MCP integration needs mcpbridge. Check mcp-server help for session management."
+  fi
   if ! swift_plugin_has_test_summary; then
     echo "Optional guarded Xcode tests need xcresulttool get test-results summary. Select a supporting Xcode."
   fi
@@ -248,14 +270,7 @@ install_python3() {
 }
 
 install_node() {
-  local profile
-  local compatible=true
-  for profile in "${selected_profiles[@]}"; do
-    case "$profile" in
-      mcp|screenshots|simulator) swift_plugin_has_node "$profile" || compatible=false ;;
-    esac
-  done
-  if [[ "$compatible" == true ]] && command -v npm >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
+  if swift_plugin_has_node && command -v npm >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
     echo "node/npm/npx already available."
     return
   fi
@@ -307,70 +322,12 @@ install_axe() {
   brew_install cameroncooke/axe/axe "AXe iOS Simulator accessibility/HID automation used by asc screenshots capture/run"
 }
 
-install_screenshot_deps() {
-  local scripts_dirs=()
-  local seen="|"
-  local candidate
-
-  for candidate in \
-    "$repo_root/skills/appstore-screenshot-studio/scripts" \
-    "$HOME/.agents/plugins/plugins/build-swift-apps/skills/appstore-screenshot-studio/scripts" \
-    "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/local/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
-    "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/build-swift-apps/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
-    "$HOME"/.claude/plugins/cache/build-swift-apps/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
-    "$HOME/.claude/plugins/marketplaces/build-swift-apps/skills/appstore-screenshot-studio/scripts"; do
-    if [[ -f "$candidate/package.json" && "$seen" != *"|$candidate|"* ]]; then
-      scripts_dirs+=("$candidate")
-      seen+="$candidate|"
-    fi
-  done
-
-  if [[ ${#scripts_dirs[@]} -eq 0 ]]; then
-    require_manual screenshot-deps "Missing bundled screenshot package.json. Expected skills/appstore-screenshot-studio/scripts/package.json in a plugin checkout or runtime cache."
-    return
-  fi
-
-  if [[ "$dry_run" == true ]]; then
-    for candidate in "${scripts_dirs[@]}"; do
-      run_or_print npm install --prefix "$candidate" --no-audit --no-fund
-    done
-    return
-  fi
-
-  if ! command -v npm >/dev/null 2>&1; then
-    require_manual npm "Install Node.js first, then rerun: $0 --profile screenshots"
-    return
-  fi
-
-  for candidate in "${scripts_dirs[@]}"; do
-    if npm list --prefix "$candidate" sharp >/dev/null 2>&1; then
-      echo "Screenshot Studio Node dependencies already available: $candidate"
-      continue
-    fi
-
-    if confirm "Install bundled Screenshot Studio Node dependencies with npm at $candidate?"; then
-      run_or_print npm install --prefix "$candidate" --no-audit --no-fund
-    else
-      echo "Skipped Screenshot Studio Node dependencies at $candidate"
-    fi
-  done
-}
-
 install_ettrace() {
   if command -v ettrace >/dev/null 2>&1; then
     echo "ettrace already available."
     return
   fi
   brew_install emergetools/homebrew-tap/ettrace "iOS simulator ETTrace profiling"
-}
-
-install_rocketsim() {
-  local cli
-  if cli="$(swift_plugin_rocketsim_cli)"; then
-    echo "RocketSim CLI available at $cli."
-  else
-    require_manual RocketSim "Install the CLI in RocketSim Settings > CLI & Agent."
-  fi
 }
 
 install_tool() {
@@ -395,14 +352,7 @@ install_tool() {
     tuist) install_tuist ;;
     asc) install_asc ;;
     axe) install_axe ;;
-    screenshot-deps)
-      install_screenshot_deps
-      if ! command -v kou >/dev/null 2>&1; then
-        echo "Optional framing: check asc screenshots frame --help for compatible Koubou and frame setup."
-      fi
-      ;;
     ettrace) install_ettrace ;;
-    rocketsim) install_rocketsim ;;
     *)
       echo "Unknown tool: $tool" >&2
       return 2

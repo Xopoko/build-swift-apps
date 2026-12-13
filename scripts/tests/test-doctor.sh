@@ -20,7 +20,7 @@ else
 fi
 
 # Executable shims alone are insufficient when full Xcode is unselected
-# or Node is incompatible with the server.
+# or Node is incompatible with the optional browser launcher.
 fixture_root="$(mktemp -d)"
 trap 'rm -rf "$fixture_root"' EXIT
 for tool in node xcodebuild; do
@@ -32,6 +32,11 @@ if PATH="$fixture_root:$PATH" bash "$doctor" --profile core --profile mcp --stri
   exit 1
 fi
 grep -F '[missing] Xcode ' "$fixture_root/out" >/dev/null
+if grep -F '[missing] node ' "$fixture_root/out" >/dev/null; then
+  echo "Native builds unexpectedly require Node" >&2
+  exit 1
+fi
+PATH="$fixture_root:$PATH" bash "$doctor" --profile browser >"$fixture_root/out"
 grep -F '[missing] node ' "$fixture_root/out" >/dev/null
 
 # The remote client check must neither connect nor depend on Xcode.

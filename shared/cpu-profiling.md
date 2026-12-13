@@ -25,6 +25,10 @@ specific limitation and work from any existing trace or sample.
 Check process, time range and sample presence in Instruments. The exported
 table of contents lists available data. Inspect actual stacks in Instruments
 or export a matching table with `--xpath` from that recording. Attribute
-self time and inclusive time separately. For a stall with sparse CPU
+self time and inclusive time separately.
+Check `xcrun xctrace help export` before scripting a call tree. When
+available, use the filtered text or Markdown exports described in the
+[Xcode 27.3 notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes).
+On XML-only versions keep the table query above. For a stall with sparse CPU
 samples, check waits, main-thread dependencies and task lifetimes. Compare
 like-for-like recordings and distinguish Simulator evidence from device timing.

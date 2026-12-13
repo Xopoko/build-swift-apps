@@ -25,7 +25,7 @@ on failure so a stale workspace or app cannot hide it.
   plugin outputs. For duplicate symbols compare static and dynamic
   linkage across the app, frameworks and tests.
 - **Launch.** Verify the actual installed product, identifier and device
-  using the [Simulator workflow](../ios-simulator-debugger/SKILL.md#native-mac-fallback)
+  using the [Simulator workflow](../ios-simulator-debugger/SKILL.md#build-and-launch)
   or [Mac debugger](../macos-runtime-debugger/SKILL.md). Compare embedded
   frameworks, runpaths, resource bundles and entitlements with a known-good
   build. Inspect linker flags if a missing Objective-C category is implicated.

@@ -7,7 +7,8 @@ description: "Build, export or upload an IPA or macOS PKG to App Store Connect. 
 
 Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
-Prefer the repository's verified release command or `asc xcode archive/export`.
+Use the repository's release command or Xcode's archive and export actions.
+Local builds do not need an App Store Connect CLI profile.
 Follow [ASC operations](../../shared/asc/operations.md). Choose just the
 requested steps. Use fresh output paths. For local export inspect
 `ExportOptions.plist` and ensure the destination is `export`. Upload, beta
@@ -15,62 +16,59 @@ distribution and App Review submission each require their own scope.
 
 ## Preconditions
 
-Archives need full Xcode and working signing. Check ASC credentials for remote lookup or upload. An existing upload-ready file does not require a new archive.
+Use full Xcode and working signing for archives. Verify the selected
+credential source before remote operations. Uploading an existing,
+validated artifact does not require rebuilding it.
 
 ## Version And Build
 
-Identify the source of truth first. Use the owning manifest for generated
-projects. Choose one edit or bump after resolving the intended number.
-
-```bash
-asc xcode version view
-asc xcode version edit --version "1.3.0" --build-number "42"
-asc xcode version bump --type build
-asc xcode version bump --type patch
-asc builds next-build-number --app "APP_ID" --version "1.2.3" --platform IOS --output json
-asc xcode version edit --build-number "NEXT_BUILD"
-```
-
-Use `--project-dir`, `--project`, and `--target` for multi-project/target determinism.
+Check `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the effective
+settings of each release target. Change the owning xcconfig, generator
+manifest or [native project](../xcode-project-editor/SKILL.md) only for a
+requested bump. Preserve extension compatibility. For the next available
+number check App Store Connect or `asc builds next-build-number` first.
 
 ## iOS/tvOS/visionOS
 
 ```bash
-asc xcode archive --workspace "App.xcworkspace" --scheme "App" --configuration Release \
-  --clean --archive-path ".asc/artifacts/App.xcarchive" \
-  --xcodebuild-flag=-destination --xcodebuild-flag=generic/platform=iOS --output json
-
-asc xcode export --archive-path ".asc/artifacts/App.xcarchive" \
-  --export-options "ExportOptions.plist" --ipa-path ".asc/artifacts/App.ipa" \
-  --output json
+out="$(mktemp -d)" || exit 1
+xcodebuild archive -workspace "App.xcworkspace" -scheme "App" -configuration Release \
+  -destination "generic/platform=iOS" -archivePath "$out/App.xcarchive" &&
+xcodebuild -exportArchive -archivePath "$out/App.xcarchive" \
+  -exportOptionsPlist "ExportOptions.plist" -exportPath "$out/export"
 ```
 
-Use `--project "App.xcodeproj"` for project-only apps. Adapt the destination to the requested platform. Compare the archive and
+Use `-project "App.xcodeproj"` for project-only apps. Adapt the destination to the requested platform. Compare the archive and
 exported IPA with [the local preflight](../appstore-release-director/references/build-upload-submit.md#preflight).
 For steps that depend on processing, check the exact build ID with
 [Build Monitor](../appstore-build-monitor/SKILL.md). Require VALID even if the upload command exited zero.
 
-For upload only use `asc builds upload`. The following commands are alternatives.
+For an authorized upload use Xcode Organizer or the existing upload workflow.
+For an asc-based workflow, set `IPA` to the verified exported file.
+The following commands are alternatives.
 Choose `publish` only if the additional effects are authorized. Do not upload the same build twice.
 
 ```bash
-asc builds upload --app "APP_ID" --ipa ".asc/artifacts/App.ipa" --wait
-asc publish testflight --app "APP_ID" --ipa ".asc/artifacts/App.ipa" --group "GROUP_ID" --wait
-asc publish appstore --app "APP_ID" --ipa ".asc/artifacts/App.ipa" --version "1.2.3" --wait
-asc publish appstore --app "APP_ID" --ipa ".asc/artifacts/App.ipa" --version "1.2.3" --wait --submit --confirm
+asc builds upload --app "APP_ID" --ipa "$IPA" --wait
+asc publish testflight --app "APP_ID" --ipa "$IPA" --group "GROUP_ID" --wait
+asc publish appstore --app "APP_ID" --ipa "$IPA" --version "1.2.3" --wait
+asc publish appstore --app "APP_ID" --ipa "$IPA" --version "1.2.3" --wait --submit --confirm
 ```
 
 ## macOS App Store
 
 ```bash
-asc xcode archive --project "MacApp.xcodeproj" --scheme "MacApp" --configuration Release \
-  --clean --archive-path ".asc/artifacts/MacApp.xcarchive" \
-  --xcodebuild-flag=-destination --xcodebuild-flag=generic/platform=macOS --output json
+out="$(mktemp -d)" || exit 1
+xcodebuild archive -project "MacApp.xcodeproj" -scheme "MacApp" -configuration Release \
+  -destination "generic/platform=macOS" -archivePath "$out/MacApp.xcarchive" &&
+xcodebuild -exportArchive -archivePath "$out/MacApp.xcarchive" \
+  -exportPath "$out/export" -exportOptionsPlist "ExportOptions.plist"
+```
 
-xcodebuild -exportArchive -archivePath ".asc/artifacts/MacApp.xcarchive" \
-  -exportPath ".asc/artifacts/MacAppExport" -exportOptionsPlist "ExportOptions.plist"
+For an authorized asc upload only, set `PKG` to the actual verified export.
 
-asc builds upload --app "APP_ID" --pkg ".asc/artifacts/MacAppExport/MacApp.pkg" \
+```bash
+asc builds upload --app "APP_ID" --pkg "$PKG" \
   --version "1.0.0" --build-number "123" --wait
 ```
 

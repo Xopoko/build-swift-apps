@@ -11,6 +11,10 @@ Use ASCII by default.
   [build-swift-apps](skills/build-swift-apps/SKILL.md) for runtime routing.
   It is the only implicit Codex skill. Specialists such as
   `swift-migration`, `swift-concurrency` and `swift-testing` also work by explicit name.
+- Default to Xcode and SwiftPM for new projects. Use `xcode-project-editor`
+  for native project changes. Keep generator-owned projects on their manifests.
+  Do not auto-start MCP servers or install browser and profiling integrations
+  from native profiles. Test changes with the optional tools off PATH.
 - Keep remote build checks opt-in. Test `remote-mac-runner` with synthetic
   checkouts and a local transport stub. Keep host names, session exports and
   build artifacts out of fixtures and packages.

@@ -5,6 +5,9 @@ description: Audit Xcode build settings, schemes, target dependencies and script
 
 # Xcode Project Auditor
 
+For native graphs inspect the [project and targets](../xcode-project-editor/SKILL.md#inspect-and-edit)
+in either format. Leave the file format unchanged during an audit.
+
 Start with the selected scheme, project or workspace, configuration,
 destination and Xcode version. For a source-only audit, label suspected
 costs and provide a verification command. For measured delays, locate

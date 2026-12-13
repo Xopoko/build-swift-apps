@@ -5,6 +5,11 @@ description: Plan or implement an Xcode-to-Tuist migration and compare build, si
 
 # Tuist Migration Planner
 
+If the only goal is readable diffs or creating targets from a terminal,
+evaluate [native project editing](../xcode-project-editor/SKILL.md) first.
+Keep Tuist for requested migrations, shared Swift manifests and workflows
+that depend on its generated graph.
+
 For a plan, return the target mapping, risks and parity checks. Only
 generate files for implementation. Use the project's pinned Tuist and
 Xcode versions on the build Mac.
@@ -36,7 +41,7 @@ and repeat the original build against its corresponding scheme. Compare
 effective settings and actual test identities, counts, skips and failures.
 A generated scheme may omit the app host or a test target.
 
-Launch both products on the same destination. For [iOS Simulator](../ios-simulator-debugger/SKILL.md#native-mac-fallback)
+Launch both products on the same destination. For [iOS Simulator](../ios-simulator-debugger/SKILL.md#build-and-launch)
 derive each app path and identifier from its own build settings. Check
 localized resources, embedded frameworks and extensions. When distribution
 is in scope, compare archived entitlements and the existing export workflow.

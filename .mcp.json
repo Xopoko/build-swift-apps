@@ -1,17 +1,3 @@
 {
-  "mcpServers": {
-    "mobilebuildmcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "mobilebuildmcp@2.7.1",
-        "mcp"
-      ],
-      "env": {
-        "MOBILEBUILDMCP_ENABLED_WORKFLOWS": "simulator,ui-automation,debugging",
-        "MOBILEBUILDMCP_SENTRY_DISABLED": "true"
-      }
-    }
-  }
+  "mcpServers": {}
 }

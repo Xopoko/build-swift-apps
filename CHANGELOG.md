@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0
+
+- Prefer Xcode, SwiftPM, Simulator, XCUITest and Instruments. Add
+  `xcode-project-editor` for native project creation, editing and conversion.
+  Preserve existing generator workflows.
+- Read both Xcode project formats in the SwiftPM branch inspector. Remote tag
+  checks now require `--check-tags`.
+- Stop launching MobileBuildMCP automatically. The `mcp` profile checks for
+  Xcode's optional bridge. See [setup](docs/INSTALL.md#mcp-servers) for either integration.
+- Replace Screenshot Studio's Node scripts and sharp with `xcrun swift studio.swift`
+  and the `scaffold`, `scrape`, `flatten` and `crop` subcommands. Use a fresh output directory.
+  The installer no longer writes to other plugin caches.
+- Move Node.js, AXe capture plans and ETTrace to explicit `browser`, `asc-capture`
+  and `ettrace` profiles. Use Xcode archive/export and `notarytool` directly.
+
 ## 0.8.0
 
 - Add `remote-mac-runner` for builds from a second computer. Compare

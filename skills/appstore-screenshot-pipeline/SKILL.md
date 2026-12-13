@@ -1,6 +1,6 @@
 ---
 name: appstore-screenshot-pipeline
-description: "Automate App Store screenshot capture in iOS Simulator with AXe, optional framing and batch review."
+description: "Automate App Store screenshot capture in iOS Simulator with simctl, UI tests, optional framing and batch review."
 ---
 
 # App Store Screenshot Pipeline
@@ -15,14 +15,10 @@ external change. Use `appstore-screenshot-studio` for marketing composition.
    Match the bundle ID, scheme, UDID, locale and target device family. Use
    deterministic sample data with no personal information. Choose an empty
    output directory for each locale.
-2. Check `asc screenshots run --help` and `axe --version` for AXe-based
-   capture. Check plan actions against installed AXe and Xcode versions.
-   Inspect scripts and settings for side effects. Disable automatic upload
-   for local runs. Use a disposable simulator for plans that set location
-   or status bar overrides. Simulated location can persist after the run
-   and status bar cleanup can clear pre-existing overrides. If AXe is
-   unavailable, use the project's UI tests or
-   `xcrun simctl io "$UDID" screenshot "$OUTPUT"` for a known state.
+2. For a known state use `simctl io`. For a sequence, use the project's
+   XCUITests to reach each state and save screenshot attachments. Export
+   them from the [result bundle](../../shared/build-evidence.md#result-bundles).
+   Keep device-wide location and status bar changes on a disposable device.
 3. Reuse an existing installation when it matches the intended build. For a
    fresh install, boot the selected simulator if needed, wait for readiness
    and resolve the app path from build settings.
@@ -39,11 +35,18 @@ external change. Use `appstore-screenshot-studio` for marketing composition.
    launch arguments or a project test configuration. A capture tool may
    relaunch the app, resetting those arguments. Use a disposable simulator
    for any device-wide locale change. Keep distinct UDIDs for parallel runs.
-   Use `axe describe-ui`, `axe tap` and `axe type` to author the plan as needed.
+   Capture the verified state to a fresh PNG.
 
    ```bash
-   asc screenshots run --plan ".asc/screenshots.json" --udid "$UDID" --output json
+   xcrun simctl io "$UDID" screenshot "$OUTPUT"
    ```
+
+## Existing asc plans
+
+For an explicitly selected plan, check `asc screenshots run --help` and
+`axe --version`. Review actions, side effects and any upload settings.
+Run capture alone with `asc screenshots run --plan ".asc/screenshots.json" --udid "$UDID" --output json`.
+Use `axe describe-ui`, `axe tap` and `axe type` only as needed for this path.
 
 ## Optional framing and review
 

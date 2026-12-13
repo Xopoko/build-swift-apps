@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Scan a project.pbxproj for branch-pinned SPM dependencies and check tag availability."""
+"""List Xcode branch requirements offline. Optionally query Git tags."""
 
 import argparse
 import json
@@ -23,9 +23,8 @@ _BRANCH_RE = re.compile(r'branch\s*=\s*(?:"([^"]+)"|([^\s;]+))\s*;')
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Check branch-pinned SPM dependencies for available tags."
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-tags", action="store_true", help="Contact each branch dependency's Git remote")
     parser.add_argument(
         "--project",
         required=True,
@@ -57,6 +56,44 @@ def find_branch_pins(pbxproj: str) -> List[Dict[str, str]]:
     return results
 
 
+def read_pins(project: Path) -> List[Dict[str, str]]:
+    legacy = project / "project.pbxproj"
+    modern = project / "project.xcproj"
+    if legacy.is_file() == modern.is_file():
+        raise ValueError("Expected exactly one project.xcproj or project.pbxproj")
+    if legacy.is_file():
+        return find_branch_pins(legacy.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(modern.read_bytes())
+    except ValueError:
+        # Xcode writes trailing commas. Let Apple parse extended JSON on the Mac.
+        if sys.platform != "darwin":
+            raise ValueError("Extended JSON needs macOS plutil. Run on the build Mac.") from None
+        proc = subprocess.run(["/usr/bin/plutil", "-convert", "json", "-o", "-", str(modern.resolve())],
+                              capture_output=True, timeout=15)
+        if proc.returncode:
+            raise ValueError("Cannot parse project.xcproj. Inspect with xcrun xcodeproj pkg list.")
+        data = json.loads(proc.stdout)
+    if not isinstance(data, dict) or not isinstance(data.get("packages", []), list):
+        raise ValueError("Invalid Xcode project or package list")
+    pins = []
+    for package in data.get("packages", []):
+        if not isinstance(package, dict) or not isinstance(package.get("kind"), str):
+            raise ValueError("Invalid package reference")
+        if package["kind"] != "remote":
+            continue
+        url, version = package.get("repository"), package.get("version")
+        if not isinstance(url, str) or not url or not isinstance(version, dict):
+            raise ValueError("Invalid remote package reference")
+        if "branch" in version:
+            branch = version["branch"]
+            if not isinstance(branch, str) or not branch:
+                raise ValueError("Invalid branch requirement")
+            name = url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+            pins.append(dict(name=name, url=url, branch=branch))
+    return pins
+
+
 def check_tags(url: str) -> List[str]:
     try:
         result = subprocess.run(
@@ -82,13 +119,11 @@ def check_tags(url: str) -> List[str]:
 
 def main() -> int:
     args = parse_args()
-    pbxproj_path = Path(args.project) / "project.pbxproj"
-    if not pbxproj_path.exists():
-        sys.stderr.write(f"Not found: {pbxproj_path}\n")
+    try:
+        pins = read_pins(Path(args.project))
+    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+        print(f"Could not inspect project: {error}", file=sys.stderr)
         return 1
-
-    pbxproj = pbxproj_path.read_text()
-    pins = find_branch_pins(pbxproj)
 
     if not pins and not args.json:
         print("No branch-pinned SPM dependencies found.")
@@ -96,6 +131,9 @@ def main() -> int:
 
     results: List[Dict] = []
     for pin in pins:
+        if not args.check_tags:
+            results.append({**pin, "tags_available": None, "tags": None})
+            continue
         try:
             tags = check_tags(pin["url"])
         except RuntimeError as error:
@@ -108,7 +146,9 @@ def main() -> int:
     else:
         for r in results:
             label = f"{r['name']}: branch={r['branch']}"
-            if "error" in r:
+            if not args.check_tags:
+                print(label)
+            elif "error" in r:
                 print(f"{label}: {r['error']}", file=sys.stderr)
             elif r["tags"]:
                 print(f"{label}: {len(r['tags'])} tags (e.g. {', '.join(r['tags'][:5])})")

@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Develop and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode, SwiftPM, Tuist or App Store Connect.
+description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode, SwiftPM, Tuist or App Store Connect.
 ---
 
 # Build Swift Apps
@@ -11,7 +11,9 @@ only for a distinct step. Handle ordinary edits or explanations directly.
 Skip unrelated work outside app development and distribution. For official
 API questions check the target SDK and Apple or Swift documentation directly.
 
-Follow the project's build entry point, deployment target and Swift mode.
+Start with Xcode and SwiftPM. Preserve the project's entry point, deployment
+target, generator and Swift mode. Prefer Apple tools for new work. Use an
+external integration when requested or needed for a specific capability.
 Run Apple tools on the project's Mac. For SSH builds from another host,
 checkout drift or broken command quoting use `remote-mac-runner` first.
 If already working on the Mac or a working remote MCP session, go directly
@@ -22,6 +24,8 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 
 ## Swift and UI
 
+- Create an app project, edit targets, switch to JSON or retire a generator:
+  `xcode-project-editor`. For a screen in an existing app use the UI skills below.
 - Toolchain mismatch, Swift version upgrade or language mode: `swift-migration`.
 - Actor isolation, Sendable, cancellation or races: `swift-concurrency`.
 - Unit tests and XCTest migration: `swift-testing`. UI automation: `xcode-ui-test-stabilizer`.
@@ -34,7 +38,7 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 ## Run and diagnose
 
 - iOS build, launch, logs or UI inspection: `ios-simulator-debugger`.
-  Interactive mirror or package previews: `ios-simulator-browser`.
+  SwiftUI previews or a browser mirror: `ios-simulator-browser`.
   RocketSim commands: `ios-rocketsim-operator`.
 - Mac launch, linked libraries or crashes: `macos-runtime-debugger`.
   Build or run a Swift package: `macos-swiftpm-runner`.

@@ -76,3 +76,10 @@
 {"id":"76","task":"Our configured remote MobileBuildMCP session is working. Relaunch the installed iOS app on the selected simulator and inspect the first screen.","skill":"ios-simulator-debugger"}
 {"id":"77","task":"The SwiftUI Save button remains visible but stops receiving taps when the keyboard appears on iPhone. Fix the screen and verify the tap.","skill":"ios-swiftui-architect"}
 {"id":"78","task":"Set up SSH for remote administration of a database server. No Swift code or Apple project is involved.","skill":"none"}
+{"id":"79","task":"Start a new iOS SwiftUI application from an empty folder using just Apple's project tools. Build it for Simulator.","skill":"xcode-project-editor"}
+{"id":"80","task":"Convert our hand-maintained project.pbxproj to the new JSON format and verify both targets still build.","skill":"xcode-project-editor"}
+{"id":"81","task":"Can we retire our generator and keep a native Xcode project? Evaluate parity without editing anything.","skill":"xcode-project-editor"}
+{"id":"82","task":"Take a single PNG of the currently visible simulator screen. Do not install any utilities.","skill":"ios-simulator-debugger"}
+{"id":"83","task":"Use the existing Xcode project to render a SwiftUI preview in the canvas. No browser.","skill":"ios-simulator-browser"}
+{"id":"84","task":"Use notarytool to inspect the rejection log for an existing submission without resubmitting.","skill":"appstore-notary-runner"}
+{"id":"85","task":"Inspect branch-based Swift dependencies in a project.xcproj offline, without querying any remotes.","skill":"swiftpm-build-inspector"}

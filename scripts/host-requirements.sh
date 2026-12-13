@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared by the read-only doctor and dependency installer.
+# Host checks for the read-only doctor and dependency installer.
 
 swift_plugin_has_xcode() {
   command -v xcodebuild >/dev/null 2>&1 &&
@@ -24,15 +24,8 @@ swift_plugin_has_test_summary() {
 }
 
 swift_plugin_has_node() {
-  local profile="$1"
   command -v node >/dev/null 2>&1 &&
-    node -e '
-      const [major, minor] = process.versions.node.split(".").map(Number);
-      const ok = process.argv[1] === "mcp"
-        ? (major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major >= 23
-        : major > 20 || (major === 20 && minor >= (process.argv[1] === "screenshots" ? 9 : 0));
-      process.exit(ok ? 0 : 1);
-    ' "$profile" >/dev/null 2>&1
+    node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' >/dev/null 2>&1
 }
 
 swift_plugin_has_python() {

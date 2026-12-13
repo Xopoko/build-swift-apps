@@ -9,9 +9,7 @@ Xcode, Apple Simulator, Apple-target SwiftPM builds, Tuist, signing,
 notarization, and other Apple-toolchain commands must run on macOS. If the
 agent UI runs on Windows or Linux, open the Apple project as a Mac SSH project
 or use an already configured remote MobileBuildMCP or legacy XcodeBuildMCP connection.
-Use the paths, toolchain and simulator IDs on that Mac. The
-bundled MCP definition is the local-Mac default and should not replace a
-host-specific remote transport.
+Use the paths, toolchain and simulator IDs on that Mac. Keep host-specific connections in the client.
 
 For a separate checkout on each host, [Remote Mac Runner](../skills/remote-mac-runner/SKILL.md)
 can compare selected files and start a build over one existing SSH connection.
@@ -117,16 +115,6 @@ claude plugin marketplace add Xopoko/build-swift-apps
 claude plugin install build-swift-apps@build-swift-apps
 ```
 
-Claude stores enabled plugin versions in its own runtime cache. If you plan to
-use `appstore-screenshot-studio`, run the dependency installer from the cloned marketplace checkout
-after installing or updating the plugin; it will also update detected Claude and
-Codex cache copies:
-
-```bash
-cd "$HOME/.claude/plugins/marketplaces/build-swift-apps"
-./scripts/install-deps.sh --profile screenshots --yes
-```
-
 For local development, run Claude Code from a trusted checkout and use its
 local plugin testing flow:
 
@@ -199,12 +187,15 @@ Profiles:
 | --- | --- | --- |
 | `remote` | Client for remote builds | Checks Python 3.9+ and the SSH client. Python can use Homebrew. Configure OpenSSH separately. |
 | `core` | Xcode, SwiftPM, simulator, signing, logging, Python 3.9+ helpers, and macOS icon export tools (`sips`, `iconutil`) | Installs `python3` and `git` with Homebrew when missing. Xcode and macOS system tools are manual. |
-| `mcp` | Node.js, npm and npx for MobileBuildMCP | Installs Node.js, including `node`, `npm`, and `npx`, with Homebrew when missing. |
+| `mcp` | Xcode agent integration | Checks optional `mcpbridge` and `mcp-server`. No server starts or permission changes. |
 | `tuist` | Tuist migration, generated projects, flaky-test/debugging workflows | Installs `mise` with Homebrew when missing, then installs `tuist@latest` through `mise`. |
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
-| `screenshots` | App Store screenshot capture and generation scripts | Installs/checks AXe (`axe`) for `asc screenshots capture/run`, Node.js, and bundled `appstore-screenshot-studio` script dependencies with `npm install --prefix skills/appstore-screenshot-studio/scripts`. |
-| `performance` | Instruments, memory graphs, ETTrace and build performance | Installs `ettrace` with Homebrew when missing. Xcode tools remain manual. |
-| `simulator` | RocketSim simulator interaction workflows and `serve-sim` browser mirroring | Checks for the RocketSim CLI, Xcode simulator tools and Node/npx. Install RocketSim manually when needed. |
+| `screenshots` | Simulator capture and Swift image processing | Checks Xcode, Swift and `sips`. Koubou is optional for frames. |
+| `simulator` | Simulator and Device Hub | Checks Xcode. RocketSim is optional. |
+| `performance` | Instruments, memory graphs and build performance | Checks Xcode, Python and available profiling tools. |
+| `browser` | Browser mirroring and SwiftUI package hot reload | Installs Node.js with Homebrew when missing. Requires Node 20+, npm and npx. |
+| `asc-capture` | Existing `asc` screenshot plans | Installs or checks `asc` and AXe. |
+| `ettrace` | Instrumented ETTrace sampling | Installs or checks the host runner. App integration is separate. |
 | `all` | Every profile above | Combines all checks and install prompts. |
 
 ## Skip Or Select Tools
@@ -212,12 +203,12 @@ Profiles:
 Every installable tool is optional. You can skip individual tools:
 
 ```bash
-./scripts/install-deps.sh --all --skip asc --skip axe --skip screenshot-deps --skip ettrace
+./scripts/install-deps.sh --all --skip asc --skip axe --skip node --skip ettrace
 ```
 
 You can also run the plugin with partial dependencies. Skills that require a
 missing tool should fail early with a clear preflight error. For example, you
-can use SwiftUI refactor skills without `asc`, `axe`, `screenshot-deps`, `ettrace`, or
+can use SwiftUI refactor skills without `asc`, `axe`, `node`, `ettrace`, or
 `RocketSim`.
 
 ## Manual Setup Notes
@@ -241,6 +232,11 @@ xcode-select --install
 ```
 
 Accept the Xcode license if Xcode prompts for it before builds can run.
+
+For [native project editing](../skills/xcode-project-editor/SKILL.md), check
+`xcrun xcodeproj help init` and `xcrun --find xcprojformatter`. Both ship
+with supporting Xcode versions. Use Xcode's project editor on older releases.
+The package inspector uses macOS `plutil` for JSON with trailing commas.
 
 ### Swift 6 and later
 
@@ -266,31 +262,29 @@ test command and inspect its result bundle directly.
 
 The helper works offline with local dependencies. Maintainers can optionally
 [compare traces with HarnessMM](../CONTRIBUTING.md#check-test-transitions)
-using Node.js from the MCP profile and a trusted source checkout.
+using Node.js and a trusted source checkout.
 
 ### MCP Servers
 
-The only bundled server is local
-[MobileBuildMCP 2.7.1](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1).
-It runs with `npx` and enables simulator, UI automation and debugging workflows.
-The first run downloads npm dependencies. Use a current Node.js LTS. The
-resolved CLI dependencies require Node 20.19+ on 20.x, 22.12+ on 22.x,
-or 23+. Screenshot Studio needs Node 20.9+, and serve-sim needs Node 20+.
+The plugin starts no server. For normal builds use `xcodebuild` and
+`xcrun simctl`. For IDE features such as rendering previews, check
+`xcrun --find mcpbridge`. Follow [Apple's access instructions](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode)
+in Xcode Settings > Intelligence. Open the workspace in Xcode and
+configure the bridge once in the client on that Mac. For Codex use
 
-After upgrading, check any server-name filters or custom transports that
-refer to `xcodebuildmcp`. The new package uses `mobilebuildmcp` and
-`MOBILEBUILDMCP_*` environment variables. Avoid starting two servers for
-the same work. The native fallback uses `xcodebuild` and `xcrun simctl`.
+```bash
+codex mcp add xcode -- xcrun mcpbridge
+```
 
-The hosted `apple-docs` server and the disabled Xcode bridge entry moved
-out of the bundled configuration. Use the SDK and Apple documentation
-directly, or configure a provider in the host if needed. The previous
-optional HTTP endpoint was `https://sosumi.ai/mcp`. It receives queries.
-For Xcode's own bridge, verify `xcrun --find mcpbridge` first and configure
-`xcrun mcpbridge` separately. Keep project-specific connections in the host.
+Approve the intended client in Xcode and verify that it can list the
+expected workspace. On supported versions `xcrun mcp-server --help`
+lists management commands. The doctor checks binary availability only.
 
-To expose only the skills without server startup, follow the
-[manual install](#manual-skill-install) and leave MCP unconfigured.
+If a workflow depends on the [MobileBuildMCP integration](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1)
+from 0.8, configure it separately in the host. The previous command was
+`npx -y mobilebuildmcp@2.7.1 mcp` with `MOBILEBUILDMCP_ENABLED_WORKFLOWS`
+set to `simulator,ui-automation,debugging` and `MOBILEBUILDMCP_SENTRY_DISABLED`
+set to `true`. This downloads npm packages. Check existing connections first.
 
 ### Tuist
 
@@ -352,35 +346,18 @@ use `codesign`, `spctl`, `security` and `plutil`.
 
 ### Store Screenshot Generation
 
-Optional framing uses Koubou (`kou`). Check `asc screenshots frame --help` for
-its compatible release and device frame setup.
-
-Local capture through `asc screenshots capture` and `asc screenshots run` uses
-the AXe simulator automation binary (`axe`) for iOS Simulator accessibility and
-HID control. The `appstore-screenshot-studio` skill also bundles Node scripts
-under `skills/appstore-screenshot-studio/scripts` for workspace scaffolding,
-public App Store metadata lookup, and panel cropping. Install both through the
-profile:
+Capture a booted device with `xcrun simctl io "$UDID" screenshot screen.png`
+or automate states and locales in XCUITest. [Screenshot Studio](../skills/appstore-screenshot-studio/SKILL.md)
+runs with `xcrun swift` and the macOS SDK. Use `sips` to verify dimensions
+and alpha. No package installation in the plugin cache is needed.
 
 ```bash
-./scripts/install-deps.sh --profile screenshots
-axe --version
+./scripts/doctor.sh --profile screenshots --strict
 ```
 
-Manual install:
-
-```bash
-brew install cameroncooke/axe/axe
-npm install --prefix skills/appstore-screenshot-studio/scripts
-```
-
-Image generation is intentionally left to the active agent environment or the
-project's own design pipeline. Capture uses `axe`; cropping and workspace setup
-use local Node dependencies.
-
-When runtime cache copies already exist, `install-deps.sh --profile screenshots`
-also installs `sharp` into detected Codex and Claude plugin cache directories so
-`<skill-dir>/scripts/*.mjs` works from the agent's actual skill path.
+For an existing `asc screenshots capture` or `asc screenshots run` plan,
+use `./scripts/install-deps.sh --profile asc-capture`. For optional framing
+check `asc screenshots frame --help` and install Koubou (`kou`) if needed.
 
 ### Profiling
 
@@ -400,13 +377,14 @@ ETTrace capture in Simulator also requires temporarily linking a matching
 
 In RocketSim, open Settings > CLI & Agent to install the
 [RocketSim CLI](https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/).
-The doctor and installer check PATH first, then common app bundles.
+The doctor checks PATH first, then common app bundles.
 A binary on disk does not prove a running connection. Use `rocketsim doctor`
 to diagnose the app connection or Simulator permissions.
 
 ### Simulator Browser
 
-The iOS Simulator browser skill uses `npx --yes serve-sim@0.1.50` with a
+Use Xcode's canvas for SwiftUI previews. For a browser mirror install the
+`browser` profile. The iOS Simulator browser skill uses `npx --yes serve-sim@0.1.50` with a
 specific simulator UDID on an Apple silicon Mac. The mirror binds to loopback
 by default. Check [Device Hub and keyboard prerequisites](https://github.com/EvanBacon/serve-sim)
 for Xcode 27. SwiftUI package previews also use
@@ -435,6 +413,4 @@ For Claude Code:
 ```bash
 claude plugin marketplace update build-swift-apps
 claude plugin update build-swift-apps@build-swift-apps
-cd "$HOME/.claude/plugins/marketplaces/build-swift-apps"
-./scripts/install-deps.sh --profile screenshots --yes
 ```

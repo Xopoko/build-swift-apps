@@ -1,6 +1,6 @@
 interface:
-  display_name: "iOS Simulator Browser"
-  short_description: "Mirror iOS Simulator in a browser"
-  default_prompt: "Use $ios-simulator-browser to render a SwiftUI preview in the in-app browser."
+  display_name: "SwiftUI Previews and Simulator"
+  short_description: "Render Xcode previews or mirror Simulator"
+  default_prompt: "Use $ios-simulator-browser to render this SwiftUI preview in Xcode and check the requested state."
 policy:
   allow_implicit_invocation: false

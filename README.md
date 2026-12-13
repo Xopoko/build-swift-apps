@@ -12,12 +12,15 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 60 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 61 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
 ## What it does
 
+- Create apps and edit targets with Xcode's `xcodeproj` CLI. Inspect both
+  `project.pbxproj` and `project.xcproj`. Keep using existing generators
+  when their manifests own the project.
 - Compare the Swift compilers used by Xcode, SwiftPM and CI. Migrate
   targets to Swift 6 while preserving compatibility with existing clients.
 - Fix Swift isolation errors, reproduce actor races and write Swift Testing
@@ -33,7 +36,9 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
 ## Install
 
-Apple toolchain workflows need a Mac with Xcode. From Windows or Linux, run
+Start with Xcode on a Mac. Builds, Simulator, Instruments and screenshot
+processing work without Node.js or an MCP server. See [optional tool
+profiles](docs/INSTALL.md) for integrations. From Windows or Linux, run
 those steps on a Mac over SSH or through a configured remote MobileBuildMCP
 connection. Source review and portable helpers can run wherever their own
 dependencies are available. [Host setup](docs/INSTALL.md#execution-host)
@@ -59,7 +64,7 @@ codex plugin add build-swift-apps@build-swift-apps --json
 
 Open a new chat. Existing `build-swift-apps@local` users can keep their
 [personal marketplace and update in place](docs/INSTALL.md#updating).
-Use one install source to avoid duplicate skills and servers.
+Use one install source to avoid duplicate skills.
 
 ### Claude Code
 
@@ -139,6 +144,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and data races. |
 | `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
 | `remote-mac-runner` | Check selected files in a Mac checkout and run SwiftPM or Xcode over configured SSH. |
+| `xcode-project-editor` | Create native projects, edit targets and package links, or convert the project format. |
 | `macos-runtime-debugger` | Build, launch, log, and debug local macOS apps and desktop executables. |
 | `macos-swiftpm-runner` | Build, run, and test SwiftPM-first macOS packages and command-line tools. |
 | `macos-test-diagnoser` | Triage failing Xcode or SwiftPM test runs and separate real regressions from setup issues. |
@@ -149,8 +155,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 
 | Skill | Purpose |
 | --- | --- |
-| `ios-simulator-browser` | Mirror a Simulator in a browser and hot reload SwiftUI package previews. |
-| `ios-simulator-debugger` | Build, run, inspect and debug Simulator apps with MobileBuildMCP or native Xcode tools. |
+| `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
+| `ios-simulator-debugger` | Build, run, inspect and debug Simulator apps with Xcode, simctl and LLDB. |
 | `ios-rocketsim-operator` | Use the RocketSim CLI to inspect and interact with a running Simulator. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
@@ -189,14 +195,12 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `app-icon-studio` | Design and verify Icon Composer assets, AppIcon catalogs and macOS .icns files. |
 | `appstore-screenshot-studio` | Generate, revise, translate, scrape, and crop App Store marketing screenshot panels. |
 
-### App Store Connect (`asc` CLI)
+### App Store Connect
 
-These skills use the public `asc` command from
-[`rorkai/App-Store-Connect-CLI`](https://github.com/rorkai/App-Store-Connect-CLI).
-They cover auth and command discovery, ID resolution, Xcode archive/export,
-TestFlight, submission readiness, metadata and localization, screenshots,
-signing, notarization, subscriptions/IAP pricing, crash triage, Apple Ads, and
-workflow automation.
+Archive and export locally with `xcodebuild`, capture with Simulator or
+XCUITest, and notarize with `notarytool`. For App Store Connect API
+workflows such as TestFlight, pricing and metadata sync, use the optional
+[`asc` CLI](https://github.com/rorkai/App-Store-Connect-CLI).
 
 Skills: `appstore-connect-cli`, `appstore-archive-uploader`,
 `appstore-build-monitor`, `appstore-testflight-coordinator`, `appstore-release-planner`,
@@ -242,7 +246,7 @@ bash scripts/tests/test-install-local-plugin.sh
 On Windows, use WSL for the Bash checks. Run the portable tests from a native
 terminal with `python -B -m unittest discover -s scripts/tests`.
 
-On a Mac with Xcode and Node.js, check the development environment as well.
+On a Mac with Xcode, check the development environment as well.
 
 ```bash
 ./scripts/doctor.sh --profile core --profile mcp --strict
@@ -252,7 +256,7 @@ On a Mac with Xcode and Node.js, check the development environment as well.
 | --- | --- |
 | [`skills/`](skills/) | Each workflow's `SKILL.md`, with any scripts or references specific to it. |
 | [`shared/`](shared/) and [`commands/`](commands/) | Reusable helpers and short agent entry points. |
-| [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | Portable package metadata and local server. Run `python3 scripts/sync-package.py` to refresh compatibility manifests. |
+| [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | Portable package metadata and empty server configuration. Run `python3 scripts/sync-package.py` to refresh compatibility manifests. |
 | [`scripts/`](scripts/) and [`docs/`](docs/) | Installers, checks, tests, and setup guides. |
 
 [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
@@ -261,8 +265,9 @@ On a Mac with Xcode and Node.js, check the development environment as well.
 
 Build, test, and Simulator tools run on the configured host. Installing or
 updating tools may download dependencies. Apple documentation lookups through
-an optional hosted server send queries to that service. The bundled MCP
-configuration starts only MobileBuildMCP locally. The community article
+an optional hosted server send queries to that service. The plugin starts
+no MCP servers. Enable [Xcode's bridge](docs/INSTALL.md#mcp-servers) in
+your client if needed. The community article
 search helper sends search terms to Apple Dev Search. App
 Store workflows can send archives and metadata to Apple through the configured
 `asc` CLI. Your agent's settings govern how it handles project context.
