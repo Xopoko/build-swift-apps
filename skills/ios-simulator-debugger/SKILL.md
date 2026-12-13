@@ -1,28 +1,29 @@
 ---
 name: ios-simulator-debugger
-description: Build, launch, test or debug iOS Simulator apps, inspect UI trees, capture screenshots and read logs.
+description: Build, run and debug iOS Simulator apps. Verify taps, typing, scrolling and UI state with Apple device-interaction or inspect logs and screenshots.
 ---
 
 # iOS Simulator Debugger
 
-Start from the selected device and preserve its state. For repeatable input
-use [UI tests](../xcode-ui-test-stabilizer/SKILL.md). Prefer
-[Instruments](../../shared/cpu-profiling.md) for profiling. Keep an existing
-remote tool session on its own host.
+Match the requested Simulator UDID, bundle and build on the Mac that owns
+the session. Use [UI tests](../xcode-ui-test-stabilizer/SKILL.md) for repeatable
+regressions and [Instruments](../../shared/cpu-profiling.md) for profiling.
 
 ## Build and launch
 
-For an [Xcode MCP workspace](../../shared/xcode-mcp.md#workspace), check
-the selected simulator. Choose one path.
+Choose one path for the requested outcome.
 
-- Use `BuildProject` for a build without launch. For logs or LLDB use
-  [`RunProject` and the launch reference](../../shared/xcode-runtime.md#launch-and-debugger).
-- For taps, scrolling or inspecting a screen follow the [device session](../../shared/xcode-runtime.md#device-input)
-  lifecycle. Use the installed-app path for inspection. Check the expected
-  screen is ready before interpreting a blank frame as a rendering bug.
-- For a single capture use `simctl io` on the booted UDID. For custom
-  flags, a specific installed build or unavailable MCP tools use the
-  commands below. Device Hub and Simulator can provide direct input.
+- **Touch or hierarchy.** Use Apple's [`device-interaction` workflow](../../shared/xcode-runtime.md#device-input).
+  For an installed app delegate an installed-app session without opening
+  a project. For a fresh build delegate a workspace session with the
+  selected scheme and destination. Verify the effect of each input.
+- **Build or debug.** For an [Xcode workspace](../../shared/xcode-mcp.md#workspace)
+  use `BuildProject` for a build alone or [`RunProject`](../../shared/xcode-runtime.md#launch-and-debugger)
+  for a launch with logs or LLDB. Keep an existing session for inspection.
+- **Capture only.** Use `simctl io` on the booted UDID. Verify that the
+  intended screen is ready. A blank launch frame can be transient.
+- **Custom launch or missing bridge.** Use the CLI below. On a remote
+  Mac keep commands, device selection and captures on that host.
 
 ## Command line
 
@@ -63,12 +64,6 @@ For crashes use Xcode's Attach to Process with the correct app and device,
 capture the stack and detach. For LLDB expression failures check
 [module paths](../../shared/swift-toolchain.md#debugging-a-copied-build).
 [Verify the interaction](../../shared/swiftui/verification.md) on the current build.
-
-## Existing remote integration
-
-If the host already uses [MobileBuildMCP](references/mobilebuildmcp.md),
-use its session tools and device on that host. Keep Apple workspace
-identifiers and remote session defaults separate.
 
 Report the scheme, device/runtime, observed state, and any unverified step.
 Quote only relevant redacted log lines.

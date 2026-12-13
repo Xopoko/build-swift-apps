@@ -1,6 +1,6 @@
 interface:
   display_name: "iOS Simulator Debugger"
-  short_description: "Inspect iOS apps with Xcode MCP or simctl"
-  default_prompt: "Use $ios-simulator-debugger to launch this app on a compatible simulator and verify its initial screen."
+  short_description: "Verify Simulator input with Apple device-interaction"
+  default_prompt: "Use $ios-simulator-debugger to test the requested interaction on the selected Simulator and verify the resulting UI."
 policy:
   allow_implicit_invocation: false

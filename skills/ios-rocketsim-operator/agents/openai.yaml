@@ -1,6 +1,0 @@
-interface:
-  display_name: "iOS RocketSim Operator"
-  short_description: "Inspect and control Simulator with RocketSim"
-  default_prompt: "Use $ios-rocketsim-operator to inspect the current Simulator screen using RocketSim."
-policy:
-  allow_implicit_invocation: false

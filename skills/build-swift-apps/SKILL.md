@@ -49,7 +49,9 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 
 - iOS build, launch, logs or UI inspection: `ios-simulator-debugger`.
   SwiftUI previews or a browser mirror: `ios-simulator-browser`.
-  RocketSim commands: `ios-rocketsim-operator`.
+  For live taps, typing, scrolling or hierarchy inspection use the
+  [Apple device-interaction workflow](../../shared/xcode-runtime.md#device-input)
+  from the simulator debugger. Keep an installed app's state intact.
 - Mac launch, linked libraries or crashes: `macos-runtime-debugger`.
   Build or run a Swift package: `macos-swiftpm-runner`.
   Failed, flaky or missing Mac tests: `macos-test-diagnoser`. Log instrumentation: `macos-telemetry-probe`.

@@ -8,7 +8,7 @@ you use. Source review and local Swift code changes need no MCP server.
 Xcode, Apple Simulator, Apple-target SwiftPM builds, Tuist, signing,
 notarization, and other Apple-toolchain commands must run on macOS. If the
 agent UI runs on Windows or Linux, open the Apple project as a Mac SSH project
-or use an already configured remote MobileBuildMCP or legacy XcodeBuildMCP connection.
+or use an existing connection to the Mac that owns the device.
 Use the paths, toolchain and simulator IDs on that Mac. Keep host-specific connections in the client.
 
 For a separate checkout on each host, [Remote Mac Runner](../skills/remote-mac-runner/SKILL.md)
@@ -191,25 +191,25 @@ Profiles:
 | `tuist` | Tuist migration, generated projects, flaky-test/debugging workflows | Installs `mise` with Homebrew when missing, then installs `tuist@latest` through `mise`. |
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
 | `screenshots` | Simulator capture and Swift image processing | Checks Xcode, Swift and `sips`. Koubou is optional for frames. |
-| `simulator` | Simulator and Device Hub | Checks Xcode. RocketSim is optional. |
+| `simulator` | Simulator and Device Hub | Checks Xcode. Apple MCP and the local input skill are optional. |
+| `device-interaction` | Interactive Simulator checks in Codex | Explicit only. Exports Apple's skill from the selected Xcode. |
 | `performance` | Instruments, memory graphs and build performance | Checks Xcode, Python and available profiling tools. |
 | `browser` | Browser mirroring and SwiftUI package hot reload | Installs Node.js with Homebrew when missing. Requires Node 20+, npm and npx. |
-| `asc-capture` | Existing `asc` screenshot plans | Installs or checks `asc` and AXe. |
+| `asc-capture` | Existing `asc` Simulator plans using AXe | Explicit only. Installs or checks the two CLIs. |
 | `ettrace` | Instrumented ETTrace sampling | Installs or checks the host runner. App integration is separate. |
-| `all` | Every profile above | Combines all checks and install prompts. |
+| `all` | Standard profiles | Excludes `device-interaction` and `asc-capture`. |
 
 ## Skip Or Select Tools
 
 Every installable tool is optional. You can skip individual tools:
 
 ```bash
-./scripts/install-deps.sh --all --skip asc --skip axe --skip node --skip ettrace
+./scripts/install-deps.sh --all --skip asc --skip node --skip ettrace
 ```
 
 You can also run the plugin with partial dependencies. Skills that require a
 missing tool should fail early with a clear preflight error. For example, you
-can use SwiftUI refactor skills without `asc`, `axe`, `node`, `ettrace`, or
-`RocketSim`.
+can use SwiftUI refactor skills without `asc`, `node`, `ettrace` or a connected simulator.
 
 ## Manual Setup Notes
 
@@ -293,16 +293,37 @@ trusted project and verify the scheme and destination before `BuildProject`.
 The skills check the available tools at runtime. Some Xcode workflows
 require extra Apple skills. See [device input](../shared/xcode-runtime.md#device-input)
 and [translation prerequisites](../shared/xcode-mcp.md#documentation-and-app-localization).
-On Xcode versions with skill export, `xcrun agent skills export` can
-produce a copy for inspection in an empty scratch directory. Check
-which skills the client actually exposes before relying on them. The
-plugin does not change server mode, permissions or installed integrations.
+The plugin never registers an MCP server or changes permissions on its own.
 
-If a workflow depends on the [MobileBuildMCP integration](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1)
-from 0.8, configure it separately in the host. The previous command was
-`npx -y mobilebuildmcp@2.7.1 mcp` with `MOBILEBUILDMCP_ENABLED_WORKFLOWS`
-set to `simulator,ui-automation,debugging` and `MOBILEBUILDMCP_SENTRY_DISABLED`
-set to `true`. This downloads npm packages. Check existing connections first.
+### Apple device-interaction
+
+For live Simulator input, connect [Xcode MCP](#mcp-servers) and use a
+client that can delegate to Apple's `device-interaction` skill. If the
+client already exposes it, use that copy. Build Swift Apps does not bundle
+Apple's skill. For a separate Codex user install on a Mac with a supporting
+Xcode, run these from the plugin root.
+
+```bash
+./scripts/install-deps.sh --profile device-interaction --dry-run
+./scripts/install-deps.sh --profile device-interaction --yes
+./scripts/doctor.sh --profile device-interaction --strict
+```
+
+The installer runs `xcrun agent skills export` in a temporary directory
+and copies only `device-interaction` to `$CODEX_HOME/skills` (default
+`~/.codex/skills`). It preserves existing copies. After an Xcode upgrade,
+compare with a fresh export before replacing any local edits. No repository
+changes, network download or extra server are needed. For other clients,
+use the host's supported skill discovery and delegation mechanism.
+
+The strict profile checks local Xcode, `mcpbridge` and the Codex skill
+file. It cannot verify permissions or the active client's tools. Refresh
+the client and ask it to verify a harmless action in a disposable app.
+Confirm a visible state change and session closure. See the [two session
+modes](../shared/xcode-runtime.md#choose-the-session). For an existing
+installation use the device directly. Only the build-and-install path
+requires opening a project. Without delegation, use XCUITest for input
+or `simctl io` for a still image.
 
 ### Tuist
 
@@ -373,9 +394,12 @@ and alpha. No package installation in the plugin cache is needed.
 ./scripts/doctor.sh --profile screenshots --strict
 ```
 
-For an existing `asc screenshots capture` or `asc screenshots run` plan,
-use `./scripts/install-deps.sh --profile asc-capture`. For optional framing
-check `asc screenshots frame --help` and install Koubou (`kou`) if needed.
+Use [Apple device-interaction](#apple-device-interaction) to stage interactive
+screens. Only select `./scripts/install-deps.sh --profile asc-capture` for
+existing Simulator plans that require the AXe provider. Check the installed
+`asc screenshots capture --help` and plan first. Framing, validation and
+upload are separate operations. For optional framing check
+`asc screenshots frame --help` and install Koubou (`kou`) if needed.
 
 ### Profiling
 
@@ -390,14 +414,6 @@ brew install emergetools/homebrew-tap/ettrace
 ETTrace capture in Simulator also requires temporarily linking a matching
 `ETTrace.xcframework` into the app target, as described in the
 `ios-ettrace-profiler` skill.
-
-### RocketSim
-
-In RocketSim, open Settings > CLI & Agent to install the
-[RocketSim CLI](https://www.rocketsim.app/docs/features/agentic-development/rocketsim-cli/).
-The doctor checks PATH first, then common app bundles.
-A binary on disk does not prove a running connection. Use `rocketsim doctor`
-to diagnose the app connection or Simulator permissions.
 
 ### Simulator Browser
 

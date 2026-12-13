@@ -28,14 +28,15 @@ Profiles:
   performance  Instruments, memory graphs and build performance
   simulator    Xcode Simulator
   browser      Node/npm/npx for browser mirrors and package hot reload
-  asc-capture  Existing asc screenshot plans with AXe
+  device-interaction  Apple Simulator input skill for Codex (explicit only)
+  asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles
+  all          All profiles except device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile. Can be repeated.
-  --all            Install/check every profile.
-  --skip TOOL      Skip a tool. Can be repeated. Examples: node, asc, axe.
+  --all            Install/check all standard profiles.
+  --skip TOOL      Skip a tool. Can be repeated. Examples: node, asc, ettrace.
   --dry-run        Print actions without running installers.
   --yes            Do not prompt before installable actions.
   --no-brew        Do not use Homebrew. Print manual instructions instead.
@@ -70,13 +71,12 @@ add_profile() {
     add_profile performance
     add_profile simulator
     add_profile browser
-    add_profile asc-capture
     add_profile ettrace
     return
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -137,6 +137,10 @@ request_profile_tools() {
       ;;
     screenshots)
       request_tool xcode
+      ;;
+    device-interaction)
+      request_tool xcode
+      request_tool device-interaction
       ;;
     asc-capture)
       request_tool xcode
@@ -314,6 +318,44 @@ install_asc() {
   brew_install asc "App Store Connect CLI workflows. Configure with: asc auth login --key-id ... --issuer-id ... --private-key /path/to/AuthKey.p8"
 }
 
+# Export into a private directory. Never point Xcode at a user's skill tree.
+install_device_interaction() (
+  local dest scratch source
+  dest="$(swift_plugin_device_skill_dir)"
+  if swift_plugin_has_device_skill "$dest"; then
+    echo "device-interaction already installed. Keeping the existing skill."
+    return
+  fi
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    echo "Existing device-interaction path is not a valid skill. Review it manually." >&2
+    return 1
+  fi
+  if [[ "$dry_run" == true ]]; then
+    echo "Would export Xcode skills and install only device-interaction in $dest."
+    return
+  fi
+  if ! xcrun --find mcpbridge >/dev/null 2>&1 || ! xcrun --find agent >/dev/null 2>&1; then
+    echo "Select Xcode with mcpbridge and agent skills export." >&2
+    return 1
+  fi
+  if ! confirm "Install Apple's device-interaction skill for Codex in $dest?"; then
+    echo "Skipped device-interaction"
+    return
+  fi
+  scratch="$(mktemp -d)"
+  trap 'rm -rf "$scratch"' EXIT
+  xcrun agent skills export "$scratch/export" >/dev/null
+  source="$scratch/export/device-interaction"
+  if ! swift_plugin_has_device_skill "$source" || [[ -L "$scratch/export" || -n "$(find "$source" -type l -print)" ]]; then
+    echo "Xcode did not export a usable device-interaction skill." >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$dest")"
+  mkdir "$dest"
+  cp -R "$source/." "$dest/"
+  echo "Installed Apple's device-interaction. Refresh Codex and verify Xcode MCP access separately."
+)
+
 install_axe() {
   if command -v axe >/dev/null 2>&1; then
     echo "axe already available."
@@ -351,6 +393,7 @@ install_tool() {
     node) install_node ;;
     tuist) install_tuist ;;
     asc) install_asc ;;
+    device-interaction) install_device_interaction ;;
     axe) install_axe ;;
     ettrace) install_ettrace ;;
     *)

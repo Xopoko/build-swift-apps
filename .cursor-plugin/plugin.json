@@ -1,7 +1,7 @@
 {
   "name": "build-swift-apps",
   "displayName": "Build Swift Apps",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "author": {
     "name": "Build Swift Apps Maintainers",
@@ -52,7 +52,6 @@
     "skills/ios-ettrace-profiler",
     "skills/ios-intents-architect",
     "skills/ios-memgraph-inspector",
-    "skills/ios-rocketsim-operator",
     "skills/ios-simulator-browser",
     "skills/ios-simulator-debugger",
     "skills/ios-swiftui-architect",

@@ -7,7 +7,10 @@ locale or text size. Preserve unrelated styling and behavior.
 
 With Xcode MCP, use a [rendered preview](../xcode-runtime.md#preview)
 for static appearance. Check interactions on the [running Mac app](../xcode-runtime.md#launch-and-debugger)
-or [selected device](../xcode-runtime.md#device-input).
+or [selected device](../xcode-runtime.md#device-input). For live Simulator
+input delegate the specific reproduction to Apple's `device-interaction`
+skill when available. Choose an installed-app session for existing state
+and a workspace session to verify a changed build.
 
 After a change, confirm the running instance uses the new build on the
 intended device or Mac. If the symptom persists, check the active window,

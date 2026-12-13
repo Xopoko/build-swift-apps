@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0
+
+- Use Apple's external `device-interaction` skill for interactive Simulator
+  verification. Separate installed-app inspection from fresh builds.
+- Retire `ios-rocketsim-operator` and the MobileBuildMCP instructions.
+  Use `ios-simulator-debugger` for live input and inspection.
+- Add an explicit `device-interaction` profile to install the Codex user
+  skill from the selected Xcode. Keep AXe only for explicitly selected
+  `asc-capture` workflows. Neither profile is included in `--all`.
+
 ## 0.10.0
 
 - Use an existing Apple Xcode MCP connection for workspace discovery,

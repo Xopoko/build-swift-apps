@@ -62,10 +62,36 @@ PATH="$fixture_root:$PATH" bash "$doctor" --profile core >"$fixture_root/version
 grep -F '6.4.3 on PATH' "$fixture_root/versions" >/dev/null
 grep -F 'Swift versions differ' "$fixture_root/versions" >/dev/null
 
-# PATH installations work even without the optional bundled agent skill.
-printf '%s\n' '#!/usr/bin/env bash' 'exit 1' > "$fixture_root/rocketsim"
-chmod +x "$fixture_root/rocketsim"
-PATH="$fixture_root:$PATH" bash "$doctor" --profile simulator >"$fixture_root/simulator"
-grep -F "$fixture_root/rocketsim" "$fixture_root/simulator" >/dev/null
+# Native Simulator workflows work without a client skill or a third-party driver.
+export CODEX_HOME="$fixture_root/Client Home" PATH="$fixture_root:$PATH"
+printf '%s\n' '#!/usr/bin/env bash' 'echo "Xcode fixture"' > "$fixture_root/xcodebuild"
+cat >"$fixture_root/xcrun" <<'SH'
+#!/usr/bin/env bash
+case "$2" in
+  simctl) echo "simctl" ;;
+  mcpbridge) [[ "${NO_BRIDGE:-}" != yes ]] && echo "mcpbridge" ;;
+  *) exit 1 ;;
+esac
+SH
+bash "$doctor" --profile simulator --strict >"$fixture_root/simulator"
+grep -F '[missing] device-interaction' "$fixture_root/simulator" >/dev/null
+if bash "$doctor" --profile device-interaction --strict >"$fixture_root/no-skill"; then
+  exit 1
+fi
+mkdir -p "$CODEX_HOME/skills/device-interaction"
+printf '%s\n' '---' 'name: device-interaction' 'description: Fixture' '---' '# Fixture' > "$CODEX_HOME/skills/device-interaction/SKILL.md"
+bash "$doctor" --profile device-interaction --strict >"$fixture_root/input"
+grep -F 'Codex skill file found' "$fixture_root/input" >/dev/null
+for first in mcp simulator; do
+  if NO_BRIDGE=yes bash "$doctor" --profile "$first" --profile device-interaction --strict >"$fixture_root/no-bridge"; then
+    echo "Missing bridge should block explicit input even after $first" >&2
+    exit 1
+  fi
+  grep -F '[missing] mcpbridge' "$fixture_root/no-bridge" >/dev/null
+done
+bash "$doctor" --all >"$fixture_root/all"
+if grep -E '^== (asc-capture|device-interaction) ==$' "$fixture_root/all" >/dev/null; then
+  exit 1
+fi
 
 echo "doctor tests passed"

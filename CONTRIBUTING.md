@@ -56,7 +56,14 @@ and device selection local. Do not put an MCP login or agent in CI.
 2. Build the fixture. Add a uniquely named test, discover it and run
    only that test. Compare case state and counts with the fresh result
    bundle. For UI work compare the preview with the running build.
-3. Stop only the runs and device sessions you started. Close temporary
+3. For [Apple device input](shared/xcode-runtime.md#device-input),
+   compare a standalone session on an installed app with a workspace
+   session after a visible code change. Verify the exact Simulator,
+   tap, keyboard input and scroll state using the hierarchy and images.
+   Confirm the existing process survives standalone inspection. For a
+   fresh install check the changed UI. Test the installer in a temporary
+   Codex home. Never include the exported skill in the package.
+4. Stop only the runs and device sessions you started. Close temporary
    workspaces. Check the CLI alternative without a connection.
 
 On macOS 27.2.1 arm64, Codex CLI 0.177.4, Xcode 27.2 (27B52),

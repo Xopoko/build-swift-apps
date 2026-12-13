@@ -23,15 +23,16 @@ Profiles:
   app-store    App Store Connect, packaging, notarization, signing
   screenshots  Simulator capture and Swift screenshot processing
   performance  Instruments, memory graphs and build performance
-  simulator    Xcode Simulator and optional RocketSim CLI
+  simulator    Simulator and optional Apple device input
   browser      Node/npm/npx for browser mirrors and package hot reload
-  asc-capture  Existing asc screenshot plans with AXe
+  device-interaction  Apple Simulator input skill for Codex (explicit only)
+  asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles
+  all          All profiles except device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile to check. Can be repeated.
-  --all            Check every profile.
+  --all            Check all standard profiles.
   --strict         Exit non-zero when required tools are missing.
   -h, --help       Show this help.
 USAGE
@@ -61,13 +62,12 @@ add_profile() {
     add_profile performance
     add_profile simulator
     add_profile browser
-    add_profile asc-capture
     add_profile ettrace
     return
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -212,12 +212,18 @@ check_python_runtime() {
   fi
 }
 
-check_rocketsim() {
-  local cli
-  if cli="$(swift_plugin_rocketsim_cli)"; then
-    result_ok "RocketSim CLI" "$cli"
+check_device_input() {
+  local level=optional dir
+  already_checked "device-interaction" && return
+  if contains_profile device-interaction; then
+    level=required
+  fi
+  check_xcrun_tool mcpbridge "$level" "Select Xcode with the MCP bridge for device input."
+  dir="$(swift_plugin_device_skill_dir)"
+  if swift_plugin_has_device_skill "$dir"; then
+    result_ok device-interaction "Codex skill file found. Check client tools and delegation before use."
   else
-    result_missing optional "RocketSim CLI" "Install the CLI in RocketSim Settings > CLI & Agent."
+    result_missing "$level" device-interaction "For Codex use ./scripts/install-deps.sh --profile device-interaction. Other clients can supply their own skill."
   fi
 }
 
@@ -254,7 +260,11 @@ check_profile() {
       check_command ssh required "Install the OpenSSH client on the calling computer."
       ;;
     mcp)
-      check_xcrun_tool mcpbridge optional "Use a supporting Xcode for agent tools. CLI builds work without MCP."
+      if contains_profile device-interaction; then
+        check_device_input
+      else
+        check_xcrun_tool mcpbridge optional "Use a supporting Xcode for agent tools. CLI builds work without MCP."
+      fi
       check_xcrun_tool mcp-server optional "Only needed for managing Xcode MCP sessions."
       ;;
     browser)
@@ -302,9 +312,9 @@ check_profile() {
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_command dwarfdump optional "Install Xcode or Command Line Tools."
       ;;
-    simulator)
+    simulator|device-interaction)
       check_xcode_runtime
-      check_rocketsim
+      check_device_input
       ;;
   esac
 }

@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 61 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 60 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -25,8 +25,9 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
   targets to Swift 6 while preserving compatibility with existing clients.
 - Fix Swift isolation errors, reproduce actor races and write Swift Testing
   or XCTest regression tests.
-- Build and run on Simulator, inspect the UI and logs, or run SwiftUI package
-  previews with hot reload.
+- Check taps, typing and scrolling with Apple's
+  [device-interaction skill](docs/INSTALL.md#apple-device-interaction).
+  Inspect Simulator logs, run UI tests or render SwiftUI previews.
 - Refactor SwiftUI and AppKit code, stabilize UI tests, and investigate CPU,
   memory, or rendering problems.
 - Measure clean and incremental builds before changing Xcode settings or the
@@ -39,9 +40,9 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
 Start with Xcode on a Mac. Builds, Simulator, Instruments and screenshot
 processing work without Node.js or an MCP server. See [optional tool
 profiles](docs/INSTALL.md) for integrations. From Windows or Linux, run
-those steps on a Mac over SSH or through a configured remote MobileBuildMCP
-connection. Source review and portable helpers can run wherever their own
-dependencies are available. [Host setup](docs/INSTALL.md#execution-host)
+those steps on a Mac over SSH or through an existing remote connection.
+Source review and portable helpers can run wherever their dependencies
+are available. [Host setup](docs/INSTALL.md#execution-host)
 
 Paste this into your coding agent for guided setup.
 
@@ -92,6 +93,9 @@ builds. See [workspace selection](shared/xcode-mcp.md) and
 
 > Run this app on the selected iOS Simulator. Check that the home screen
 > appears and summarize any launch errors.
+
+> On the booted Simulator, type a search term, open the first result and
+> verify the detail view. Keep the existing installation and app state.
 
 > In Xcode, run just the failing Swift Testing case from the active plan.
 > Verify the case actually passed and leave the other workspaces alone.
@@ -165,8 +169,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | Skill | Purpose |
 | --- | --- |
 | `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
-| `ios-simulator-debugger` | Build, run, inspect and debug Simulator apps with Xcode, simctl and LLDB. |
-| `ios-rocketsim-operator` | Use the RocketSim CLI to inspect and interact with a running Simulator. |
+| `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
 | `swiftui-performance-inspector` | Diagnose hangs, hitches and repeated SwiftUI updates from source or Instruments traces. |

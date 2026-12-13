@@ -42,18 +42,67 @@ if grep -Fx '== xcode ==' "$fixture_root/remote.out" >/dev/null; then
 fi
 
 run_case native --profile core --profile mcp --profile simulator --profile screenshots --profile performance --dry-run
-if grep -E '^== (node|asc|axe|ettrace|rocketsim|screenshot-deps) ==$' "$fixture_root/native.out" >/dev/null; then
+if grep -E '^== (node|asc|axe|ettrace|device-interaction|screenshot-deps) ==$' "$fixture_root/native.out" >/dev/null; then
   echo "Native profiles should not install optional integrations" >&2
   exit 1
 fi
 
 run_case all-profiles --all --dry-run
-for tool in node asc axe ettrace; do
+for tool in node asc ettrace; do
   grep -Fx "== $tool ==" "$fixture_root/all-profiles.out" >/dev/null
 done
-if grep -E '^== (ipsw|gh) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
+if grep -E '^== (ipsw|gh|axe|device-interaction) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
   echo "Requested a tool without a corresponding workflow" >&2
   exit 1
 fi
+
+run_case explicit-asc --profile asc-capture --dry-run
+grep -Fx "== axe ==" "$fixture_root/explicit-asc.out" >/dev/null
+
+# Simulate a local Xcode export. Do not query or change real client settings.
+export CODEX_HOME="$fixture_root/Codex Home" PATH="$fixture_root:$PATH"
+cat > "$fixture_root/xcrun" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+  --find) exit 0 ;;
+  agent)
+    [[ "$2" == skills && "$3" == export ]]
+    mkdir -p "$4/device-interaction" "$4/unrelated"
+    printf '%s\n' '---' 'description: Fixture' 'name: device-interaction' '---' '# Fixture' > "$4/device-interaction/SKILL.md"
+    echo "fixture" > "$4/unrelated/SKILL.md"
+    case "${TEST_EXPORT:-ok}" in
+      invalid) echo "broken" > "$4/device-interaction/SKILL.md" ;;
+      link) ln -s ../unrelated "$4/device-interaction/link" ;;
+      failure) exit 1 ;;
+    esac
+    ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$fixture_root/xcrun"
+run_case preview --profile device-interaction --dry-run
+[[ ! -e "$CODEX_HOME" ]]
+grep -F 'Would export' "$fixture_root/preview.out" >/dev/null
+run_case skip-skill --profile device-interaction --skip device-interaction --yes
+[[ ! -e "$CODEX_HOME" ]]
+for kind in invalid link failure; do
+  if TEST_EXPORT="$kind" "$installer" --profile device-interaction --yes >"$fixture_root/$kind.out" 2>&1; then
+    echo "Unexpected success for bad export: $kind" >&2
+    exit 1
+  fi
+  [[ ! -e "$CODEX_HOME" ]]
+done
+run_case skill --profile device-interaction --yes
+dest="$CODEX_HOME/skills/device-interaction/SKILL.md"
+[[ -s "$dest" && ! -e "$CODEX_HOME/skills/unrelated" ]]
+echo "local edit" >> "$dest"
+run_case keep-skill --profile device-interaction --yes
+grep -Fx 'local edit' "$dest" >/dev/null
+echo 'preexisting file' > "$dest"
+if "$installer" --profile device-interaction --yes >"$fixture_root/collision.out" 2>&1; then
+  exit 1
+fi
+grep -Fx 'preexisting file' "$dest" >/dev/null
 
 echo "install-deps tests passed"

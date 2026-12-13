@@ -11,11 +11,12 @@ external change. Use `appstore-screenshot-studio` for marketing composition.
 
 ## Capture
 
-For a single interactive state, use an existing [Xcode device session](../../shared/xcode-runtime.md#device-input)
-on the selected simulator if available. Verify the hierarchy and inspect
-the full-resolution capture. Exclude thumbnails and private session data.
-Skip installation for a matching running build. Prefer the process below
-for repeatable locale batches.
+For interactive staging use Apple's [`device-interaction` workflow](../../shared/xcode-runtime.md#device-input).
+Have the session owner verify each state and save the intended full-resolution
+capture before cleanup. Check pixel dimensions. Use `simctl io` on the same
+UDID if a session image is only preview size. Exclude thumbnails and private
+hierarchies. Reuse an installed app when it matches the intended build.
+For repeatable locale batches follow the steps below.
 
 1. Inspect the project's capture setup and supported simulator destinations.
    Match the bundle ID, scheme, UDID, locale and target device family. Use
@@ -49,10 +50,12 @@ for repeatable locale batches.
 
 ## Existing asc plans
 
-For an explicitly selected plan, check `asc screenshots run --help` and
-`axe --version`. Review actions, side effects and any upload settings.
-Run capture alone with `asc screenshots run --plan ".asc/screenshots.json" --udid "$UDID" --output json`.
-Use `axe describe-ui`, `axe tap` and `axe type` only as needed for this path.
+Only for a requested existing plan, check `asc screenshots run --help`,
+the configured provider, side effects and any upload settings. Some
+Simulator plans require AXe via the [explicit asc-capture profile](../../docs/INSTALL.md#store-screenshot-generation).
+Use the project's plan runner in that case. Do not run two drivers on the
+same device. For a native migration reproduce the plan's states in
+XCUITest or Apple device-interaction and compare the resulting captures.
 
 ## Optional framing and review
 

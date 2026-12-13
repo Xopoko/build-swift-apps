@@ -33,19 +33,18 @@ swift_plugin_has_python() {
     python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1
 }
 
-# Locate the client without starting RocketSim or touching a Simulator.
-swift_plugin_rocketsim_cli() {
-  local app cli
-  if cli="$(command -v rocketsim)" && [[ -f "$cli" && -x "$cli" ]]; then
-    printf '%s\n' "$cli"
-    return 0
-  fi
-  for app in /Applications/RocketSim{,\ 2}.app "$HOME"/Applications/RocketSim{,\ 2}.app; do
-    cli="$app/Contents/Helpers/rocketsim"
-    if [[ -f "$cli" && -x "$cli" ]]; then
-      printf '%s\n' "$cli"
-      return 0
-    fi
-  done
-  return 1
+# A file on disk does not prove that the client loaded it or granted access.
+swift_plugin_device_skill_dir() {
+  printf '%s/skills/device-interaction\n' "${CODEX_HOME:-$HOME/.codex}"
+}
+
+swift_plugin_has_device_skill() {
+  local file="$1/SKILL.md"
+  [[ -f "$file" && -r "$file" ]] &&
+    awk 'NR == 1 { if ($0 != "---") exit }
+         closed { if (NF) { body = 1; exit }; next }
+         NR > 1 && $0 == "---" { closed = 1; next }
+         /^name: *(device-interaction|"device-interaction") *$/ { found = 1 }
+         /^description: *[^ ]/ { description = 1 }
+         END { exit !(found && description && body) }' "$file"
 }

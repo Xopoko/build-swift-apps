@@ -42,7 +42,7 @@
 {"id":"42","task":"Add a menu bar extra, a Settings scene and a keyboard shortcut to this Mac SwiftUI app.","skill":"macos-swiftui-architect"}
 {"id":"43","task":"Embed an existing NSTextView in SwiftUI, including delegate lifetime and selection updates.","skill":"macos-appkit-bridge"}
 {"id":"44","task":"Implement adaptive iPhone and iPad tabs and keep the selected document visible when rotating.","skill":"ios-swiftui-architect"}
-{"id":"45","task":"Inspect this booted Simulator with RocketSim. Its CLI reports accessibility_unavailable.","skill":"ios-rocketsim-operator"}
+{"id":"45","task":"Use Apple's device-interaction to inspect an already installed Simulator app and tap Save. Do not open a project or reinstall.","skill":"ios-simulator-debugger"}
 {"id":"46","task":"Interpret this processed ETTrace output from iOS scrolling using the app dSYMs.","skill":"ios-ettrace-profiler"}
 {"id":"47","task":"Record a Time Profiler trace of this running iOS Simulator app without modifying the app target.","skill":"ios-simulator-debugger"}
 {"id":"48","task":"Plan a migration of this hand-written Xcode workspace to Tuist. Keep the existing project working.","skill":"tuist-migration-planner"}
@@ -73,7 +73,7 @@
 {"id":"73","task":"I edited two Swift files on Windows. Verify the copy on the Mac matches before the SSH build. Do not upload my tree.","skill":"remote-mac-runner"}
 {"id":"74","task":"PowerShell loses the quotes around my Xcode scheme name in the remote shell. Run that scheme on the existing Mac over SSH.","skill":"remote-mac-runner"}
 {"id":"75","task":"The project is already open on the Mac via Remote SSH. Reproduce the iOS app freezing on the Simulator and inspect its UI.","skill":"ios-simulator-debugger"}
-{"id":"76","task":"Our configured remote MobileBuildMCP session is working. Relaunch the installed iOS app on the selected simulator and inspect the first screen.","skill":"ios-simulator-debugger"}
+{"id":"76","task":"Use our existing remote Mac session to inspect the installed iOS app and verify its first screen without changing the app.","skill":"ios-simulator-debugger"}
 {"id":"77","task":"The SwiftUI Save button remains visible but stops receiving taps when the keyboard appears on iPhone. Fix the screen and verify the tap.","skill":"ios-swiftui-architect"}
 {"id":"78","task":"Set up SSH for remote administration of a database server. No Swift code or Apple project is involved.","skill":"none"}
 {"id":"79","task":"Start a new iOS SwiftUI application from an empty folder using just Apple's project tools. Build it for Simulator.","skill":"xcode-project-editor"}
@@ -98,3 +98,9 @@
 {"id":"98","task":"A previously generated Tuist workspace has stale schemes after generation. Diagnose the manifest issue.","skill":"tuist-generation-doctor"}
 {"id":"99","task":"An Xcode MCP server is available. Use SwiftPM to build a standalone Package.swift executable on macOS without creating an Xcode project.","skill":"macos-swiftpm-runner"}
 {"id":"100","task":"Set up a calendar MCP server to manage appointments. There is no Swift or Apple development task.","skill":"none"}
+{"id":"101","task":"Build the edited app and verify that tapping the button changes the count using a workspace-backed Apple interaction session.","skill":"ios-simulator-debugger"}
+{"id":"102","task":"The standalone device session says NotRun but I can see the Simulator app. Check the hierarchy and verify a scroll without relaunching.","skill":"ios-simulator-debugger"}
+{"id":"103","task":"Use the booted Simulator to enter a search term and verify the first result when Apple device interaction is unavailable.","skill":"ios-simulator-debugger"}
+{"id":"104","task":"Turn the failing gesture into a repeatable XCUITest and verify the assertion on CI.","skill":"xcode-ui-test-stabilizer"}
+{"id":"105","task":"Capture the onboarding flow for the German App Store listing on the selected Simulator. Keep full-size PNGs and do not upload.","skill":"appstore-screenshot-pipeline"}
+{"id":"106","task":"Check that the Apple device-interaction skill and MCP bridge are available. Do not start a device or launch an app.","skill":"direct"}
