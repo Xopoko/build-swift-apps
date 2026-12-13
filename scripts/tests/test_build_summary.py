@@ -1,10 +1,13 @@
+from io import BytesIO
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 HELPER = Path(__file__).resolve().parents[2] / "shared/build_summary.py"
@@ -103,6 +106,17 @@ raise SystemExit(1)
         report = self.invoke(str(self.root / "missing-tool"), expected=127)
         self.assertEqual(report["status"], "failed")
         self.assertIn("missing-tool", report["diagnostics"][0])
+
+    def test_launch_error_without_filename_reports_tool_but_not_arguments(self):
+        run_command = runpy.run_path(str(HELPER))["run_command"]
+        log = BytesIO()
+        error = FileNotFoundError(2, "The system cannot find the file specified")
+        with patch.object(subprocess, "run", side_effect=error):
+            code = run_command(["missing-tool", "private-argument"], log)
+        self.assertEqual(code, 127)
+        self.assertIn(b"missing-tool", log.getvalue())
+        self.assertIn(str(error).encode(), log.getvalue())
+        self.assertNotIn(b"private-argument", log.getvalue())
 
     @unittest.skipUnless(os.name == "posix", "POSIX signals")
     def test_signal_exit(self):

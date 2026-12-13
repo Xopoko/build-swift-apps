@@ -2,6 +2,7 @@
 """Run one build/test command and print bounded evidence. Keep the raw log local."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -115,7 +116,9 @@ def run_command(command, log):
         code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
         return 128 - code if code < 0 else code
     except OSError as error:
-        log.write(f"error: {error}\n".encode("utf-8", "replace"))
+        # Windows can omit the executable name from process creation errors.
+        tool = "" if error.filename else f"{os.path.basename(command[0])!r}: "
+        log.write(f"error: {tool}{error}\n".encode("utf-8", "replace"))
         return 127 if isinstance(error, FileNotFoundError) else 126
 
 
