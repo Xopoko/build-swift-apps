@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist or App Store Connect.
+description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist, App Store Connect, App Review privacy checks, store analytics or In-App Events.
 ---
 
 # Build Swift Apps
@@ -62,5 +62,5 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 ## Specialized tasks
 
 - [Build speed and Tuist](references/builds.md)
-- [Signing, releases, TestFlight, listings, Apple Ads and RevenueCat](references/release.md)
+- [App Review, privacy, releases, signing, TestFlight, listings, analytics, events, Apple Ads and RevenueCat](references/release.md)
 - Community articles and tutorials: `apple-dev-research`.

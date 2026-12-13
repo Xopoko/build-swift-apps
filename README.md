@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 60 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 63 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -208,6 +208,16 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `appstore-screenshot-studio` | Generate, revise, translate, scrape, and crop App Store marketing screenshot panels. |
 
 ### App Store Connect
+
+| Skill | Purpose |
+| --- | --- |
+| `appstore-compliance-auditor` | [Audit release artifacts](skills/appstore-compliance-auditor/SKILL.md), privacy, accessibility and reviewer journeys. |
+| `appstore-analytics-reports` | [Verify Analytics reports](skills/appstore-analytics-reports/SKILL.md) and interpret acquisition, conversion and engagement. |
+| `appstore-in-app-events` | [Prepare App Store events](skills/appstore-in-app-events/SKILL.md), verify deep links and manage review. |
+
+The local compliance scan and Analytics segment verifier use Python 3.9+
+with no extra packages. Keep reports outside the checkout. Local findings
+alone cannot establish App Review readiness.
 
 For field issues use [Xcode crash and performance reports](skills/appstore-crash-insights/SKILL.md#xcode-field-reports)
 when available. Use TestFlight for build-specific feedback.

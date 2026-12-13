@@ -17,8 +17,16 @@ asc validate --app "APP_ID" --version-id "VERSION_ID" --platform IOS --strict --
 If using a version string pass `--version "1.2.3"` instead of `--version-id`.
 Verify the intended build is processed, valid and attached. Inspect individual
 findings and coverage warnings. Strict validation can fail on warnings.
-If supported and an authorized web session is already available, `--deep`
-can check additional web-only state. Treat missing evidence as unverified.
+Check `asc validate --help` and add only relevant options to the exact version.
+
+- `--ipa "$IPA"` reads the iOS device families for iPad screenshot checks.
+  Match identity and build before using the export.
+- `--check-urls` requests public listing URLs. Skip for offline work and
+  private links. Review redirects, language and actual destination content.
+- `--deep` adds supported public API attachment checks and may use an
+  existing authorized Apple web session for privacy, subscriptions and
+  agreements. Treat missing evidence as unverified. Inspect the ordered
+  remedies without executing generated commands automatically.
 
 ## Diagnose the reported issue
 
@@ -107,7 +115,30 @@ with the matching singular relationships in `--include` and all pages.
 Resolve omissions before submitting. Adding items and submitting the whole
 draft are separate operations.
 
+## Investigate a rejection
+
+Use `asc review history --app "$APP_ID" --platform "$PLATFORM" --version "$VERSION" --paginate`
+to identify the attempt. Read the actual message, attachments and item
+status separately. A historical outcome cannot explain the rejection.
+Map each reviewer step to a device, locale, account state and build.
+Reproduce on the same release where possible, then check the
+[applicable guideline and product evidence](../../appstore-compliance-auditor/SKILL.md).
+Distinguish a metadata fix, a binary change and a missing explanation.
+
+Draft a concise reply addressing each point with the change, tested
+version, exact navigation and remaining limitations. Supply demo access
+only through the approved private channel. If disputing an observation,
+give reproducible counterevidence and the relevant rule. Sending a reply,
+appealing and resubmitting each need their own scope.
+
 ## Monitor and recover
+
+For a requested watch, `asc status --app "$APP_ID" --until review-done --timeout 2h`
+tracks the latest version. Use it only when that resolves to the requested
+target and adjust the timeout to the agreed window. Otherwise poll the
+exact submission with bounded backoff. On completion, rejection, timeout
+or target drift re-read the intended submission and its items. A timeout
+leaves the outcome pending. Never trigger a retry of the submission itself.
 
 ```bash
 asc submit status --id "SUBMISSION_ID"

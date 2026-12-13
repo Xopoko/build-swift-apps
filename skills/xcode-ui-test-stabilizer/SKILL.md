@@ -1,6 +1,6 @@
 ---
 name: xcode-ui-test-stabilizer
-description: Write or stabilize Xcode UI tests with XCUIApplication, accessibility identifiers and bounded waits.
+description: Write or stabilize Xcode UI tests with XCUIApplication, accessibility audits, stable identifiers and bounded waits.
 ---
 
 # Xcode UI Test Stabilizer
@@ -30,3 +30,24 @@ A successful manual tap leaves the test unverified.
 Use the [UI test playbook](references/ui-e2e-playbook.md) for wait patterns.
 For a new Xcode run with a known selector, [verify the result bundle](../../shared/test-plans.md)
 in the same invocation. For existing evidence, [query it directly](../../shared/build-evidence.md).
+
+## Accessibility audits
+
+Check SDK and runtime availability. In a UI test on the main actor, wait
+for the specific screen before [auditing it](https://developer.apple.com/documentation/accessibility/performing-accessibility-audits-for-your-app).
+For example, with a launched iOS app and the actual checkout identifier
+
+```swift
+guard #available(iOS 17.0, *) else { throw XCTSkip("Requires iOS 17") }
+guard app.buttons["checkout"].waitForExistence(timeout: 5) else {
+    XCTFail("Checkout did not load")
+    return
+}
+try app.performAccessibilityAudit()
+```
+
+Repeat at each material state including errors, sheets and large text.
+Inspect contrast, labels, clipping, hit regions and reading order. Keep
+the issue and screenshot for each failure. Scope any justified suppression
+to one known issue and element. Check VoiceOver navigation and Reduce Motion
+separately before evaluating [store claims](../appstore-compliance-auditor/references/journeys.md#accessibility).

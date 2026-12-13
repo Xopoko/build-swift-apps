@@ -1,0 +1,6 @@
+interface:
+  display_name: "App Store In-App Events"
+  short_description: "Prepare localized events and verify review items"
+  default_prompt: "Use $appstore-in-app-events to check event dates, localizations and deep links before review."
+policy:
+  allow_implicit_invocation: false

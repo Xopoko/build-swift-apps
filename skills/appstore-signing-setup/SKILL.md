@@ -1,6 +1,6 @@
 ---
 name: appstore-signing-setup
-description: "Configure App Store signing assets, bundle IDs, capabilities, distribution certificates and provisioning profiles."
+description: "Configure App Store signing assets, bundle IDs, capabilities, distribution certificates and provisioning profiles including Ad Hoc devices."
 ---
 
 # App Store Signing Setup
@@ -77,6 +77,18 @@ asc signing sync pull \
 ```
 
 For CI check support for `ASC_SIGNING_SYNC_PASSWORD`. Treat keychain import and profile installation as separate operations. Verify each target and report the certificate fingerprint, profile expiry and any unresolved entitlement mismatch.
+
+## Ad Hoc device coverage
+
+Read `asc devices list --paginate` for the selected team. Match the private
+UDID list against enabled devices. Check a valid distribution identity and
+an iOS Ad Hoc profile per signed target. Inspect the exported embedded
+profiles privately with `security cms -D -i "$PROFILE"` and confirm expiry,
+team, app ID, certificate, entitlements and every requested device in
+`ProvisionedDevices`. Flag unintended recipients. Registration and profile
+changes affect the Apple account. Only perform requested changes and verify
+again after [export](../appstore-archive-uploader/SKILL.md#ad-hoc-distribution).
+Report counts and gaps without identifiers.
 
 ## Notes
 

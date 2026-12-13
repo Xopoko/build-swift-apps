@@ -34,7 +34,11 @@ repeating work.
    signing use `python3 scripts/make_export_options.py --help` relative to this
    skill. Use `python3 scripts/appstore_preflight.py --help` to compare the
    archive with the IPA, record its checksum and optionally check public URLs.
-   Apple upload validation is a separate check.
+   For release audits run the [compliance checks](../appstore-compliance-auditor/SKILL.md)
+   against these exact products. Resolve structural failures before upload.
+   Record runtime or declaration gaps separately. For private device
+   delivery follow [Ad Hoc distribution](../appstore-archive-uploader/SKILL.md#ad-hoc-distribution)
+   and stop there. Apple upload validation is a separate check.
 5. For an authorized upload use `appstore-archive-uploader`. Track processing
    by build ID with `appstore-build-monitor`. Use `appstore-testflight-coordinator`
    for beta distribution and `appstore-review-readiness` for review actions.

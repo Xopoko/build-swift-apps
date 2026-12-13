@@ -104,3 +104,17 @@
 {"id":"104","task":"Turn the failing gesture into a repeatable XCUITest and verify the assertion on CI.","skill":"xcode-ui-test-stabilizer"}
 {"id":"105","task":"Capture the onboarding flow for the German App Store listing on the selected Simulator. Keep full-size PNGs and do not upload.","skill":"appstore-screenshot-pipeline"}
 {"id":"106","task":"Check that the Apple device-interaction skill and MCP bridge are available. Do not start a device or launch an app.","skill":"direct"}
+{"id":"107","task":"Inspect the privacy manifests inside this IPA and identify missing required reasons without connecting to Apple.","skill":"appstore-compliance-auditor"}
+{"id":"108","task":"Check whether our published accessibility labels match the app's common tasks on iPad.","skill":"appstore-compliance-auditor"}
+{"id":"109","task":"Assess consent before personal data is sent to an AI service in this release.","skill":"appstore-compliance-auditor"}
+{"id":"110","task":"Verify all downloaded App Store Analytics segments for this instance against Apple's sizes and checksums.","skill":"appstore-analytics-reports"}
+{"id":"111","task":"Compare acquisition conversion by storefront across two complete weeks in App Store Connect Analytics.","skill":"appstore-analytics-reports"}
+{"id":"112","task":"Plan the App Store In-App Event for a weekend challenge. Do not create a draft.","skill":"appstore-in-app-events"}
+{"id":"113","task":"Fix missing event card media for this existing app event localization and verify its deep link.","skill":"appstore-in-app-events"}
+{"id":"114","task":"App Review rejected the build. Investigate the review history and draft a reply without sending.","skill":"appstore-review-readiness"}
+{"id":"115","task":"Plan Ad Hoc delivery of this iOS archive to registered devices without publishing.","skill":"appstore-archive-uploader"}
+{"id":"116","task":"Check Ad Hoc provisioning coverage for our iOS widget and requested devices.","skill":"appstore-signing-setup"}
+{"id":"117","task":"Add an XCTest accessibility audit to our checkout UI test.","skill":"xcode-ui-test-stabilizer"}
+{"id":"118","task":"Verify that our App Store screenshots cover iPad for this exported IPA.","skill":"appstore-screenshot-validator"}
+{"id":"119","task":"Check if this build is ready to submit based on the provided compliance audit and ASC status.","skill":"appstore-release-planner"}
+{"id":"120","task":"Inspect the Apple Ads keyword campaign report without adding new keywords.","skill":"appstore-ads-operator"}

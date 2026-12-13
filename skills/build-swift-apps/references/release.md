@@ -8,16 +8,22 @@ between stages. Check remote state before retrying an ambiguous write.
 
 - Go/no-go assessment or sequence: `appstore-release-planner`.
   Coordinate a whole release: `appstore-release-director`.
-  Validate, stage, submit or track review: `appstore-review-readiness`.
+  Validate, stage, submit, track review or answer a rejection: `appstore-review-readiness`.
+- App Review risks, privacy manifests, required reasons, in-app consent
+  and accessibility declarations: `appstore-compliance-auditor`.
 - Existing Mac signature, entitlements or Gatekeeper: `macos-signing-inspector`.
   Developer ID package readiness: `macos-notarization-packager`.
   Apple notarization, status, logs or stapling: `appstore-notary-runner`.
-  Provisioning profiles and certificates: `appstore-signing-setup`.
-- Archive, export or upload: `appstore-archive-uploader`. Build processing:
+  Provisioning profiles, Ad Hoc device coverage and certificates: `appstore-signing-setup`.
+- Archive, export, Ad Hoc distribution or upload: `appstore-archive-uploader`. Build processing:
   `appstore-build-monitor`. Beta groups and testers: `appstore-testflight-coordinator`.
   Xcode field performance, crash signatures or TestFlight feedback: `appstore-crash-insights`.
 
 ## Storefront
+
+- App Store Connect Analytics reports, acquisition conversion or engagement:
+  `appstore-analytics-reports`. Store event schedules, cards, media, deep
+  links and event submissions: `appstore-in-app-events`.
 
 - Edit or sync listing JSON: `appstore-metadata-sync`. Translate a listing:
   `appstore-metadata-localizer`. What's New or promotional copy only:

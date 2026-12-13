@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0
+
+- Audit packaged privacy manifests, compare app and export plists, and
+  check reviewer journeys and accessibility claims against Apple guidance.
+- Verify Analytics report segments before interpreting store metrics.
+  Add In-App Event planning, localization, media and review workflows.
+- Improve submission diagnostics, rejection handling, review monitoring,
+  Ad Hoc distribution, iPad screenshot checks and XCTest accessibility audits.
+- Add offline regression tests and routing cases for 63 skills.
+
 ## 0.11.0
 
 - Use Apple's external `device-interaction` skill for interactive Simulator

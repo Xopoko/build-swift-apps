@@ -1,6 +1,6 @@
 ---
 name: appstore-archive-uploader
-description: "Build, export or upload an IPA or macOS PKG to App Store Connect. Includes version and build numbering."
+description: "Build, export or upload an IPA or macOS PKG to App Store Connect. Handle iOS Ad Hoc distribution and build numbering."
 ---
 
 # App Store Archive Uploader
@@ -58,6 +58,32 @@ asc publish testflight --app "APP_ID" --ipa "$IPA" --group "GROUP_ID" --wait
 asc publish appstore --app "APP_ID" --ipa "$IPA" --version "1.2.3" --wait
 asc publish appstore --app "APP_ID" --ipa "$IPA" --version "1.2.3" --wait --submit --confirm
 ```
+
+## Ad Hoc distribution
+
+For registered iOS devices check [profile coverage](../appstore-signing-setup/SKILL.md#ad-hoc-device-coverage)
+first. Use the local export above with the method supported by
+`xcodebuild -help` (current Xcode uses `release-testing`). Inspect the
+exported profiles and identity. When available use `asc distribute inspect --ipa "$IPA"`
+as an additional local check. Stop here for a local IPA request.
+
+For a requested private delivery via an existing S3-compatible destination,
+use an owner-only directory outside git. Review the existing configuration
+for the exact devices, signing identity, channel and storage destination.
+Keep credentials and signed links out of the config, logs and reports.
+
+```bash
+asc distribute plan --archive-path "$ARCHIVE" --config "$CONFIG" --plan "$PLAN" --state-dir "$STATE"
+```
+
+Read all account, export and storage effects. For a fully authorized plan
+use `asc distribute apply --plan "$PLAN" --confirm "$PLAN_HASH"`
+with its exact hash. Replan on drift. After interruption inspect
+`asc distribute status --run "$RUN" --state-dir "$STATE"` before considering
+`resume` on that same recoverable run. Verify the receipt and remote
+objects with `asc distribute verify --run "$RUN" --state-dir "$STATE"`.
+Report actual device installation only when independently observed.
+Sharing links or sending notifications requires separate scope.
 
 ## macOS App Store
 

@@ -21,6 +21,10 @@ decision. Distinguish readiness to stage from readiness to submit.
 3. Check required metadata and screenshots, review details and demo access,
    age rating, rights, privacy, encryption, pricing and availability. For
    digital goods and Game Center verify the applicable review items.
+4. For requested product checks use [compliance evidence](../appstore-compliance-auditor/SKILL.md).
+   Match the release candidate with the scan and tested build. Surface
+   blockers, missing privacy evidence and untested reviewer paths separately.
+   Confirm that the targeted submission has no unintended event or product items.
 
 ## First submission and new product types
 

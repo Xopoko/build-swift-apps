@@ -30,6 +30,11 @@ intact. Distinguish editorial opportunities from validation failures.
 - If the project already uses Astro MCP, query tracked terms, suggestions,
   rankings and relevant competitors for the target storefronts. Adding
   tracking changes external state and requires explicit scope.
+- For observed acquisition use [verified App Store Analytics](../appstore-analytics-reports/SKILL.md)
+  when available. Compare equal complete windows around the listing change
+  in the same storefront and traffic source. Flag paid campaigns, featuring
+  and concurrent releases. Avoid attributing a change to an individual
+  keyword without term-level evidence.
 - Label missing or estimated data. Avoid claims about how Apple tokenizes,
   weights or ranks specific terms.
 

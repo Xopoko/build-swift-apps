@@ -1,0 +1,6 @@
+interface:
+  display_name: "App Store Analytics"
+  short_description: "Verify analytics files and compare acquisition metrics"
+  default_prompt: "Use $appstore-analytics-reports to verify the weekly reports and compare conversion by storefront."
+policy:
+  allow_implicit_invocation: false

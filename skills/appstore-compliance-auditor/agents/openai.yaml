@@ -1,0 +1,6 @@
+interface:
+  display_name: "App Review Compliance"
+  short_description: "Audit shipped privacy files and reviewer journeys"
+  default_prompt: "Use $appstore-compliance-auditor to audit the release build for App Review risks without making changes."
+policy:
+  allow_implicit_invocation: false

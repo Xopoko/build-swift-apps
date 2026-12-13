@@ -15,6 +15,11 @@ current store requirements. Offline, report any unverified requirements.
    on each file. Compare the dimensions, format, color space and alpha with the
    intended slot. For an existing `asc` pipeline also check the device type
    with `asc screenshots sizes --all` and `asc screenshots validate --help`.
+   For ASC coverage on a matching iOS export use
+   [validation with the IPA](../appstore-review-readiness/references/appstore-review-readiness.md#readiness-checks).
+   Compare UIDeviceFamily, primary locale and actual delivered sets. A missing
+   export leaves iPad support uncertain. Check other locales independently.
+   For event placements use [In-App Events](../appstore-in-app-events/SKILL.md).
 3. For validation only, return per-file results and stop before making any changes. Local file checks do not require ASC credentials.
 4. For requested repairs, preserve originals and aspect ratio. Write converted copies to a new directory, then validate each copy and report remaining failures.
 5. For upload requests, follow [ASC operations](../../shared/asc/operations.md). Preview with `asc screenshots upload --dry-run` for the exact localization and device. Confirm replacement or deletion separately. Verify order and processing state after upload.

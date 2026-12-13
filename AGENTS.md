@@ -32,6 +32,9 @@ Use ASCII by default.
   optional references and scripts. Keep platform variants together when
   they share a workflow, as in `swiftui-view-architect` and
   `swiftui-liquid-glass-designer`. Resolve store IDs via `appstore-connect-cli`.
+  Keep App Review policy checks traceable to Apple. Test local compliance
+  and Analytics helpers with synthetic inputs. Never commit reports, real
+  app archives, signed URLs or raw account data.
   Share repeated logic in `shared/`.
   Keep `commands/` as thin entry points.
 - When adding, removing or renaming a skill, update its route, README table,

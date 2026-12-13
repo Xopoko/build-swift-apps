@@ -23,7 +23,9 @@ See [commands by stage](references/appstore-review-readiness.md) as needed.
    verify product and group versions in the same draft.
 4. Submit only the authorized items for the selected version. Reuse an
    existing review submission where possible. After rejection inspect the
-   message and rejected items first. Cancel only on an explicit cancellation
+   message and rejected items first. Use the
+   [response workflow](references/appstore-review-readiness.md#investigate-a-rejection). Cancel only on an explicit cancellation
    request for the identified submission.
-5. Verify the resulting submission and item states. Report IDs, observed
+5. Verify the resulting submission and item states. For an explicit watch
+   request use [bounded monitoring](references/appstore-review-readiness.md#monitor-and-recover). Report IDs, observed
    changes, pending decisions and anything that could not be verified.
