@@ -25,6 +25,8 @@ For early exits, inspect the crash report and unified logs filtered by
 process and launch time. Attach `lldb` to the intended PID for a backtrace
 when reproducible. For a running GUI without a window, check activation
 policy, scene creation and window visibility before changing app code.
+For LLDB expression failures with a moved binary, check
+[Swift modules and symbols](../../shared/swift-toolchain.md#debugging-a-copied-build).
 Use `macos-telemetry-probe` to instrument a specific action.
 
 Report the scheme/product, command, observed state or first failing step,

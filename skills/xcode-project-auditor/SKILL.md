@@ -5,7 +5,9 @@ description: Audit Xcode build settings, schemes, target dependencies and script
 
 # Xcode Project Auditor
 
-Use for project- and target-level build inefficiencies. Recommend first and require explicit approval before changing projects, schemes, or build settings.
+Trace a measured delay to the project, target or scheme that owns it.
+Preserve [language mode and isolation settings](../../shared/swift-toolchain.md)
+when comparing build performance across Swift 6 toolchains.
 
 ## Review
 
@@ -15,8 +17,8 @@ Use for project- and target-level build inefficiencies. Recommend first and requ
 - DerivedData churn, custom steps, fixed no-op rebuild overhead, codesign, validation, CopySwiftLibs
 - parallelization opportunities, explicit module settings, module maps, `DEFINES_MODULE`, and self-contained headers
 - `Planning Swift module`, asset catalog compilation, and `ExtractAppIntentsMetadata` timing
-- CocoaPods presence: note maintenance mode, assess SPM migration feasibility,
-  and avoid speculative Podfile or generated Pods-project tuning
+- Dependency managers and generated projects. Find the owning manifest
+  and measure integration overhead before recommending migration.
 - Xcode 16.4+ Task Backtraces for tasks that rerun unexpectedly
 
 When a finding depends on a setting, check the effective value for the affected target, configuration, and destination with `xcodebuild -showBuildSettings`. Read the project or xcconfig to locate its source before proposing an edit.

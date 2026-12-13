@@ -1,6 +1,6 @@
 interface:
   display_name: "Build Swift Apps"
-  short_description: "Develop, diagnose and release Swift apps"
+  short_description: "Develop, migrate, test and release Swift apps"
   default_prompt: "Use $build-swift-apps to fix this Swift app issue and verify it in the affected target."
 policy:
   allow_implicit_invocation: true

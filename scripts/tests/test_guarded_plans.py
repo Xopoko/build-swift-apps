@@ -87,6 +87,49 @@ class TestPlanTests(unittest.TestCase):
                 _, result = self.invoke(SWIFT, [(0, log)], 3)
                 self.assertEqual((result["stopped_at"], result["status"]), ("focus", "unknown"))
 
+    def test_swift_testing_can_cancel_or_warn_despite_a_passing_summary(self):
+        cancelled = "\u279c Test second() was cancelled after 0.01 seconds.\n"
+        _, result = self.invoke(SWIFT, [(0, cancelled + PASS.replace("1 test in", "2 tests in"))], 3)
+        self.assertIn("cancelled", result["skip"])
+        for notice in ("\u26a0\ufe0e Test bridge() recorded a warning at Suite.swift:5:1: An API was misused",
+                       "\u2501 Test checkout() recorded a known issue at Order.swift:2:1",
+                       "Test run with 1 test passed after 0.01 seconds with 2 warnings."):
+            with self.subTest(notice=notice):
+                _, result = self.invoke(SWIFT, [(0, PASS + notice)], 3)
+                self.assertEqual(result["status"], "unknown")
+                self.assertIn("Test ", result["diagnostic"])
+        self.invoke(SWIFT, [(0, "Dependency.swift:4: warning: deprecated\n" + PASS), (0, PASS)])
+
+    def test_swiftpm_multiple_products_preserve_earlier_matches_and_skip_nested_totals(self):
+        xctest = ("Test Suite 'Selected tests' started at 12:00.\n"
+                  "Test Case 'testOne' passed (0.01 seconds).\n"
+                  "Executed 1 test, with 0 failures\n"
+                  "Test Suite 'Selected tests' passed at 12:01.\n"
+                  "Executed 1 test, with 0 failures\n"
+                  "Test Suite 'Selected tests' started at 12:02.\n"
+                  "Test Suite 'Selected tests' passed at 12:03.\n"
+                  "Executed 0 tests, with 0 failures\n")
+        modern = ("Test run started.\nTest other() passed after 0.01 seconds.\n"
+                  "Test run with 1 test passed after 0.01 seconds.\n")
+        _, result = self.invoke(SWIFT, [(0, xctest), (0, xctest + modern * 2)])
+        self.assertEqual(result["counts"]["focus"], {"xctest": 1})
+        self.assertEqual(result["counts"]["suite"], {"xctest": 1, "swift_testing": 2})
+        for incomplete in ("Test run started.\n", "Test Suite 'All tests' started at 12:04.\n",
+                           "Test run started.\nTest run with 1 test passed after 0.01 seconds.\n"):
+            self.invoke(SWIFT, [(0, modern + incomplete)], 3)
+
+    def test_nested_xctest_summary_cannot_complete_a_truncated_run(self):
+        partial = ("Test Suite 'All tests' started at 12:00.\n"
+                   "Test Case 'testOne' passed (0.01 seconds).\n"
+                   "Test Suite 'FirstTests' passed at 12:01.\n"
+                   "Executed 1 test, with 0 failures\n")
+        for tail in ("Test Suite 'MoreTests' started at 12:02.\n",
+                     "Test Suite 'All tests' passed at 12:02.\n",
+                     "Test Suite 'All tests' failed at 12:02.\nExecuted 1 test, with 0 failures\n"):
+            with self.subTest(tail=tail):
+                _, result = self.invoke(SWIFT, [(0, partial + tail)], 3)
+                self.assertEqual(result["stopped_at"], "focus")
+
     def test_child_failure_and_final_uncertainty(self):
         for steps, exit_code in (([(143, PASS)], 143), ([(0, PASS), (1, "error: failed")], 1),
                                  ([(0, PASS), (0, "")], 3)):
@@ -135,6 +178,10 @@ class TestPlanTests(unittest.TestCase):
                 self.invoke(XCODE, [(0, "** TEST SUCCEEDED **"), (0, report)], 3)
         self.invoke(XCODE, [(0, "** TEST SUCCEEDED **"), (0, json.dumps(dict(COUNTS, failedTests=1)))], 1)
         self.invoke(XCODE, [(0, "** TEST SUCCEEDED **"), (127, "error: missing tool")], 127)
+        warning = dict(COUNTS, runtimeWarnings=[{"message": "private text"}])
+        _, result = self.invoke(XCODE, [(0, "** TEST SUCCEEDED **"), (0, json.dumps(warning))], 3)
+        self.assertIn("runtimeWarnings", result["diagnostic"])
+        self.assertNotIn("private text", json.dumps(result))
 
     def test_unknown_scope_rejected_and_preview_never_runs(self):
         for args in (SWIFT[:-2], SWIFT + ["--all"], SWIFT[:-1] + ["checkout"],

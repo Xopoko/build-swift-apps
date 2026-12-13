@@ -7,6 +7,17 @@ swift_plugin_has_xcode() {
     xcrun --find simctl >/dev/null 2>&1
 }
 
+swift_plugin_swift_version() {
+  local output
+  output="$("$@" --version 2>&1)" || return 1
+  # Some releases print a separate swift-driver version first.
+  if [[ "$output" =~ Swift[[:space:]]version[[:space:]]([0-9]+\.[0-9]+(\.[0-9]+)?) ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    return 1
+  fi
+}
+
 swift_plugin_has_test_summary() {
   command -v xcrun >/dev/null 2>&1 &&
     xcrun xcresulttool help get test-results summary >/dev/null 2>&1

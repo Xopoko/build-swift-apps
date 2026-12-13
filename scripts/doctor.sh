@@ -165,6 +165,29 @@ check_xcode_runtime() {
   fi
 }
 
+check_swift_compilers() {
+  local driver="" compiler="" xcode=""
+  if driver="$(swift_plugin_swift_version swift)"; then
+    result_ok swift "$driver on PATH"
+  else
+    result_missing required swift "Verify swift --version and the active toolchain."
+  fi
+  if compiler="$(swift_plugin_swift_version swiftc)"; then
+    result_ok swiftc "$compiler on PATH"
+  else
+    result_missing required swiftc "Verify swiftc --version on the build host."
+  fi
+  if xcode="$(swift_plugin_swift_version xcrun swiftc)"; then
+    result_ok "xcrun swiftc" "$xcode"
+  else
+    result_missing required "xcrun swiftc" "Check DEVELOPER_DIR and TOOLCHAINS."
+  fi
+  if [[ -n "$driver" && -n "$compiler" && -n "$xcode" &&
+        ( "$driver" != "$compiler" || "$compiler" != "$xcode" ) ]]; then
+    echo "  [note] Swift versions differ. Verify the compiler used by the target."
+  fi
+}
+
 check_node_runtime() {
   local profile="$1"
   if swift_plugin_has_node "$profile"; then
@@ -241,7 +264,7 @@ check_profile() {
       check_xcode_select
       check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
-      check_command swift required "Install Xcode or Swift toolchain."
+      check_swift_compilers
       if swift_plugin_has_test_summary; then
         result_ok "xcresulttool" "Test result summaries available"
       else

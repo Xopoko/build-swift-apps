@@ -1,290 +1,68 @@
-# Fix Patterns
+# Build optimization experiments
 
-Concrete before/after examples for each fix category. Reference this when applying approved changes to ensure consistency.
+Select one change from the measured bottleneck. Use the same scheme and
+toolchain before and after. Keep the uninstrumented build for the final
+comparison and run the affected tests.
 
-## Build Settings Fixes
+## Configuration
 
-### Debug Information Format (Debug)
+Try one build setting per invocation before editing the project.
+See [settings and tradeoffs](../../../shared/build-optimization/references/build-settings-best-practices.md).
+For example, measure compilation caching with
+`--extra-arg=COMPILATION_CACHE_ENABLE_CACHING=YES` in the benchmark helper.
+Check cache hits under the actual compiler and build configuration. A
+warm compilation cache and an incremental build reuse different work.
+Keep Debug symbols, required architectures, language mode and concurrency
+checks consistent.
 
-Before (`project.pbxproj`):
-```
-DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-```
+## Generated sources
 
-After:
-```
-DEBUG_INFORMATION_FORMAT = dwarf;
-```
+A script generating constants from JSON can declare the following build
+phase inputs and output.
 
-### Compilation Mode (Debug)
-
-Before:
-```
-SWIFT_COMPILATION_MODE = wholemodule;
-```
-
-After:
-```
-SWIFT_COMPILATION_MODE = singlefile;
+```text
+Input  $(SRCROOT)/scripts/generate-constants.sh
+Input  $(SRCROOT)/Config/constants.json
+Output $(DERIVED_FILE_DIR)/GeneratedConstants.swift
 ```
 
-### Enable Compilation Caching
+Have the generator avoid replacing byte-identical output. Verify the
+phase runs on a clean build and after changing either input. Check that
+a no-op rebuild skips it, deletion recreates it, and consumers compile
+the new output. For SwiftPM build-tool plugins, inspect the declared
+command inputs and outputs in the plugin implementation.
 
-Before (setting absent or):
-```
-COMPILATION_CACHE_ENABLE_CACHING = NO;
-```
+## Type-checking
 
-After:
-```
-COMPILATION_CACHE_ENABLE_CACHING = YES;
-```
+For a measured long expression, constrain one intermediate type. Here
+`value` and `threshold` are already `Double` and `items` is an array.
 
-### Enable Eager Linking (Debug)
-
-Before (setting absent):
-
-After:
-```
-EAGER_LINKING = YES;
-```
-
-## Script Phase Fixes
-
-### Add Configuration Guard
-
-Before:
-```bash
-# Upload dSYMs to crash reporter
-./scripts/upload-dsyms.sh
-```
-
-After:
-```bash
-# Upload dSYMs to crash reporter
-[[ "$CONFIGURATION" != "Release" ]] && exit 0
-./scripts/upload-dsyms.sh
-```
-
-### Add Input/Output Declarations
-
-When a script has no declared inputs or outputs, Xcode runs it on every build. Declare them in the build phase or use `.xcfilelist` files for long lists.
-
-Before (in Xcode build phase):
-```
-Input Files: (none)
-Output Files: (none)
-```
-
-After:
-```
-Input Files:
-  $(SRCROOT)/scripts/generate-constants.sh
-  $(SRCROOT)/Config/constants.json
-
-Output Files:
-  $(DERIVED_FILE_DIR)/GeneratedConstants.swift
-```
-
-## Source-Level Fixes
-
-### Add Explicit Type Annotations
-
-Before:
 ```swift
-let result = items.map { $0.value }.filter { $0 > threshold }.reduce(0, +)
+let values: [Double] = items.map { $0.value }
+let total = values.filter { $0 > threshold }.reduce(0, +)
 ```
 
-After:
+Check result type, overload choice, allocation and evaluation order.
+Avoid converting a lazy sequence to an array solely for a timing warning.
+For closures, preserve inferred actor isolation and sendability when
+introducing a type. With SwiftUI, verify state lifetime and dependencies
+after extracting an expensive builder branch.
+
+## Dependency graph
+
+If two features depend on each other through shared contracts, move only
+those contracts into a third target. This changes the package's
+`targets` array.
+
 ```swift
-let mapped: [Double] = items.map { $0.value }
-let filtered: [Double] = mapped.filter { $0 > threshold }
-let result: Double = filtered.reduce(0, +)
-```
-
-### Break Complex Expressions
-
-Before:
-```swift
-let config = try JSONDecoder().decode(
-    AppConfig.self,
-    from: Data(contentsOf: Bundle.main.url(forResource: "config", withExtension: "json")!)
-)
-```
-
-After:
-```swift
-let configURL: URL = Bundle.main.url(forResource: "config", withExtension: "json")!
-let configData: Data = try Data(contentsOf: configURL)
-let config: AppConfig = try JSONDecoder().decode(AppConfig.self, from: configData)
-```
-
-### Mark Classes Final
-
-Before:
-```swift
-class NetworkService {
-    func fetchData() async throws -> Data { ... }
-}
-```
-
-After:
-```swift
-final class NetworkService {
-    func fetchData() async throws -> Data { ... }
-}
-
-```
-
-Only apply when the class is not subclassed anywhere in the project. Search for `: NetworkService` and `class ... : NetworkService` before marking `final`.
-
-### Tighten Access Control
-
-Before:
-```swift
-class ViewModel {
-    var internalState: State = .idle
-    func processQueue() { ... }
-}
-```
-
-After:
-```swift
-class ViewModel {
-    private var internalState: State = .idle
-    private func processQueue() { ... }
-}
-```
-
-Apply `private` when the symbol is only used within the same declaration. Apply `fileprivate` when used within the same file but outside the declaration.
-
-### Extract SwiftUI Subviews
-
-Before:
-```swift
-struct ContentView: View {
-    var body: some View {
-        VStack {
-            HStack {
-                Image(systemName: "person")
-                Text(user.name)
-                Spacer()
-                Button("Edit") { showEdit = true }
-            }
-            List(items) { item in
-                HStack {
-                    Text(item.title)
-                    Spacer()
-                    Text(item.subtitle)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-```
-
-After:
-```swift
-struct ContentView: View {
-    var body: some View {
-        VStack {
-            UserHeaderView(user: user, showEdit: $showEdit)
-            ItemListView(items: items)
-        }
-    }
-}
-
-struct UserHeaderView: View {
-    let user: User
-    @Binding var showEdit: Bool
-
-    var body: some View {
-        HStack {
-            Image(systemName: "person")
-            Text(user.name)
-            Spacer()
-            Button("Edit") { showEdit = true }
-        }
-    }
-}
-
-struct ItemListView: View {
-    let items: [Item]
-
-    var body: some View {
-        List(items) { item in
-            ItemRowView(item: item)
-        }
-    }
-}
-
-struct ItemRowView: View {
-    let item: Item
-
-    var body: some View {
-        HStack {
-            Text(item.title)
-            Spacer()
-            Text(item.subtitle)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-```
-
-### Add Explicit Closure Return Types
-
-Before:
-```swift
-let handler = { value in
-    guard let result = try? process(value) else { return nil }
-    return result.transformed()
-}
-```
-
-After:
-```swift
-let handler: (InputType) -> OutputType? = { (value: InputType) -> OutputType? in
-    guard let result = try? process(value) else { return nil }
-    return result.transformed()
-}
-```
-
-## SPM Restructuring Fixes
-
-### Extract Shared Types to Lower-Layer Module
-
-Before (`Package.swift`):
-```swift
-.target(name: "FeatureA", dependencies: ["FeatureB"]),
-.target(name: "FeatureB", dependencies: ["FeatureA"]),
-```
-
-After:
-```swift
-.target(name: "SharedContracts", dependencies: []),
+.target(name: "SharedContracts"),
 .target(name: "FeatureA", dependencies: ["SharedContracts"]),
 .target(name: "FeatureB", dependencies: ["SharedContracts"]),
 ```
 
-Move the shared protocols and types into `SharedContracts` so both features depend downward instead of on each other.
-
-### Extract Interface Module
-
-Before:
-```swift
-.target(name: "Networking", dependencies: ["Models"]),
-.target(name: "FeatureA", dependencies: ["Networking"]),
-.target(name: "FeatureB", dependencies: ["Networking"]),
-```
-
-After:
-```swift
-.target(name: "NetworkingInterface", dependencies: []),
-.target(name: "Networking", dependencies: ["NetworkingInterface", "Models"]),
-.target(name: "FeatureA", dependencies: ["NetworkingInterface"]),
-.target(name: "FeatureB", dependencies: ["NetworkingInterface"]),
-```
-
-Feature modules compile against the lightweight interface without waiting for the full implementation to build.
+Verify imports, access control, platform conditions, traits, default
+isolation and package products. Measure the actual downstream work after
+changing one implementation and then a shared declaration. A new module
+can add packaging or linking costs. Check the
+[SwiftPM graph](../../swiftpm-build-inspector/references/spm-analysis-checks.md)
+before attributing any gain.

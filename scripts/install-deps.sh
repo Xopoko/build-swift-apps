@@ -214,7 +214,9 @@ install_xcode() {
   fi
   swift_plugin_has_xcode || ok=false
   command -v xcrun >/dev/null 2>&1 || ok=false
-  command -v swift >/dev/null 2>&1 || ok=false
+  swift_plugin_swift_version swift >/dev/null || ok=false
+  swift_plugin_swift_version swiftc >/dev/null || ok=false
+  swift_plugin_swift_version xcrun swiftc >/dev/null || ok=false
   command -v sips >/dev/null 2>&1 || ok=false
   command -v iconutil >/dev/null 2>&1 || ok=false
 
@@ -223,7 +225,7 @@ install_xcode() {
     return
   fi
 
-  require_manual xcode "Install full Xcode with simctl, then select Xcode with sudo xcode-select -s /Applications/Xcode.app/Contents/Developer when needed. macOS system tools sips and iconutil are also required for app icon export."
+  require_manual xcode "Select full Xcode with simctl. Check swift --version, swiftc --version and xcrun swiftc --version. The sips and iconutil system tools are required for app icon export."
 }
 
 install_git() {

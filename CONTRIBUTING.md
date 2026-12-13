@@ -33,6 +33,13 @@ On a Mac with Xcode, check the required tools for Apple and MCP workflows.
 Windows can run the portable Python tests with
 `python -m unittest discover -s scripts/tests`.
 
+The Swift compatibility jobs use pinned [official Swift images](https://hub.docker.com/_/swift)
+for 6.0.3 and 6.4.3. They build the migration guide's mixed-mode package
+and test that each module observes its own language mode. To reproduce
+with a compatible local SDK, run `python3 -B -m unittest -v scripts.tests.test_swift_toolchain`.
+The macOS job also exercises Xcode, preview exports and SDK-gated UI
+examples. Keep those tests on compatible Xcode and Swift combinations.
+
 ## Change a skill
 
 Keep each skill focused on one job. Link to shared material in

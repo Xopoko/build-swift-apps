@@ -5,14 +5,15 @@ description: Trace slow Swift compilation, type checking and module emission to 
 
 # Xcode Compile Profiler
 
-Use when compile time, type checking, or mixed-language compilation is the bottleneck. Recommend first; do not edit source or build settings without explicit approval.
+Reproduce the slow build with the same [toolchain and target settings](../../shared/swift-toolchain.md).
+Compare `swift_driver_settings` in the benchmark and diagnostic artifacts when
+language mode, actor isolation or the target triple could change the result.
 
 ## Rules
 
 - Start from `.build-benchmark/` artifacts or raw build timing output.
 - Prefer ad hoc diagnostic flags over persistent project edits.
-- Rank by expected wall-clock impact, not cumulative parallel compiler work.
-- If compile work is parallelized, label improvements as "Reduces compiler workload (parallel)" unless wait time should drop.
+- Rank by expected wall-clock impact. Parallel work can shrink without changing the critical path.
 - Separate code-level, project-level, and module-level recommendations.
 
 ## Inspect
@@ -20,12 +21,15 @@ Use when compile time, type checking, or mixed-language compilation is the bottl
 - clean and incremental `Build Timing Summary`
 - long `CompileSwiftSources`, per-file compile tasks, `SwiftEmitModule`, and `Planning Swift module`
 - mixed Swift/Objective-C boundaries, bridging headers, generated Swift-to-ObjC surfaces
-- diagnostics:
-  - `-Xfrontend -warn-long-expression-type-checking=<ms>`
-  - `-Xfrontend -warn-long-function-bodies=<ms>`
-  - `-Xfrontend -debug-time-function-bodies`
-  - `-driver-time-compilation` for Swift driver job timing
-  - `-Xfrontend -stats-output-dir -Xfrontend <path>`
+
+Check diagnostic options with `swiftc -help-hidden` and `swiftc -frontend -help-hidden`.
+Verify that diagnostic flags reach the intended target in the log.
+
+- `-Xfrontend -warn-long-expression-type-checking=<ms>`
+- `-Xfrontend -warn-long-function-bodies=<ms>`
+- `-Xfrontend -debug-time-function-bodies`
+- `-driver-time-compilation` for Swift driver job timing
+- `-Xfrontend -stats-output-dir -Xfrontend <path>`
 
 On the Mac, set `PLUGIN_ROOT` to the installed plugin directory. Resolve
 `UDID` for Simulator or use `platform=macOS`. Supply the actual project,
@@ -45,7 +49,11 @@ python3 "$PLUGIN_ROOT/shared/build-optimization/scripts/diagnose_compilation.py"
 
 ## Checks
 
-Investigate the code and modules the diagnostics identify. Try explicit types or simpler expressions for measured type-check hot spots. Check imports, bridging headers, and module options when the timing points to dependency or module work.
+Keep an instrumented build separate from the benchmark. A timing warning
+promoted to an error can fail the build. Inspect `severity` in the artifact's
+`warnings` array and treat failed runs as partial. Preserve warning policy.
+For a SwiftPM-only regression, profile the failing `swift build` command
+with the [matching CLI flags](references/code-compilation-checks.md).
 
 ## Output
 

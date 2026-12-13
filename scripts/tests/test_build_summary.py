@@ -81,6 +81,16 @@ raise SystemExit(65)
         self.assertIn("1 test", report["last_swift_testing"])
         self.assertEqual(self.output(lines, expected=1)["status"], "failed")
 
+    def test_mixed_xctest_and_swift_testing_notices_are_visible(self):
+        lines = ("Executed 1 test, with 0 failures\n"
+                 "\u26a0\ufe0e Test bridge() recorded a warning at Legacy.swift:4:1: Issue recorded\n"
+                 "\u2714 Test run with 1 test in 1 suite passed after 0.001 seconds with 2 warnings.")
+        report = self.output(lines, "test")
+        self.assertEqual(report["status"], "unknown")
+        self.assertIn("recorded a warning", report["test_notice"])
+        self.assertIn("2 warnings", report["last_swift_testing"])
+        self.assertIn("0 failures", report["last_xctest"])
+
     def test_untrusted_output_is_bounded_and_full_bytes_survive(self):
         report = self.invoke(sys.executable, "-c", r"""
 import os

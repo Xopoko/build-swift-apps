@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- Add Swift 6 migration guidance through 6.4.3 and a toolchain probe
+  for PATH, Xcode and SwiftPM target settings. Route 63 specialists.
+- Cover default actor isolation, upcoming features and async cleanup.
+  Use Swift 6.3 C exports in preview reloads with an older compiler fallback.
+- Update Swift Build profiling and package workflows. Account for multiple
+  test products, cancelled tests and XCTest interoperability warnings.
+
 ## 0.5.0
 
 - Apply HarnessMM guarded decision reuse to SwiftPM focus and suite runs

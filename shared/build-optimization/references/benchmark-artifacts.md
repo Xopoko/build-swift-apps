@@ -12,10 +12,19 @@ Check the return status and run counts before using an artifact. Failures exit n
 
 The `timing_summary_categories` represent cumulative task times from Xcode's Build Timing Summary. Xcode runs tasks in parallel. Use the build timeline when you need to know which tasks delayed completion.
 
+Benchmark schema 1.4 and diagnostic schema 1.2 include `swift_driver_settings`
+when a build ran. Each sample records up to 32 distinct combinations of
+observed Swift module, target triple, language mode, isolation, concurrency,
+upcoming features and explicit module flag. Different settings can explain
+duplicate work. Confirm the full invocation before changing a target.
+The helper inspects driver lines up to 262144 characters, retains up to
+32 upcoming features per variant and leaves response files unexpanded.
+Missing fields mean unobserved, including for no-op builds.
+
 See the [JSON schema](../schemas/build-benchmark.schema.json).
 
 For a standalone package, use `--package` in its root. Xcode infers the
 container from that directory. Check for competing project files first.
-Record `Package.resolved`, toolchain, scheme and destination for comparisons.
+Record `Package.resolved`, [toolchain](../../swift-toolchain.md), scheme and destination for comparisons.
 Inspect `preparation_failure` and its log if a preparation step failed.
 Keep raw logs and machine-specific artifact fields local.

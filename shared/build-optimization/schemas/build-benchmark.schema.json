@@ -12,7 +12,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0"]
+      "enum": ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"]
     },
     "created_at": {
       "type": "string",
@@ -175,6 +175,23 @@
         },
         "raw_log_path": {
           "type": "string"
+        },
+        "swift_driver_settings": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["module"],
+            "properties": {
+              "module": {"type": "string"},
+              "target": {"type": "string"},
+              "language_mode": {"type": "string"},
+              "strict_concurrency": {"type": "string"},
+              "default_isolation": {"type": "string"},
+              "upcoming_features": {"type": "array", "items": {"type": "string"}},
+              "explicit_module_build": {"type": "boolean"}
+            }
+          }
         },
         "timing_summary_categories": {
           "type": "array",

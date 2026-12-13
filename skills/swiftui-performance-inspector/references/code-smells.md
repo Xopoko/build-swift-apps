@@ -121,11 +121,11 @@ The same warning applies to legacy observation. Avoid having many descendants ob
 
 Use `@State` for view-owned state and derived values that intentionally belong to the view lifecycle. Do not move arbitrary expensive computation into `@State` unless you also define when and why it updates.
 
-Better alternatives:
-- precompute in the model or store
-- update derived state in response to a specific input change
-- memoize in a dedicated helper
-- preprocess on a background task before rendering
+Precompute in the model or store, or cache a value with an explicit
+invalidation key. For measured CPU work, check the
+[callee's isolation](../../swift-concurrency/references/isolation.md).
+An inherited main-actor task or a caller-isolated async function can
+still block rendering. Confirm the new execution context in a trace.
 
 ### `equatable()` is conditional guidance
 

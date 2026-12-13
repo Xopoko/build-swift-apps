@@ -34,4 +34,20 @@ fi
 grep -F '[missing] Xcode ' "$fixture_root/out" >/dev/null
 grep -F '[missing] node ' "$fixture_root/out" >/dev/null
 
+# Simulate a standalone Swift release alongside a different Xcode compiler.
+for tool in swift swiftc xcrun; do
+  cat >"$fixture_root/$tool" <<'SH'
+#!/usr/bin/env bash
+case "$1" in
+  --version) echo "swift-driver version: 1.2 Apple Swift version 6.4.3 (swift-6.4.3-RELEASE)" >&2 ;;
+  swiftc) echo "Apple Swift version 6.4.2 (swiftlang-6.4.2)" ;;
+  *) exit 1 ;;
+esac
+SH
+  chmod +x "$fixture_root/$tool"
+done
+PATH="$fixture_root:$PATH" bash "$doctor" --profile core >"$fixture_root/versions"
+grep -F '6.4.3 on PATH' "$fixture_root/versions" >/dev/null
+grep -F 'Swift versions differ' "$fixture_root/versions" >/dev/null
+
 echo "doctor tests passed"

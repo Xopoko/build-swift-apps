@@ -2,9 +2,20 @@
 
 Use `.task` for view-owned work that can stop when the view disappears. Use `.task(id:)` when a changed input must restart the work. Give a service or model ownership of work that must survive the view.
 
-Capture the input before suspension. Check cancellation again after a fetch, since services may return even after the task is cancelled. Treat an empty result as data and show a separate error state when a request fails.
+Capture the input before suspension. Validate both cancellation and input
+identity after a fetch. Services can ignore cancellation or throw their own
+cancellation error while the view's task remains live. Give that live task
+a terminal state. An empty result is valid data.
+
+This example uses SwiftUI's Observation integration (iOS 17 or macOS 14+).
+Inject an observable `@MainActor SearchClient` and return identifiable
+`SearchResult` values. If the client runs on another actor, pass Sendable
+snapshots across the boundary. Keep expensive synchronous work off the UI
+actor using the [target's isolation rules](../../skills/swift-concurrency/references/isolation.md).
 
 ```swift
+import SwiftUI
+
 @MainActor
 struct SearchView: View {
   enum SearchState {
@@ -53,8 +64,6 @@ struct SearchView: View {
       let items = try await client.search(requestedQuery)
       guard !Task.isCancelled, query == requestedQuery else { return }
       state = .results(items)
-    } catch is CancellationError {
-      return
     } catch {
       guard !Task.isCancelled, query == requestedQuery else { return }
       state = .failed

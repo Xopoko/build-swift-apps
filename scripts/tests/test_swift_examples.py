@@ -21,14 +21,14 @@ def snippet(path, declaration):
 
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("xcrun"), "Apple SDKs required")
 class SwiftExampleTests(unittest.TestCase):
-    def typecheck(self, sdk, platform_version, code):
+    def typecheck(self, sdk, platform_version, code, flags=()):
         def query(flag):
             return subprocess.check_output(["xcrun", "--sdk", sdk, flag], text=True).strip()
 
         if int(query("--show-sdk-version").split(".")[0]) < 26:
             self.skipTest("Examples require SDK 26 or newer")
         result = subprocess.run(
-            ["xcrun", "swiftc", "-typecheck", "-parse-as-library", "-swift-version", "6",
+            ["swiftc", "-typecheck", "-parse-as-library", "-swift-version", "6", *flags,
              "-sdk", query("--show-sdk-path"), "-target", platform.machine() + "-" + platform_version, "-"],
             input=code, capture_output=True, text=True,
         )
@@ -75,4 +75,78 @@ for invalid in [good + "/edit", good + "?extra", "https://example.com/books%2F\(
   precondition(bookID(from: URL(string: invalid)!) == nil)
 }
 """, encoding="utf-8")
-            subprocess.run(["xcrun", "swift", str(path)], cwd=temp, check=True)
+            subprocess.run(["swift", str(path)], cwd=temp, check=True)
+
+    def test_intent_entities_and_services_under_both_isolation_defaults(self):
+        intents = "skills/ios-intents-architect/references/code-templates.md"
+        code = """
+import Foundation
+enum AppTab { case inbox, projects, settings }
+struct Workspace: Sendable { let id: String; let name: String }
+struct Project: Sendable { let id: String; let name: String }
+actor WorkspaceStore {
+    static let shared = WorkspaceStore()
+    func workspaces(matching identifiers: [String]) throws -> [Workspace] { [] }
+    func recentWorkspaces() throws -> [Workspace] { [] }
+    func currentWorkspace() throws -> Workspace? { nil }
+}
+actor ProjectStore {
+    static let shared = ProjectStore()
+    func projects(in identifier: String) throws -> [Project] { [] }
+}
+actor ItemService {
+    static let shared = ItemService()
+    func createItem(title: String, workspaceID: String) throws {}
+}
+actor AttachmentImporter {
+    static let shared = AttachmentImporter()
+    func importFile(at url: URL) throws {}
+}
+"""
+        for declaration in ("struct OpenComposerIntent", "class AppIntentRouter", "enum SectionIntentValue",
+                            "struct CreateItemIntent", "struct WorkspaceEntity", "struct ProjectEntity",
+                            "struct AppShortcuts", "struct ImportAttachmentIntent"):
+            code += snippet(intents, declaration)
+        for isolation in ("nonisolated", "MainActor"):
+            with self.subTest(isolation=isolation):
+                self.typecheck("iphonesimulator", "apple-ios26.0-simulator", code,
+                               ["-default-isolation", isolation])
+
+    def test_ios_application_in_swift_6(self):
+        source = snippet("skills/ios-swiftui-architect/references/app-wiring.md", "struct ReaderApp")
+        self.typecheck("iphonesimulator", "apple-ios18.0-simulator", source)
+
+    def test_continuous_observation_lifetime(self):
+        version = subprocess.check_output(["swiftc", "--version"], text=True, stderr=subprocess.STDOUT)
+        compiler = re.search(r"Swift version (\d+)\.(\d+)", version)
+        if not compiler or tuple(map(int, compiler.groups())) < (6, 4):
+            self.skipTest("Continuous observation requires Swift 6.4")
+        source = snippet("shared/swiftui/state-ownership.md", "func observeCount")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "ObservationCheck.swift"
+            path.write_text(source + """
+@main
+struct Check {
+    @MainActor static func main() async {
+        if #available(macOS 27, *) {
+            let count = ItemCount()
+            let (values, continuation) = AsyncStream<Int>.makeStream()
+            let token = observeCount(count) { continuation.yield($0) }
+            var iterator = values.makeAsyncIterator()
+            let initial = await iterator.next()
+            precondition(initial == 0)
+            count.value = 2
+            let change = await iterator.next()
+            precondition(change == 2)
+            token.cancel()
+            continuation.finish()
+        }
+    }
+}
+""", encoding="utf-8")
+            program = Path(temp) / "check"
+            result = subprocess.run(["swiftc", "-parse-as-library", "-swift-version", "6",
+                                     "-target", platform.machine() + "-apple-macosx14.0",
+                                     str(path), "-o", program], capture_output=True, text=True, timeout=90)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            subprocess.run([program], timeout=15, check=True)

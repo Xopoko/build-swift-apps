@@ -14,7 +14,8 @@ python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus 'CartTests/testTotal'
 Both filters are SwiftPM regular expressions. Confirm them with `swift test list`
 when necessary. Substitute `--all` for `--suite PATTERN` only for an explicitly
 chosen full package run. A passing case and positive summary must agree.
-A skip, error or empty selection stops the run. The second command keeps
+Skips, reported cancellations, Swift Testing warnings, known issues, errors
+and empty selections stop the run. The second command keeps
 the same configuration and SwiftPM's incremental build checks.
 
 ## Xcode
@@ -30,15 +31,17 @@ Use `--all` in place of `--only ID` for the whole plan. The default runs
 `xcodebuild test` and reads the new bundle with `xcresulttool`. Add
 `--split-build` only for a separate `build-for-testing` and
 `test-without-building` workflow. Both use identical settings.
+Inspect any `runtimeWarnings` before treating a passing bundle as clean.
+The helper returns inconclusive evidence when these warnings are present.
 
 ## Reading the result
 
 Append `--dry-run` to preview the command arguments and conditions. Each
 real invocation creates a fresh private directory. The JSON `trace` points
 to the plan, step results and raw log paths. On failure, the first diagnostic
-is shown inline when available. SwiftPM counts show the last
-summary per framework. Xcode counts come from the bundle. Verify case
-identities in the logs or bundle when they matter.
+is shown inline when available. SwiftPM counts combine [reported runs](build-evidence.md)
+per framework. Xcode counts come from the bundle. Confirm the selected cases
+and parameter coverage independently when they matter.
 
 Exit 0 confirms both the run and its evidence. A failed command keeps its
 exit code. With successful commands, exit 1 indicates a failed bundle and

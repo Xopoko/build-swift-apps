@@ -16,6 +16,9 @@ configuration and destination that reproduced the issue.
 - **Assertion or crash.** Isolate the first failed expectation or crashing
   frame. Trace inputs through fixtures, shared state and actor boundaries.
   Check entitlements or permissions when the host behaves differently.
+- **Unexpected pass.** Look for cancellations, recorded warnings and known
+  issues. A Swift 6.4 package's tools version can change how XCTest failures
+  surface inside Swift Testing. Check [interop and per-case repetition](../swift-testing/references/swift-testing-versions.md).
 - **Intermittent failure.** Compare an isolated rerun with the original suite
   order and parallelism. Check timeouts, shared files, clocks and uncancelled
   work. Preserve the initial failure even when a retry passes.
@@ -23,7 +26,8 @@ configuration and destination that reproduced the issue.
 Reproduce with `swift test --filter 'Suite/testName'` (a regular expression)
 or `xcodebuild test` with `-only-testing:Target/Suite/testName`. Use the
 [summary helper and result bundle queries](../../shared/build-evidence.md)
-for noisy runs. SwiftPM also supports `--xunit-output` for XML reports.
+for noisy runs. When both frameworks run, check for a separate Swift
+Testing XML report beside the requested `--xunit-output` path.
 
 After a fix, rerun the case and affected suite within the requested scope.
 Use a [guarded run](../../shared/test-plans.md) when both filters are known

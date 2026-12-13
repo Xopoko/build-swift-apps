@@ -3,6 +3,9 @@
 These snippets target an iOS 26+ app with Swift 6. Replace sample services
 and records with the app's own isolated services and Sendable data. Check
 target membership, actor isolation and metadata extraction in the app build.
+Under Swift 6.2+ check the [default actor of each target](../../../shared/swift-toolchain.md).
+Keep UI handoffs on the main actor. Send values across service boundaries.
+An app extension can have a different isolation default and process lifetime.
 
 ## Open-app handoff intent
 

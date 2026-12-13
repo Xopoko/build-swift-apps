@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -17,8 +18,11 @@ HELPER = Path(__file__).resolve().parents[2] / "shared/test_plan.py"
 class NativeTestPlanTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if subprocess.run(["swift", "--version"], capture_output=True, timeout=15).returncode:
+        version = subprocess.run(["swift", "--version"], capture_output=True, text=True, timeout=15)
+        if version.returncode:
             raise unittest.SkipTest("Active Swift toolchain required")
+        match = re.search(r"Swift version (\d+)\.(\d+)", version.stdout + version.stderr, re.I)
+        cls.swift = tuple(map(int, match.groups())) if match else (0, 0)
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -29,7 +33,8 @@ class NativeTestPlanTests(unittest.TestCase):
         tests = self.package / "Tests/SampleTests"
         sources.mkdir(parents=True)
         tests.mkdir(parents=True)
-        (self.package / "Package.swift").write_text("""// swift-tools-version: 5.9
+        tools = "6.0" if self.swift >= (6, 0) else "5.9"
+        (self.package / "Package.swift").write_text(f"""// swift-tools-version: {tools}
 import PackageDescription
 let package = Package(
     name: "Sample",
@@ -71,14 +76,33 @@ final class UnavailableTests: XCTestCase {
         return steps, receipts
 
     def test_swiftpm_scope_and_inconclusive_filters(self):
-        steps, receipts = self.invoke("swiftpm", "--focus", "testOne", "--suite", "LegacyTests")
+        suite_filter = "LegacyTests"
+        if self.swift >= (6, 0):
+            suite_filter += "|ModernTests"
+            (self.package / "Tests/SampleTests/Modern.swift").write_text("""import Testing
+
+struct ModernTests {
+    @Test(arguments: [1, 2]) func positive(value: Int) { #expect(value > 0) }
+}
+
+#if compiler(>=6.3)
+@Test func interrupted() throws { try Test.cancel() }
+#endif
+""", encoding="utf-8")
+        steps, receipts = self.invoke("swiftpm", "--focus", "testOne", "--suite", suite_filter)
         self.assertEqual(len(steps), 2)
         focused, suite = (Path(r["log"]).read_text(encoding="utf-8") for r in receipts)
         self.assertIn("testOne", focused)
         self.assertNotIn("testTwo", focused)
         self.assertIn("testTwo", suite)
+        if self.swift >= (6, 0):
+            self.assertIn("positive", suite)
+            self.assertEqual(receipts[1]["last_counts"], {"xctest": 2, "swift_testing": 1})
 
-        for focus in ("DefinitelyMissing", "testUnavailable"):
+        inconclusive = ["DefinitelyMissing", "testUnavailable"]
+        if self.swift >= (6, 3):
+            inconclusive.append("positive|interrupted")
+        for focus in inconclusive:
             with self.subTest(focus=focus):
                 steps, receipts = self.invoke(
                     "swiftpm", "--focus", focus, "--suite", "LegacyTests", expected=3,

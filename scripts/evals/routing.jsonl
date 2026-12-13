@@ -26,3 +26,8 @@
 {"id":"26","task":"Prepare our Android Play Store release notes. The iOS app is out of scope.","skill":"none"}
 {"id":"27","task":"Add a single localized string in this Swift app using the existing string catalog.","skill":"direct"}
 {"id":"28","task":"Explain what optional chaining means in Swift in two sentences.","skill":"direct"}
+{"id":"29","task":"Move our Xcode targets to Swift 6 mode one by one while the shared library stays in Swift 5.","skill":"swift-migration"}
+{"id":"30","task":"Why does swift --version show 6.4.3 locally while CI and my Xcode build report 6.4.2? Compare before touching the project.","skill":"swift-migration"}
+{"id":"31","task":"Fix a Sendable diagnostic after enabling MainActor by default. Keep the current mode and flags.","skill":"swift-concurrency"}
+{"id":"32","task":"After the package switched to Swift Build our incremental builds regressed. Compare the package graph and engine cost.","skill":"swiftpm-build-inspector"}
+{"id":"33","task":"A shared XCTAssert helper inside @Test warns and returns success. Convert it so failed expectations fail the unit test.","skill":"swift-testing"}

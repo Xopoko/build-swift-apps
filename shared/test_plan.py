@@ -118,6 +118,9 @@ def bundle_summary(log):
     result = {"counts": {k: data[k] for k in fields}}
     if data["failedTests"] or data.get("result") == "Failed":
         result["status"] = "failed"
+    elif data.get("runtimeWarnings"):
+        # A Swift Testing warning can be present in an otherwise passing bundle.
+        result["diagnostics"] = ["Inspect runtimeWarnings in the result bundle."]
     elif (data.get("result") == "Passed" and data["totalTestCount"] == data["passedTests"] > 0
           and not data["skippedTests"] and not data["expectedFailures"] and not data.get("testFailures")):
         result["status"] = "tests-complete"
@@ -175,7 +178,7 @@ def execute(steps, directory):
     last = receipts[-1]
     result = {"status": last["status"], "trace": str(trace)}
     # Xcode console counts can be per target. Prefer the verified bundle totals.
-    counts = {r["id"]: r.get("counts") or r.get("last_counts") for r in receipts
+    counts = {r["id"]: r.get("counts") or r.get("reported_counts") or r.get("last_counts") for r in receipts
               if "counts" in r or (r["id"] in ("focus", "suite") and "last_counts" in r)}
     if counts:
         result["counts"] = counts
@@ -185,6 +188,8 @@ def execute(steps, directory):
             result["skip"] = last["skip"]
         if last.get("diagnostics"):
             result["diagnostic"] = last["diagnostics"][0]
+        elif "test_notice" in last:
+            result["diagnostic"] = last["test_notice"]
         return result, last["exit"] or (1 if last["status"] == "failed" else 3)
     return result, 0
 

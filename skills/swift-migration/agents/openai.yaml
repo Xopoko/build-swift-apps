@@ -1,0 +1,6 @@
+interface:
+  display_name: "Swift Migration"
+  short_description: "Upgrade Swift and diagnose toolchain mismatches"
+  default_prompt: "Use $swift-migration to compare local and CI Swift settings, migrate the affected targets and verify compatibility."
+policy:
+  allow_implicit_invocation: false

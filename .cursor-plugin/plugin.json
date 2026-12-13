@@ -1,8 +1,8 @@
 {
   "name": "build-swift-apps",
   "displayName": "Build Swift Apps",
-  "version": "0.5.0",
-  "description": "Build, test, profile and release Swift apps with SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
+  "version": "0.6.0",
+  "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "author": {
     "name": "Build Swift Apps Maintainers",
     "url": "https://github.com/Xopoko"
@@ -72,6 +72,7 @@
     "skills/macos-view-architect",
     "skills/macos-window-architect",
     "skills/swift-concurrency",
+    "skills/swift-migration",
     "skills/swift-testing",
     "skills/swiftpm-build-inspector",
     "skills/swiftui-performance-inspector",

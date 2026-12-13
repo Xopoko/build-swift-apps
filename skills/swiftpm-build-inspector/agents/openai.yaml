@@ -1,6 +1,6 @@
 interface:
   display_name: "SwiftPM Build Inspector"
-  short_description: "Find costly SwiftPM dependencies and plugins"
-  default_prompt: "Use $swiftpm-build-inspector to identify unnecessary package rebuilds from these build logs."
+  short_description: "Explain SwiftPM regressions and package rebuilds"
+  default_prompt: "Use $swiftpm-build-inspector to trace repeated package builds to the engine, target settings or dependency graph."
 policy:
   allow_implicit_invocation: false

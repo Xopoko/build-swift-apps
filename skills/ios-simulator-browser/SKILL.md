@@ -38,6 +38,9 @@ Use the launcher for `PreviewProvider` or `#Preview` in a regular target
 exported by an automatic or static library. Dynamic-only products cannot
 hot reload. The launcher creates an external host project with a pinned
 SnapshotPreviews dependency. Keep the app's project and manifest intact.
+The host and reload library must agree on their C symbols. The template
+uses `@c` with Swift 6.3+ and keeps its earlier spelling for older
+compilers. Rebuild both sides after changing the [toolchain](../../shared/swift-toolchain.md).
 
 Set `PLUGIN_ROOT` to the installed plugin directory. Run on the Simulator Mac.
 

@@ -12,12 +12,14 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 63 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 64 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
 ## What it does
 
+- Compare the Swift compilers used by Xcode, SwiftPM and CI. Migrate
+  targets to Swift 6 while preserving compatibility with existing clients.
 - Fix Swift isolation errors, reproduce actor races and write Swift Testing
   or XCTest regression tests.
 - Build and run on Simulator, inspect the UI and logs, or run SwiftUI package
@@ -83,6 +85,15 @@ name the skill in your prompt. In Claude Code, call a skill with
 > Use `xcode-build-strategist` to measure clean and incremental builds.
 > Recommend changes based on the timing data.
 
+> Use `swift-migration` to explain why our package builds on Swift 6.4.3
+> but fails under Xcode. Keep the current deployment minimum.
+
+The [Swift 6 guide](shared/swift-toolchain.md) separates compiler builds,
+language modes, package tools versions and deployment targets. From the
+plugin directory, compare PATH and Xcode using
+`python3 shared/swift_toolchain.py`. For [release-specific checks](skills/swift-migration/references/versions.md)
+choose the features supported by the actual target.
+
 For large logs, run the [build summary helper](shared/build-evidence.md)
 from the app's working directory. Set `PLUGIN_ROOT` to this plugin's
 absolute directory.
@@ -120,7 +131,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 | Skill | Purpose |
 | --- | --- |
 | `build-swift-apps` | Route broad or ambiguous Swift and Apple-platform work to the right focused skill. |
-| `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and Swift 6 migration issues. |
+| `swift-migration` | Upgrade Swift, compare Xcode and CI toolchains and migrate language modes per target. |
+| `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and data races. |
 | `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
 | `macos-runtime-debugger` | Build, launch, log, and debug local macOS apps and desktop executables. |
 | `macos-swiftpm-runner` | Build, run, and test SwiftPM-first macOS packages and command-line tools. |

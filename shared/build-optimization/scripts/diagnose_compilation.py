@@ -13,11 +13,11 @@ from typing import Dict, List
 
 from benchmark_builds import (
     add_build_arguments, artifact_name, build_identity, command_base,
-    parse_build_arguments, run_command, save_log,
+    parse_build_arguments, run_command, save_log, swift_driver_settings,
 )
 
 _TYPECHECK_RE = re.compile(
-    r"^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): warning: "
+    r"^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): (?P<severity>warning|error): "
     r"(?P<kind>expression|[a-z -]+ '(?P<name>.+)') "
     r"took (?P<ms>\d+)ms to type-check \(limit: \d+ms\)"
 )
@@ -41,11 +41,14 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Add -Xfrontend -stats-output-dir to collect detailed compiler statistics.",
     )
-    return parse_build_arguments(parser)
+    args = parse_build_arguments(parser)
+    if args.threshold < 1:
+        parser.error("--threshold must be at least 1 millisecond")
+    return args
 
 
 def parse_diagnostics(output: str) -> List[Dict]:
-    """Extract type-checking warnings from xcodebuild output."""
+    """Include timing warnings promoted to errors by the project's warning policy."""
     warnings: List[Dict] = []
     seen = set()
     for raw_line in output.splitlines():
@@ -53,7 +56,7 @@ def parse_diagnostics(output: str) -> List[Dict]:
         if not match:
             continue
         kind = "expression" if match.group("kind") == "expression" else "function-body"
-        key = (match.group("file"), match.group("line"), match.group("col"), kind)
+        key = (match.group("file"), match.group("line"), match.group("col"), kind, match.group("severity"))
         if key in seen:
             continue
         seen.add(key)
@@ -64,6 +67,7 @@ def parse_diagnostics(output: str) -> List[Dict]:
                 "column": int(match.group("col")),
                 "duration_ms": int(match.group("ms")),
                 "kind": kind,
+                "severity": match.group("severity"),
                 "name": match.group("name") or "",
             }
         )
@@ -80,7 +84,7 @@ def main() -> int:
     artifact_path = output_dir / f"{artifact_stem}-diagnostics.json"
     base = command_base(args, args.derived_data_path)
     artifact = {
-        "schema_version": "1.1.0",
+        "schema_version": "1.2.0",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "type": "compilation-diagnostics",
         "build": build_identity(args),
@@ -130,13 +134,15 @@ def main() -> int:
     log_path = output_dir / f"{artifact_stem}-diagnostics.log"
     save_log(log_path, result)
 
-    warnings = parse_diagnostics(result.stdout + result.stderr)
+    output = result.stdout + "\n" + result.stderr
+    warnings = parse_diagnostics(output)
 
     artifact.update({
         "exit_code": result.returncode,
         "build_duration_seconds": elapsed,
         "build_success": result.returncode == 0,
         "raw_log_path": str(log_path),
+        "swift_driver_settings": swift_driver_settings(output),
         "warnings": warnings,
         "summary": {
             "total_warnings": len(warnings),
@@ -158,7 +164,7 @@ def main() -> int:
         print(f"Build failed in {elapsed}s. Diagnostics may be partial. See {log_path}", file=sys.stderr)
     else:
         print(f"Build succeeded in {elapsed}s")
-    print(f"Captured {len(warnings)} type-check warnings above {threshold}ms threshold\n")
+    print(f"Captured {len(warnings)} type-check diagnostics above {threshold}ms threshold\n")
 
     if warnings:
         print(f"{'Duration':>10}  {'Kind':<15}  {'Location'}")

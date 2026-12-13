@@ -28,7 +28,8 @@ browser mirror or SwiftUI previews, pass the UDID to `ios-simulator-browser`.
   bounded wait. Recheck the target before using coordinates.
 - Read the returned runtime log path if present. For a reproducible crash,
   attach to the chosen app with `debug_attach_sim`, inspect `debug_stack`
-  while paused, then resume and detach when done.
+  while paused, then resume and detach when done. If Swift expression
+  evaluation fails, [check module paths](../../shared/swift-toolchain.md#debugging-a-copied-build).
 
 ## Native Mac fallback
 

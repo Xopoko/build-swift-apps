@@ -1,104 +1,42 @@
-# Code Compilation Checks
+# Measure Swift compilation
 
-Use this reference when a build benchmark shows compilation dominating build time.
+## Preserve the failing build path
 
-## Primary Evidence Sources
+For Xcode use the diagnostic helper with a dedicated DerivedData directory.
+For a SwiftPM CLI package, keep the same build system, SDK, target, traits
+and configuration. This example adds diagnostic flags to a target build
+in an isolated scratch directory.
 
-- `xcodebuild -showBuildTimingSummary`
-- build log compile tasks
-- `-warn-long-function-bodies`
-- `-warn-long-expression-type-checking`
-- `-debug-time-function-bodies` (unfiltered per-function timing)
-- `-driver-time-compilation` (Swift driver job timing)
-- `-stats-output-dir` (detailed compiler statistics as JSON)
+```bash
+swift build --target Shop --scratch-path "$DIAGNOSTIC_SCRATCH" -v \
+  -Xswiftc -Xfrontend -Xswiftc -warn-long-expression-type-checking=100 \
+  -Xswiftc -Xfrontend -Xswiftc -warn-long-function-bodies=100
+```
 
-## Triage Questions
+Set `DIAGNOSTIC_SCRATCH` to a separate writable directory first. Inspect
+the verbose driver invocation for the flags and confirm a source compile
+actually ran. A cached result, no-op build or suppressed warning can give
+an empty report. The output format differs by build system and toolchain.
+A standalone `swiftc -typecheck` reproduction needs the original imports,
+SDK, platform, language mode and feature settings.
 
-1. Is one file or expression dominating compile time?
-2. Is the issue mostly Swift type-checking, mixed-language bridging, or header import churn?
-3. Are multiple files in the same module paying the same module-setup cost repeatedly?
-4. Which targets spend time in `SwiftEmitModule` for representative changes? Compare the module variants and dependencies before proposing a split.
-5. Does `Planning Swift module` dominate incremental builds? If modules are replanned but no compiles are scheduled, build inputs are being invalidated unexpectedly.
+## Match the measurement to a fix
 
-## Checklist
+| Observation | Investigate | Verify |
+| --- | --- | --- |
+| Slow expression or function | Narrow overloaded operators, give ambiguous closures a result type, or split an expensive chain at a typed boundary | Compare the same expression and its enclosing function across several compiles |
+| SwiftUI result builder | Isolate one expensive branch, preserving state ownership and view identity | Check compilation, navigation and state lifetime |
+| Module planning without compiles | Trace invalidated script inputs, tool or SDK changes and generated files | Compare unchanged builds and a real source edit |
+| Repeated scans or module emission | Compare actual target triples, language modes, feature flags, module maps and bridging headers | Confirm which variants the target needs and which gate later work |
+| Expensive Swift macro | Separate building the host plugin from expanding it in a target | Compare host and target task times and a representative incremental build |
 
-### Explicit typing
+## Avoid false improvements
 
-- Add explicit property or local variable types when initialization expressions are complex.
-- Prefer intermediate typed variables over one giant inferred expression.
-
-### Expression simplification
-
-- Break long chains into smaller expressions.
-- Split complex result-builder code into smaller helpers or subviews.
-- Replace nested ternaries or overloaded generic chains with simpler steps.
-
-### Delegate typing
-
-- Avoid `AnyObject?` or overly generic delegate surfaces.
-- Prefer a named delegate protocol so the compiler has a narrower lookup space.
-
-### Objective-C and Swift bridging
-
-- Keep the Objective-C bridging header narrow.
-- Move internal-only Objective-C declarations out of the bridging surface.
-- Mark Swift members `private` when they do not need Objective-C visibility.
-
-### Framework-qualified imports
-
-- Prefer `#import <Framework/Header.h>` or module imports when a module map exists.
-- Watch for textual includes that defeat module-cache reuse.
-
-### Access control and dispatch optimization
-
-- Mark classes not intended for subclassing as `final`. This eliminates virtual dispatch overhead and lets the compiler de-virtualize method calls, reducing both compile and runtime cost.
-- Use `private` or `fileprivate` for properties and methods not used outside their declaration or file. Narrower visibility reduces the compiler's symbol search space.
-- Prefer `internal` (the default) over `public` unless the symbol genuinely crosses module boundaries. Wider access forces the compiler to consider more call sites.
-
-### Value types over reference types
-
-- Prefer `struct` and `enum` over `class` when reference semantics are not needed. Value types are simpler for the compiler to reason about and do not require vtable dispatch.
-- When a class exists solely to group data without identity semantics, convert it to a struct.
-
-### SwiftUI view decomposition
-
-- Extract subviews into dedicated `struct View` types instead of using `@ViewBuilder` helper properties. Separate structs reduce the type-checker scope per `body` property.
-- Use the measured warning to identify the expensive expression, then rerun the same diagnostic build after extracting it.
-
-### Closure and chain patterns
-
-- Avoid long method chains like `.map().flatMap().filter().reduce()` without intermediate type annotations. Each link in the chain multiplies the type-checker's candidate set.
-- Break complex closures into named functions with explicit parameter and return types.
-- Add explicit return types to closures passed to generic functions so the compiler does not need to infer them from context.
-
-### Generic constraint complexity
-
-- Minimize deeply nested generic constraints (e.g., `where T: Collection, T.Element: Comparable, T.Element.SubSequence: ...`). Each additional constraint widens the compiler's search space.
-- Use type aliases to flatten complex generic stacks into readable names.
-- Prefer `some Protocol` (opaque return types) over unconstrained generics when the concrete type does not need to be visible to callers.
-
-### Module emission and planning overhead
-
-- Check `SwiftEmitModule` time in the Build Timing Summary. Large modules with many public symbols take longer to emit, and this cost is paid on every incremental build that touches the module.
-- If `SwiftEmitModule` exceeds compile time for the same target, the module's public API surface may be unnecessarily wide -- narrow access control or split the module.
-- Check `Planning Swift module` time. If it is significant in incremental builds, escalate to `xcode-project-auditor` to investigate unexpected input invalidation or misconfigured scripts.
-
-### Precompiled and prefix headers
-
-- For mixed-language projects with large Objective-C codebases, verify that prefix headers are not bloated with unnecessary imports. Every import in a prefix header is parsed for every translation unit.
-- Migrate away from prefix headers toward explicit module imports where possible.
-
-## Recommendation Heuristics
-
-- High impact: repeated type-check warnings in a hot module, giant bridging headers, or a few files dominating compile time.
-- Medium impact: several moderate hotspots in result builders or overloaded generic code.
-- Low impact: isolated warnings without measurable benchmark impact.
-
-## Escalation Guidance
-
-Hand findings to `xcode-project-auditor` when:
-
-- build scripts dominate instead of compilation
-- module reuse is blocked by project settings
-- target structure or explicit-module settings appear to be the real bottleneck
-- `Planning Swift module` overhead points to input invalidation or script-related causes rather than source complexity
+- A long function timing can include the expression reported inside it.
+  Do not sum those durations or treat repeated diagnostics as serial time.
+- Tightening access, changing class identity, adding `final`, or splitting
+  a module changes the API or semantics in some projects. Require a
+  measured reason and verify consumers first.
+- Preserve actor isolation, warning policy, optimization and ABI. Keep
+  diagnostics out of release flags. Re-run the uninstrumented benchmark
+  and affected tests before attributing a speedup.

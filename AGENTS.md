@@ -10,7 +10,10 @@ Use ASCII by default.
 - [README](README.md) lists the skills. Start at
   [build-swift-apps](skills/build-swift-apps/SKILL.md) for runtime routing.
   It is the only implicit Codex skill. Specialists such as
-  `swift-concurrency` and `swift-testing` also work by explicit name.
+  `swift-migration`, `swift-concurrency` and `swift-testing` also work by explicit name.
+- Keep [Swift version guidance](shared/swift-toolchain.md) target-specific.
+  Test compiler changes in both Swift 5 and 6 modes when relevant. Record
+  the exact compiler, SDK and runner used for any compatibility claim.
 - Keep one `skills/<name>/SKILL.md` per distinct outcome, tool or evidence
   type. Write a precise trigger and a short path to verification. Link to
   optional references and scripts. Share repeated logic in `shared/`.

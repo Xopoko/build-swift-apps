@@ -9,6 +9,33 @@ permissions:
   contents: read
 
 jobs:
+  swift-compatibility:
+    name: Swift ${{ matrix.version }} mixed language modes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Official Swift images for Ubuntu 24.04 (noble).
+          - version: "6.0.3"
+            image: swift@sha256:646507d024af87c2539365aefdcf55ec045ea8b3dc53d05d468fe1908fe7f7c3
+          - version: "6.4.3"
+            image: swift@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build Swift 5 library and run Swift 6 tests
+        run: |
+          swift --version 2>&1 | grep -F 'Swift version ${{ matrix.version }}'
+          python -B -m unittest -v scripts.tests.test_swift_toolchain
+
   checks:
     name: Checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

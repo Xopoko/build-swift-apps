@@ -125,6 +125,61 @@ def parse_timing_summary(output: str) -> List[Dict]:
     return sorted(categories.values(), key=lambda category: category["seconds"], reverse=True)
 
 
+_SWIFT_SETTINGS = {
+    "-module-name": "module",
+    "-target": "target",
+    "-swift-version": "language_mode",
+    "-language-mode": "language_mode",
+    "-default-isolation": "default_isolation",
+    "-strict-concurrency": "strict_concurrency",
+    "-enable-upcoming-feature": "upcoming_features",
+}
+
+
+def swift_driver_settings(output: str) -> List[Dict]:
+    """Sample explicit settings from Xcode's Swift driver lines. Never expand @files."""
+    settings = []
+    for line in output.splitlines():
+        if "swiftc" not in line or "-module-name" not in line or len(line) > 262144:
+            continue
+        command = line.lstrip().removeprefix("builtin-SwiftDriver -- ")
+        if command.startswith("builtin-"):
+            continue
+        try:
+            args = shlex.split(command)
+        except ValueError:
+            continue
+        if not args or Path(args[0]).name != "swiftc":
+            continue
+        record = {}
+        tokens = iter(args[1:])
+        for token in tokens:
+            if token in {"-Xcc", "-Xlinker", "-Xfrontend", "-Xllvm"}:
+                next(tokens, None)
+                continue
+            if token == "-explicit-module-build":
+                record["explicit_module_build"] = True
+            key, equals, value = token.partition("=")
+            field = _SWIFT_SETTINGS.get(key)
+            if field is None:
+                continue
+            if not equals:
+                value = next(tokens, "")
+            if not value or value.startswith("-") or len(value) > 256:
+                continue
+            if field == "upcoming_features":
+                features = record.setdefault(field, [])
+                if len(features) < 32 and value not in features:
+                    features.append(value)
+            else:
+                record[field] = value
+        if "module" in record and record not in settings:
+            settings.append(record)
+            if len(settings) == 32:
+                break
+    return settings
+
+
 def run_command(command: List[str]) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(command, capture_output=True, text=True, errors="surrogateescape")
@@ -166,6 +221,7 @@ def measure_build(
     elapsed = round(time.perf_counter() - started, 3)
     log_path = output_dir / f"{artifact_stem}-{build_type}-{run_index}.log"
     save_log(log_path, result)
+    output = result.stdout + "\n" + result.stderr
     return {
         "id": f"{build_type}-{run_index}",
         "build_type": build_type,
@@ -174,7 +230,8 @@ def measure_build(
         "exit_code": result.returncode,
         "command": shlex.join(build_command),
         "raw_log_path": str(log_path),
-        "timing_summary_categories": parse_timing_summary(result.stdout + result.stderr),
+        "timing_summary_categories": parse_timing_summary(output),
+        "swift_driver_settings": swift_driver_settings(output),
     }
 
 
@@ -254,7 +311,7 @@ def main() -> int:
 
     summary = {phase: stats_for(phase_runs) for phase, phase_runs in runs.items()}
     artifact = {
-        "schema_version": "1.3.0",
+        "schema_version": "1.4.0",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "exit_code": exit_code,
         "build": {

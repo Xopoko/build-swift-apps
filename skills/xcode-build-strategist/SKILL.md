@@ -10,6 +10,10 @@ switch, no-op rebuild and edit-build loop exercise different work. Preserve
 the actual workspace or project, scheme, configuration, destination, cache
 state and toolchain used by that workflow.
 
+For `swift build` or `swift test`, measure the original CLI workflow.
+Investigate [Swift Build engine changes](../swiftpm-build-inspector/references/spm-analysis-checks.md)
+when a toolchain upgrade changes the baseline.
+
 Use matching recent measurements or [collect a baseline](../xcode-build-baseline/SKILL.md)
 on the build Mac. Check completion, sample count and spread. Inspect the
 timeline for the work that delays completion. Cumulative task times can

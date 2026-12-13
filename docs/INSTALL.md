@@ -232,6 +232,22 @@ xcode-select --install
 
 Accept the Xcode license if Xcode prompts for it before builds can run.
 
+### Swift 6 and later
+
+The core doctor checks `swift --version`, `swiftc --version` and
+`xcrun swiftc --version`. A standalone [Swift.org release](https://www.swift.org/install/macos/)
+can coexist with the Apple compiler. The installer leaves toolchain selection
+to the project. Compare them on the actual build host with
+`python3 shared/swift_toolchain.py` from the plugin root. See
+[per-target inspection](../shared/swift-toolchain.md) for SwiftPM and Xcode.
+
+Use the compiler the project requires. The migration guide covers Swift
+6.0 through 6.4.3 and mixed Swift 5/6 projects. The plugin does not
+require every target to use the newest compiler. Preserve any project
+pins, including the CI image and Xcode version. To select a different
+installed Xcode for a single command, set `DEVELOPER_DIR` on that command.
+Check the Swift compiler in the build log, especially for custom toolchains.
+
 The [guarded test helper](../shared/test-plans.md) runs on the build host
 using Python 3.9+ and the active SwiftPM or Xcode. Its Xcode path also needs
 `xcrun xcresulttool help get test-results summary` to succeed. The core

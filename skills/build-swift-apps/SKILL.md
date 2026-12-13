@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Develop and ship Swift apps. Use for Swift concurrency and tests, SwiftUI, AppKit, iOS Simulator, macOS, Xcode, SwiftPM, Tuist or App Store Connect.
+description: Develop and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, Xcode, SwiftPM, Tuist or App Store Connect.
 ---
 
 # Build Swift Apps
@@ -19,6 +19,7 @@ changes. Report what actually ran, the result and any unverified behavior.
 
 ## Swift and UI
 
+- Toolchain mismatch, Swift version upgrade or language mode: `swift-migration`.
 - Actor isolation, Sendable, cancellation or races: `swift-concurrency`.
 - Unit tests and XCTest migration: `swift-testing`. UI automation: `xcode-ui-test-stabilizer`.
 - Screens and scenes: `ios-swiftui-architect` or `macos-swiftui-architect`.

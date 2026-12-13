@@ -1,104 +1,82 @@
-# SPM Analysis Checks
+# SwiftPM build checks
 
-Use this reference when package dependencies or package plugins are suspected build bottlenecks.
+## Separate build engines
 
-## Package Graph Checks
+SwiftPM 6.3 previewed Swift Build. In SwiftPM 6.4 it became the default.
+Record `swift package --version`, `swift build --help`, explicit overrides
+and the exact command. A package using older manifest APIs can still
+build with the latest engine.
 
-- Identify large umbrella packages that trigger widespread rebuilds.
-- Look for dependency layering that forces many downstream targets to recompile.
-- Flag local package arrangements that cause broad invalidation after small edits.
+If the active tools offer both engines, compare a suspected regression
+on the same checkout with the same resolved dependencies. Add the
+original configuration, product, traits and SDK arguments to both runs.
+Choose two fresh scratch directories outside the source tree.
 
-## Package Plugin Checks
+```bash
+swift build --build-system swiftbuild --scratch-path "$NEW_SCRATCH" -v
+swift build --build-system native --scratch-path "$OLD_SCRATCH" -v
+```
 
-- List build-tool and command plugins involved in the build.
-- Measure whether plugins run during incremental builds even when no relevant input changed.
-- Call out plugins that return quickly but still add fixed overhead to every build.
+Use the failing subcommand, such as `swift test`, in both runs. The deprecated
+native engine is a temporary control. Keep the original failure visible.
+For timing, compare repeated runs in each directory with the same cache
+policy. Separate fetch time, cold builds and no-change rebuilds. Preserve
+outputs until the diagnosis is complete.
 
-## Package Reference Verification
+- Locate products with `swift build --show-bin-path` using matching flags.
+  Update scripts that assume a directory layout or a single test runner.
+- Check Apple resource rules for catalogs, storyboards and Metal. Check
+  platform support for `--static-swift-stdlib` when a formerly ignored
+  option now fails. Swift Build already integrates the Swift driver.
+- On supported versions, `swift build --print-pif-manifest-graph` shows
+  the graph sent to Swift Build. Confirm actual tasks with the build log.
+  An `xcodebuild` benchmark of a package measures the Xcode scheme.
 
-For Xcode-managed packages, follow `XCLocalSwiftPackageReference` or
-`XCRemoteSwiftPackageReference` and `XCSwiftPackageProductDependency` to
-the consuming target. For a package-first graph, inspect the target and
-product declarations in `Package.swift` and check transitive edges via
-`swift package show-dependencies --format json` when resolution is appropriate.
-Include conditional dependencies, active traits and platform filters.
+See the [SwiftPM 6.4.3 release notes](https://github.com/swiftlang/swift-package-manager/blob/swift-6.4.3-RELEASE/Sources/PackageManagerDocs/Documentation.docc/ReleaseNotes/6.4.md)
+for compatibility issues, including the dependency import check.
 
-## Version Pin Feasibility
+## Resolve the actual dependency edge
 
-- When recommending a switch from `branch:` to a tagged version, verify tags exist via `git ls-remote --tags <url>`.
-- If no tags exist, recommend pinning to a specific `revision:` hash for deterministic resolution.
-- Note the distinction: branch pins force network checks on every fresh resolve; revision pins are fully deterministic but do not benefit from semver range resolution.
+- Compare `swift package dump-package` and `swift package describe --type json`.
+  Inspect tools version, platform conditions, products, per-target Swift
+  settings and build tool plugins. For transitive package edges use
+  `swift package show-dependencies --format json` when resolution is appropriate.
+- For Xcode, follow `XCLocalSwiftPackageReference` or
+  `XCRemoteSwiftPackageReference` through `XCSwiftPackageProductDependency`
+  to the consuming target. Compare the resolved revision with the
+  requirement. Avoid changing version policy solely to save lookup time.
+- For tools version 6.0+, distinguish package cycles from target cycles.
+  A cycle in the package graph can be valid if its target graph is acyclic.
+  Trace the build edge that closes a target cycle before extracting a contract.
 
-## Binary And Remote Dependency Checks
+## Traits and conditional dependencies
 
-- Note binary target size and extraction overhead for clean environments.
-- Highlight remote checkout or fetch costs that matter for CI or fresh machines.
-- Compare remote vs local package tradeoffs when iteration speed matters more than distribution convenience.
+[Swift 6.1](https://www.swift.org/blog/swift-6.1-released/) introduced
+package traits. Inspect declarations, default traits, the consuming
+manifest's dependency requests and CLI selection. In
+[Swift 6.3+](https://www.swift.org/blog/swift-6.3-released/) use
+`swift package show-traits --format json` for declarations and
+`--package-id ID` to inspect a dependency. Verify enabled conditions in
+the actual compile log. Multiple consumers can enable additional traits.
 
-## Module Variant Checks
+When supplying `--traits`, preserve the desired defaults explicitly. On
+SwiftPM 6.4 a manifest declaring the `default` group and `Extra` can use
+`--traits default,Extra`. Use the names the package declares. Compare
+with `--disable-default-traits` only for a supported minimal configuration.
+Check the same selection when building, running and testing.
 
-- Look for the same dependency module being built with different options.
-- Compare macros, language mode, and configuration-sensitive options across dependents.
-- Prefer configuration alignment when it reduces repeated module builds safely.
+## Diagnose repeated work
 
-## Module boundaries
-
-Use the project's dependency direction and target graph. Prioritize cycles
-that prevent compilation and dependencies that demonstrably enlarge the
-rebuild after a common edit. A large file count alone is weak evidence.
-Splitting a target can add module emission, linking or resource work.
-Compare a representative incremental build as well as a clean build.
-
-## Circular Dependency Detection
-
-- With `swift-tools-version: 6.0` or later, SwiftPM permits a cycle in the
-  package graph only when it does not create a target-level build cycle. Target
-  dependency cycles remain invalid.
-- Circular module dependencies should always be refactored: extract the shared contract (protocols, DTOs) into a separate module that both sides depend on.
-- Check for hidden cycles through transitive dependencies by tracing the full dependency graph.
-
-## Transitive Dependency Minimization
-
-- Each module should depend only on what it directly uses. Unnecessary transitive dependencies widen the rebuild surface.
-- Avoid "umbrella" modules that re-export everything via `@_exported import` -- they create hidden dependency chains where a change in any re-exported module triggers rebuilds in all importers.
-- Use `@_exported import` sparingly and only for genuine convenience wrappers.
-
-## Interface/Implementation Separation
-
-- Define protocols and public types in lightweight "interface" modules (e.g., `NetworkingInterface`).
-- Put implementations in separate modules (e.g., `NetworkingImpl`).
-- Feature modules compile against the interface without waiting for the full implementation to build, improving parallelism.
-- This pattern is most valuable when the implementation module has many files or heavy dependencies that would block downstream compilation.
-
-## Test Target Isolation
-
-- Test targets should depend on the module under test, not the entire app target. Depending on the app target forces a full app build before tests can compile.
-- Shared test utilities (mocks, fixtures, helpers) belong in a dedicated `TestHelpers` module rather than being duplicated across test targets.
-- Keep test-only dependencies out of production target dependency lists.
-
-## Swift Macro Rebuild Impact
-
-- Projects that heavily use Swift macros (e.g., TCA, swift-syntax-based libraries) are susceptible to incremental build cascading where a trivial change rebuilds most of the app.
-- Macro expansion can invalidate downstream modules even when the expanded output has not changed, because the build system treats the macro input as a dependency.
-- Check whether `swift-syntax` is building universally (all architectures) when no prebuilt binary is available. This adds significant overhead to clean builds and CI. Verify with the build log whether the `swift-syntax` target compiles for more architectures than `ONLY_ACTIVE_ARCH` would suggest.
-- If macro-heavy packages dominate incremental build time, consider whether the macro-using code can be isolated into fewer, more stable modules to limit the invalidation blast radius.
-
-## Multi-Platform Build Multiplication
-
-- Adding a secondary platform target (e.g., watchOS, macOS Catalyst) can cause shared SPM packages to build multiple times -- once per platform and architecture combination.
-- A project with iOS and watchOS targets may build shared packages 3x: iOS arm64, iOS x86_64 (simulator), and watchOS arm64.
-- Check the build log for duplicate `SwiftCompile`, `SwiftEmitModule`, and `ScanDependencies` tasks for the same package across different platform/architecture slices.
-- If multi-platform multiplication is a significant contributor, consider whether secondary platform targets can use a subset of shared packages, or whether packages can be prebuilt as binary targets for secondary platforms.
-
-## CI-Specific Checks
-
-- Fresh checkout cost
-- plugin invocation cost
-- cache hit sensitivity
-- redundant package resolution work
-
-## Prioritization
-
-Rank measured delays against the requested workflow. A fetch that dominates
-a clean CI machine might cost nothing during local iteration. Report the
-observed cache state and separate concurrent work from elapsed time.
+- Compare target triple, SDK, architecture, toolchain, language mode,
+  actor isolation, upcoming features and compile flags. Host tools, macros
+  and target libraries can legitimately build different variants.
+- Inspect the plugin's declared inputs and outputs, invocation count and
+  generated-file changes. Time a no-op rebuild before changing a generator.
+- [Swift 6.2](https://www.swift.org/blog/swift-6.2-released/) added prebuilt
+  SwiftSyntax support. Swift 6.3 extended it to qualifying shared macro
+  libraries. Confirm download, reuse or compilation in the active toolchain
+  before attributing cost to SwiftSyntax.
+- For re-exported imports, test-only dependencies and large targets, use
+  one controlled edit to establish actual downstream invalidation. Verify
+  consumers and compare incremental savings with any new module, resource
+  or linking cost. Keep app-hosted tests that require the app.

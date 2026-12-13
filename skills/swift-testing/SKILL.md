@@ -5,11 +5,12 @@ description: Write Swift unit and integration tests, migrate XCTest cases to Swi
 
 # Swift Testing and XCTest
 
-Identify the observable contract, test target, runner, toolchain and nearest
-existing test. Preserve the project's framework for small additions. For new
-unit suites on supported toolchains, consider Swift Testing. Retain XCTest
-for UI automation and XCTest performance metrics. A target can contain both.
-Keep assertions from each framework inside tests run by that framework.
+Identify the observable contract, test target, runner and nearest test.
+Swift 6 toolchains bundle Swift Testing. Use it for new unit suites when
+supported. Retain XCTest for UI automation and performance metrics.
+Both frameworks can share a target. Prefer native assertions. For shared
+assertion helpers, check [Swift 6.x behavior](references/swift-testing-versions.md)
+before relying on interoperability.
 
 ## Design the smallest discriminating case
 
@@ -17,7 +18,8 @@ Keep assertions from each framework inside tests run by that framework.
   reproduce the failure on the old behavior when possible.
 - In Swift Testing use `#expect` for independent observations, `try #require`
   for a prerequisite, and `@Test(arguments:)` for the same invariant across
-  inputs. Use the existing testable import and access boundaries.
+  inputs. Two collections produce every combination. Use `zip` for paired
+  arguments and verify lengths when truncation would hide a case.
 - Tests can run concurrently. Give each test its own dependencies, paths,
   defaults and clock. Serializing a suite leaves unrelated suites free to run.
 - Await completion or drive the operation through a controlled callback,
@@ -30,12 +32,12 @@ Keep assertions from each framework inside tests run by that framework.
 
 ## Prove execution
 
-Prefer the project's test command. For SwiftPM use `swift test list` to find
-the actual identifier, then `swift test --filter '<regex>'`. For Xcode use the
+Prefer the project's test command. For SwiftPM use `swift test list` and
+`swift test --filter '<regex>'`. Escape regex metacharacters in literal
+signatures. Verify the cases selected. For Xcode use the
 existing scheme, test plan and destination with `-only-testing:<identifier>`.
-Check the actual cases in the result bundle or runner output. A zero exit
-with no matching test is inconclusive. Mixed runs can print an empty XCTest
-summary before Swift Testing starts.
+A zero exit can accompany an empty filter, cancellation or a warning.
+SwiftPM can print separate summaries per product and framework.
 
 When both scopes are chosen, set `PLUGIN_ROOT` to the plugin root and run
 `python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus REGEX --suite SUITE_REGEX`.

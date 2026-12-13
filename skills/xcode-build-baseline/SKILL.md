@@ -12,7 +12,8 @@ path for benchmarks so other work in the same checkout stays intact.
 ## Rules
 
 - Keep workspace/project, scheme, configuration, destination, DerivedData path, and warm-up rules consistent.
-- Keep the Xcode version fixed. Set `DEVELOPER_DIR` for the benchmark process when the project needs a different Xcode installation.
+- Record the [active toolchain](../../shared/swift-toolchain.md) and build settings.
+  Keep Xcode and Swift fixed unless the compiler is the variable under test.
 - Capture clean and incremental behavior separately.
 - Write timestamped JSON artifacts under `.build-benchmark/`.
 - Report medians and spread.
@@ -53,7 +54,9 @@ If the helper is unavailable, run equivalent `xcodebuild` commands with `-showBu
 
 ## Output
 
-Return clean, cached-clean when enabled, zero-change, and touched-incremental medians/min/max; biggest timing categories; environment details; artifact path; and noise caveats.
+Report medians and ranges for completed phases, dominant timing categories,
+environment, artifact path and noise. Compare `swift_driver_settings` samples
+for target or language-mode changes. A no-op build may have no compiler lines.
 
 If the user only requested measurement, stop there. For optimization, hand the artifact to the relevant skill: `xcode-compile-profiler`, `xcode-project-auditor`, `swiftpm-build-inspector`, or `xcode-build-strategist`.
 

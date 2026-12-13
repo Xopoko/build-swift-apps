@@ -80,6 +80,55 @@ class PackageBuildTest(unittest.TestCase):
                     self.invoke(script, self.fail, override)
         self.assertFalse(self.output.exists())
 
+    def test_driver_settings_in_artifacts_are_observed_per_variant(self):
+        invocation = (
+            'builtin-SwiftDriver -- "/Toolchain Path/bin/swiftc" -module-name Shop '
+            r'-target arm64-apple-macos15.0 -swift-version 6 -strict-concurrency\=complete '
+            '-default-isolation MainActor -enable-upcoming-feature MemberImportVisibility '
+            '-enable-upcoming-feature NonisolatedNonsendingByDefault -explicit-module-build '
+            '-Xcc -target -Xcc foreign-target -DUNRELATED @inputs\n'
+        )
+        log = (invocation * 2 + 'swiftc -module-name Shop -language-mode 5\n'
+               + 'swiftc -module-name "unterminated\n'
+               + 'swiftc -module-name OnlyModule\n')
+
+        def run_xcode(command):
+            output = log if "-showBuildTimingSummary" in command else ""
+            return subprocess.CompletedProcess(command, 0, output, "")
+
+        clean = self.invoke(BENCHMARK, run_xcode)["runs"]["clean"][0]
+        for item in (clean, self.invoke(DIAGNOSTICS, run_xcode)):
+            self.assertEqual(item["swift_driver_settings"], [
+                {"module": "Shop", "target": "arm64-apple-macos15.0", "language_mode": "6",
+                 "strict_concurrency": "complete", "default_isolation": "MainActor",
+                 "upcoming_features": ["MemberImportVisibility", "NonisolatedNonsendingByDefault"],
+                 "explicit_module_build": True},
+                {"module": "Shop", "language_mode": "5"},
+                {"module": "OnlyModule"},
+            ])
+
+    def test_promoted_timing_warning_survives_failed_build(self):
+        diagnostic = "Source.swift:2:5: error: expression took 12ms to type-check (limit: 1ms)\n"
+
+        def run_xcode(command):
+            return subprocess.CompletedProcess(command, 65, "building", diagnostic * 2)
+
+        result = self.invoke(DIAGNOSTICS, run_xcode, "--skip-clean", "--threshold", "1", expected=65)
+        self.assertFalse(result["build_success"])
+        warning, = result["warnings"]
+        self.assertEqual((warning["severity"], warning["duration_ms"]), ("error", 12))
+        with self.assertRaises(SystemExit):
+            self.invoke(DIAGNOSTICS, self.fail, "--threshold", "0")
+
+    def test_driver_sample_is_bounded_and_leaves_response_files_unread(self):
+        sample = runpy.run_path(str(BENCHMARK))["swift_driver_settings"]
+        Path("flags").write_text("-swift-version 6")
+        self.assertEqual(sample("swiftc -module-name Shop @flags"), [{"module": "Shop"}])
+        options = " ".join(f"-enable-upcoming-feature Feature{n}" for n in range(40))
+        data = sample("\n".join(f"swiftc -module-name App{n} {options}" for n in range(40)))
+        self.assertEqual(len(data), 32)
+        self.assertEqual(len(data[0]["upcoming_features"]), 32)
+
     def test_failed_preparation_keeps_full_log_and_stops_before_next_build(self):
         stderr = "diagnostic\n" * 10000
         for stage in ("warmup", "clean-prep-1", "settings", "cached-clean-warmup", "clean", "build"):
