@@ -13,9 +13,9 @@ Best for:
 
 Pattern:
 
-- `openAppWhenRun = true`
+- `supportedModes = .foreground(.immediate)` on iOS 26+
 - collect lightweight input in the intent
-- store one handled-intent payload in a central router or handoff service
+- deliver a typed route to the intended scene or handoff service
 - let the app scene translate that payload into tabs, sheets, routes, or windows
 
 Example:
@@ -34,7 +34,7 @@ Best for:
 
 Pattern:
 
-- `openAppWhenRun = false`
+- `supportedModes = .background` on iOS 26+
 - perform the operation directly in `perform()`
 - return dialog or snippet feedback so the result feels complete in Shortcuts or Siri
 

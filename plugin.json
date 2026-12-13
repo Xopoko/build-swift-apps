@@ -1,0 +1,51 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "build-swift-apps",
+  "version": "0.5.0",
+  "description": "Build, test, profile and release Swift apps with SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
+  "author": {
+    "name": "Build Swift Apps Maintainers",
+    "url": "https://github.com/Xopoko"
+  },
+  "homepage": "https://github.com/Xopoko/build-swift-apps",
+  "repository": "https://github.com/Xopoko/build-swift-apps",
+  "license": "MIT",
+  "keywords": [
+    "app-store-connect",
+    "appkit",
+    "ios",
+    "macos",
+    "simulator",
+    "swift",
+    "swiftpm",
+    "swiftui",
+    "tuist",
+    "xcode"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Build Swift Apps",
+        "shortDescription": "Build, test and ship Swift apps.",
+        "longDescription": "Implement SwiftUI and AppKit features, resolve concurrency errors, test on Simulator and diagnose slow builds. Prepare signed packages and verify App Store releases.",
+        "developerName": "Build Swift Apps Maintainers",
+        "category": "Coding",
+        "websiteURL": "https://github.com/Xopoko/build-swift-apps",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Reproduce this iOS launch failure on a simulator.",
+          "Fix this Swift isolation error and add a regression test.",
+          "Assess App Store readiness without making changes."
+        ],
+        "brandColor": "#202028",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "screenshots": []
+      }
+    }
+  }
+}

@@ -1,40 +1,57 @@
 ---
 name: ios-simulator-debugger
-description: Debug iOS Simulator apps with XcodeBuildMCP for build, run, launch, UI inspection, interaction, screenshots, and logs; route user-visible mirrors and SwiftUI previews to `ios-simulator-browser`.
+description: Build, launch, test or debug iOS Simulator apps, inspect UI trees, capture screenshots and read logs.
 ---
 
 # iOS Simulator Debugger
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Use an available MobileBuildMCP session (older hosts may expose XcodeBuildMCP)
+or the native Mac tools below. Follow the active tool schemas. For a live
+browser mirror or SwiftUI previews, pass the UDID to `ios-simulator-browser`.
 
-Use the configured XcodeBuildMCP transport for simulator control, build/run, UI inspection, screenshots, interaction, and logs. Tool namespaces vary by agent, so the names below are the canonical XcodeBuildMCP tool names.
+## Simulator session
 
-If the user should see or interact with the running app, prefer `ios-simulator-browser` after this skill has selected or launched the Simulator. Keep this skill focused on build/run, logs, bundle IDs, UI tree inspection, and headless simulator automation.
+- Check `session_show_defaults` before building. Use `list_sims` and prefer
+  the requested UDID or a compatible booted simulator. For a requested run,
+  boot a matching available device as needed. Keep inspection-only work
+  scoped to the existing session. Preserve app data and other simulators.
+- Resolve the project or workspace and scheme with `discover_projs` and
+  `list_schemes` if needed. Set `session_set_defaults` with that container,
+  scheme, configuration and `simulatorId`. Avoid persisting temporary choices.
+- Choose `build_sim`, `build_run_sim` or `test_sim` for the requested outcome.
+  To relaunch an installed app use `launch_app_sim`. Resolve an unknown bundle
+  ID from the selected build via `get_sim_app_path` and `get_app_bundle_id`.
+  Stop on a failed build or launch and inspect the first relevant diagnostic.
+- Verify the app state with `snapshot_ui` or `screenshot`. Tap by identifier or
+  label, focus before `type_text`, and use `gesture` for scrolling. After a
+  transition use `wait_for_ui` when available or refresh the snapshot within a
+  bounded wait. Recheck the target before using coordinates.
+- Read the returned runtime log path if present. For a reproducible crash,
+  attach to the chosen app with `debug_attach_sim`, inspect `debug_stack`
+  while paused, then resume and detach when done.
 
-## Workflow
+## Native Mac fallback
 
-1. Inspect current defaults with `session_show_defaults` before the first build, run, or test operation.
-2. Discover a booted simulator with `list_sims`. If none is booted, ask the user to boot one unless they asked you to boot it.
-3. Set defaults with `session_set_defaults`: `projectPath` or `workspacePath`, `scheme`, `simulatorId`, optional `configuration: "Debug"` and `useLatestOS: true`.
-4. Build/run with `build_run_sim` when requested. If the build fails, inspect output and retry only when justified, optionally with `preferXcodebuild: true`.
-5. After a successful run, verify launch with `snapshot_ui` or `screenshot` before UI interaction.
-6. If only launch is requested, use `launch_app_sim`. If bundle id is unknown, call `get_sim_app_path` then `get_app_bundle_id`.
+Use `xcrun simctl list devices available` and select a specific UDID.
+Build or test the chosen Xcode scheme with
+`-destination "platform=iOS Simulator,id=$UDID"`.
+For Xcode tests with a fixed destination and selector, [verify the new bundle](../../shared/test-plans.md).
+For noisy builds use the [summary helper](../../shared/build-evidence.md).
+Find the selected app's `TARGET_BUILD_DIR`, `FULL_PRODUCT_NAME` and
+`PRODUCT_BUNDLE_IDENTIFIER` in matching `-showBuildSettings` output.
 
-## Interaction
+For a fresh build, set `APP` to that bundle and `BUNDLE_ID` to its identifier.
+For launch-only work on an installed app, skip installation.
 
-- Snapshot before acting: `snapshot_ui`.
-- Tap by `id` or `label` first; coordinates only when needed.
-- Type after focusing a field with `type_text`.
-- Use `gesture` for scrolls and edge swipes.
-- Capture visual proof with `screenshot`.
+```bash
+xcrun simctl bootstatus "$UDID" -b &&
+  xcrun simctl install "$UDID" "$APP" &&
+  xcrun simctl launch "$UDID" "$BUNDLE_ID"
+```
 
-## Logs
+Use `xcrun simctl launch --console "$UDID" "$BUNDLE_ID"` for a foreground log session.
+Capture a frame with `xcrun simctl io "$UDID" screenshot "$PNG"` when useful.
+For native interaction checks use the project's UI tests.
 
-Use `build_run_sim` or `launch_app_sim`; current XcodeBuildMCP releases capture
-runtime logs automatically and return the log path in the structured result.
-Read that returned file and summarize important lines. Relaunch through the
-same tool when fresh console output is required.
-
-## Troubleshooting
-
-Wrong app means verify scheme/bundle id. Non-hittable elements require a fresh `snapshot_ui` after layout changes. Do not keep interacting after an unhandled build or launch failure.
+Report the scheme, device/runtime, observed state, and any unverified step.
+Quote only relevant redacted log lines.

@@ -1,6 +1,6 @@
 interface:
   display_name: "iOS Simulator Debugger"
-  short_description: "Debug iOS Simulator apps with XcodeBuildMCP"
-  default_prompt: "Use $ios-simulator-debugger to build, launch, and inspect the current iOS app on the booted simulator."
+  short_description: "Inspect iOS apps with MobileBuildMCP or simctl"
+  default_prompt: "Use $ios-simulator-debugger to launch this app on a compatible simulator and verify its initial screen."
 policy:
   allow_implicit_invocation: false

@@ -1,11 +1,9 @@
 ---
 name: tuist-flaky-test-stabilizer
-description: Stabilize flaky Tuist tests identified by test-insights URLs, test case IDs, or inconsistent local runs; covers test and product-code causes.
+description: Use Tuist test insights, case IDs and repeated runs to reproduce and fix flaky tests.
 ---
 
 # Tuist Flaky Test Stabilizer
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
 Use this skill to move from flaky-test evidence to a small code or test fix.
 
@@ -19,11 +17,15 @@ Accept any of:
 
 ## Discover Evidence
 
+Check the installed Tuist version and subcommand help. Use available test
+insights with the configured project account. Without access, preserve the
+case identifier and work from the provided logs or local runs.
+
 ```bash
 tuist test case list --flaky --json --page-size 50
-tuist test case show <id-or-identifier> --json
-tuist test case run list <module/suite/test> --flaky --json
-tuist test case run show <run-id> --json
+tuist test case show "$CASE_ID" --json
+tuist test case run list "$TEST_ID" --flaky --json
+tuist test case run show "$RUN_ID" --json
 ```
 
 Collect:
@@ -61,13 +63,17 @@ Common root causes:
 
 ## Verify
 
-Run the narrow test repeatedly:
+On the build Mac, repeat the narrow test under the same plan and destination.
+Choose a run budget appropriate to the failure rate and test duration.
+Use the actual workspace, scheme and destination. Set `TEST_ID` to the
+full discovered identifier and `TEST_TARGET` to the containing target.
+These runs stop on the first failure or the iteration limit.
 
 ```bash
 xcodebuild test \
-  -workspace <workspace> \
-  -scheme <scheme> \
-  -only-testing <module>/<suite>/<test> \
+  -workspace "$WORKSPACE" \
+  -scheme "$SCHEME" -destination "$DESTINATION" \
+  -only-testing:"$TEST_ID" \
   -test-iterations 50 \
   -run-tests-until-failure
 ```
@@ -76,9 +82,9 @@ If the flake depends on parallelism, broaden the scope:
 
 ```bash
 xcodebuild test \
-  -workspace <workspace> \
-  -scheme <scheme> \
-  -only-testing <module> \
+  -workspace "$WORKSPACE" \
+  -scheme "$SCHEME" -destination "$DESTINATION" \
+  -only-testing:"$TEST_TARGET" \
   -parallel-testing-enabled YES \
   -test-iterations 20 \
   -run-tests-until-failure

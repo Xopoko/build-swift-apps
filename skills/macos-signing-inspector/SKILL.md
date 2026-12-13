@@ -1,20 +1,21 @@
 ---
 name: macos-signing-inspector
-description: "macOS app signing artifacts: inspect code signatures, entitlements, hardened runtime, sandbox, Gatekeeper, and trust failures; exclude distribution packaging and notarization submission."
+description: Diagnose signatures, entitlements, sandbox and Gatekeeper failures on an existing Mac app or executable.
 ---
 
 # macOS Signing Inspector
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
 Use `macos-notarization-packager` when the goal is a distributable notarized artifact. Use `appstore-notary-runner` when the next step is executing `asc notarization` submit/status/log/staple commands.
+
+Inspect the artifact on the Mac that reproduces the problem. Keep the
+original signature, entitlements and quarantine metadata intact during diagnosis.
 
 ## Workflow
 
 1. Locate the `.app` or executable and identify the bundle's main executable
    in `Contents/MacOS/`.
 2. Inspect the actual signature and entitlements with
-   `codesign -dvvv --entitlements :- <path>`. Verify signature validity with
+   `codesign -dvvv --entitlements - <path>`. Verify signature validity with
    `codesign --verify --strict --verbose=2 <path>`. Inspect any nested code
    named in the failure.
 3. Use `spctl -a -vv <path>` for Gatekeeper assessment. Compare against

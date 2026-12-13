@@ -6,9 +6,22 @@ Use haptics sparingly to reinforce user actions (tab selection, refresh, success
 
 ## Core patterns
 
-- Centralize haptic triggers in a `HapticManager` or similar utility.
+- On iOS 17+ prefer `.sensoryFeedback` for a state change. Keep UIKit generators for existing code or custom feedback.
 - Gate haptics behind user preferences and hardware support.
 - Use distinct types for different UX moments (selection vs. notification vs. refresh).
+
+## SwiftUI selection
+
+```swift
+Picker("Mode", selection: $mode) {
+  Text("Edit").tag(Mode.edit)
+  Text("Preview").tag(Mode.preview)
+}
+.sensoryFeedback(.selection, trigger: mode) { _, _ in hapticsEnabled }
+```
+
+Verify the result on supported hardware. For a save or other asynchronous
+action, trigger success feedback only after the operation succeeds.
 
 ## Example: simple haptic manager
 
@@ -49,10 +62,6 @@ final class HapticManager {
 ## Example: usage
 
 ```swift
-Button("Save") {
-  HapticManager.shared.fire(.notification(.success), isEnabled: preferences.hapticsEnabled)
-}
-
 TabView(selection: $selectedTab) { /* tabs */ }
   .onChange(of: selectedTab) { _, _ in
     HapticManager.shared.fire(.tabSelection, isEnabled: preferences.hapticTabSelectionEnabled)

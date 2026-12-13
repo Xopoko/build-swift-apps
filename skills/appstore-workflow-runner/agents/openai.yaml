@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Workflow Runner"
-  short_description: "Appstore Workflow Runner: run focused tasks"
+  display_name: "App Store Connect Workflows"
+  short_description: "Validate or resume an asc workflow"
+  default_prompt: "Use $appstore-workflow-runner to inspect this workflow and preview its actions and side effects."
 policy:
   allow_implicit_invocation: false

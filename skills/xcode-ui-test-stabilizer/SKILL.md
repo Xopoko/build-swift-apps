@@ -1,23 +1,25 @@
 ---
 name: xcode-ui-test-stabilizer
-description: Build and stabilize Xcode UI end-to-end tests with XCUIApplication/xcodebuild for new or unreliable automation, covering environment setup, focus/input reliability, waits, logs, attachments, and flakiness triage.
+description: Write or stabilize Xcode UI tests with XCUIApplication, accessibility identifiers and bounded waits.
 ---
 
 # Xcode UI Test Stabilizer
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Use the project's UI test target, scheme, test plan and destination on a
+Mac. Start with the user-visible outcome that would prove the flow worked.
 
-## Workflow
+1. For a failure, inspect the existing screenshot, logs and test activity.
+   Reproduce the smallest failing case. Separate app behavior from focus,
+   input, window activation and fixture failures.
+2. Seed prerequisites outside the behavior under test. Exercise real input,
+   permissions, persistence or window behavior when those are the goal.
+3. Locate controls by stable accessibility identifiers. Wait for the
+   relevant state with a bounded timeout. Assert the postcondition and keep
+   a screenshot or activity trace on failure.
+4. Repeat under the original conditions. Preserve failed attempts and
+   verify the requested tests ran. Report the command, run count, failures,
+   changed behavior and unresolved flakiness.
 
-1. Identify the user-visible state that proves the flow worked. Match on stable
-   accessibility identifiers and wait for a state change with a bounded timeout.
-2. Reproduce the failing test on its scheme and destination. Keep the result
-   bundle and use failure screenshots and app logs to distinguish focus, input,
-   and app failures.
-3. Use test fixtures for prerequisites outside the flow. Exercise input,
-   approvals, persistence, or window behavior when the test is meant to cover it.
-4. Rerun under the conditions that exposed the failure. Report the run count and
-   any remaining failures.
-
-See [the UI test playbook](references/ui-e2e-playbook.md) for the focused
-`xcodebuild` command and common XCTest failure modes.
+Use the [UI test playbook](references/ui-e2e-playbook.md) for wait patterns.
+For a new Xcode run with a known selector, [verify the result bundle](../../shared/test-plans.md)
+in the same invocation. For existing evidence, [query it directly](../../shared/build-evidence.md).

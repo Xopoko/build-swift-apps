@@ -1,6 +1,8 @@
 # Code templates
 
-These templates are intentionally generic. Rename types and services to fit the app.
+These snippets target an iOS 26+ app with Swift 6. Replace sample services
+and records with the app's own isolated services and Sendable data. Check
+target membership, actor isolation and metadata extraction in the app build.
 
 ## Open-app handoff intent
 
@@ -10,7 +12,7 @@ import AppIntents
 struct OpenComposerIntent: AppIntent {
   static let title: LocalizedStringResource = "Open composer"
   static let description = IntentDescription("Open the app to compose content")
-  static let openAppWhenRun = true
+  static let supportedModes: IntentModes = .foreground(.immediate)
 
   @Parameter(
     title: "Prefilled text",
@@ -18,46 +20,44 @@ struct OpenComposerIntent: AppIntent {
   )
   var text: String?
 
+  @MainActor
   func perform() async throws -> some IntentResult {
-    await MainActor.run {
-      AppIntentRouter.shared.handledIntent = .init(intent: self)
-    }
+    AppIntentRouter.shared.pending.append(.compose(text ?? ""))
     return .result()
   }
 }
 ```
 
-Scene-side handoff:
+For a single-scene app running the intent in the app process, the scene can
+observe this queue, handle the first route when ready, then remove it exactly
+once. A real multiwindow app needs an explicit target scene. Use a durable
+handoff for a separate process.
 
 ```swift
-import AppIntents
 import Observation
 
-@Observable
+@MainActor @Observable
 final class AppIntentRouter {
-  struct HandledIntent: Equatable {
-    let id = UUID()
-    let intent: any AppIntent
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-      lhs.id == rhs.id
-    }
+  enum Route {
+    case compose(String)
+    case section(SectionIntentValue)
   }
 
   static let shared = AppIntentRouter()
-  var handledIntent: HandledIntent?
-
+  var pending: [Route] = []
   private init() {}
 }
+```
 
-private func handleIntent() {
-  guard let intent = appIntentRouter.handledIntent?.intent else { return }
+For targets supporting earlier systems, mark the `supportedModes` property
+`@available(iOS 26, *)`. Add a [compatibility declaration](https://developer.apple.com/documentation/appintents/appintent/openappwhenrun)
+only for an app-process intent that must foreground on those systems.
+Setting this flag to true in an app extension causes an error.
 
-  if let composerIntent = intent as? OpenComposerIntent {
-    appRouter.presentComposer(prefilledText: composerIntent.text ?? "")
-  } else if let sectionIntent = intent as? OpenSectionIntent {
-    selectedTab = sectionIntent.section.toTab
-  }
+```swift
+@available(*, deprecated)
+extension OpenComposerIntent {
+  static var openAppWhenRun: Bool { true }
 }
 ```
 
@@ -69,7 +69,7 @@ import AppIntents
 struct CreateItemIntent: AppIntent {
   static let title: LocalizedStringResource = "Create item"
   static let description = IntentDescription("Create a new item without opening the app")
-  static let openAppWhenRun = false
+  static let supportedModes: IntentModes = .background
 
   @Parameter(title: "Title")
   var title: String
@@ -78,12 +78,8 @@ struct CreateItemIntent: AppIntent {
   var workspace: WorkspaceEntity
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    do {
-      try await ItemService.shared.createItem(title: title, workspaceID: workspace.id)
-      return .result(dialog: "Created \(title).")
-    } catch {
-      return .result(dialog: "Could not create the item. Please try again.")
-    }
+    try await ItemService.shared.createItem(title: title, workspaceID: workspace.id)
+    return .result(dialog: "Item created.")
   }
 }
 ```
@@ -98,7 +94,6 @@ enum SectionIntentValue: String, AppEnum {
   case projects
   case settings
 
-  static var typeDisplayName: LocalizedStringResource { "Section" }
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
 
   static var caseDisplayRepresentations: [Self: DisplayRepresentation] {
@@ -120,15 +115,14 @@ enum SectionIntentValue: String, AppEnum {
 
 struct OpenSectionIntent: AppIntent {
   static let title: LocalizedStringResource = "Open section"
-  static let openAppWhenRun = true
+  static let supportedModes: IntentModes = .foreground(.immediate)
 
   @Parameter(title: "Section")
   var section: SectionIntentValue
 
+  @MainActor
   func perform() async throws -> some IntentResult {
-    await MainActor.run {
-      AppIntentRouter.shared.handledIntent = .init(intent: self)
-    }
+    AppIntentRouter.shared.pending.append(.section(section))
     return .result()
   }
 }
@@ -199,7 +193,7 @@ struct ProjectSelectionIntent: WidgetConfigurationIntent {
 
 struct ProjectQuery: EntityQuery {
   @IntentParameterDependency<ProjectSelectionIntent>(\.$workspace)
-  var workspace
+  var configuration
 
   func entities(for identifiers: [ProjectEntity.ID]) async throws -> [ProjectEntity] {
     try await fetchProjects().filter { identifiers.contains($0.id) }.map(ProjectEntity.init)
@@ -214,7 +208,7 @@ struct ProjectQuery: EntityQuery {
   }
 
   private func fetchProjects() async throws -> [Project] {
-    guard let workspaceID = workspace?.id else { return [] }
+    guard let workspaceID = configuration?.workspace.id else { return [] }
     return try await ProjectStore.shared.projects(in: workspaceID)
   }
 }
@@ -274,9 +268,11 @@ struct AppShortcuts: AppShortcutsProvider {
 import AppIntents
 import UniformTypeIdentifiers
 
+enum ImportFailure: Error { case empty, missingURL }
+
 struct ImportAttachmentIntent: AppIntent {
   static let title: LocalizedStringResource = "Import attachment"
-  static let openAppWhenRun = false
+  static let supportedModes: IntentModes = .background
 
   @Parameter(
     title: "Files",
@@ -286,14 +282,14 @@ struct ImportAttachmentIntent: AppIntent {
   var files: [IntentFile]
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    guard !files.isEmpty else {
-      return .result(dialog: "No files were provided.")
+    guard !files.isEmpty else { throw ImportFailure.empty }
+    let urls = try files.map { file in
+      guard let url = file.fileURL else { throw ImportFailure.missingURL }
+      return url
     }
-
-    for file in files {
-      guard let url = file.fileURL else { continue }
-      _ = url.startAccessingSecurityScopedResource()
-      defer { url.stopAccessingSecurityScopedResource() }
+    for url in urls {
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
       try await AttachmentImporter.shared.importFile(at: url)
     }
 
@@ -301,3 +297,7 @@ struct ImportAttachmentIntent: AppIntent {
   }
 }
 ```
+
+The sample importer accepts file URLs only. For in-memory files, adapt the
+service to consume data with a size limit. Validate contents before import
+and make retries safe if a later item fails after earlier items succeeded.

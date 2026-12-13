@@ -1,13 +1,13 @@
 ---
 name: appstore-screenshot-studio
-description: App Store marketing screenshot creation and revision to translate, scrape, crop, and validate `.appstore-screenshots` workspaces. Excludes general image generation.
+description: "Design, translate or crop App Store marketing panels from real app captures in .appstore-screenshots."
 ---
 
 # App Store Screenshot Studio
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Use the Node scripts in this skill directory. Only the crop step needs `sharp`. Use macOS for simulator capture or `sips`.
 
-Build App Store screenshots from product reality: inspect the app, choose install promises, write concise panel copy, assemble visuals, crop panels, and prepare App Store Connect assets.
+Use real app captures and concise localized captions. Confirm the supported device families against [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) before choosing a canvas.
 
 Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstore-screenshot-validator`, and `appstore-review-readiness`.
 
@@ -20,7 +20,7 @@ Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstor
    node <skill-dir>/scripts/scaffold.mjs --output-dir .appstore-screenshots
    ```
 
-   Work from `.appstore-screenshots/config.json`; keep composites in `.appstore-screenshots/composites/` and final panels in `.appstore-screenshots/panels/`.
+   Work from `.appstore-screenshots/config.json`. Keep composites in `.appstore-screenshots/composites/` and final panels in a fresh directory under `.appstore-screenshots/panels/`. The crop helper replaces matching filenames.
 
 3. Plan 3-5 install-focused benefits. Put the clearest value in panel 1. Keep captions readable in search results, concrete, truthful, localizable, and useful as standalone panels.
 4. Generate or assemble visuals. Use real app screenshots when accuracy matters; use image generation only for marketing composites. Keep important text/device edges crop-safe. Do not fake store badges, download buttons, nonexistent features, or misleading UI.
@@ -33,7 +33,7 @@ Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstor
      --output-dir .appstore-screenshots/panels/iphone/en
    ```
 
-6. Validate dimensions, file count, and small thumbnails. For ASC upload, use `appstore-screenshot-pipeline` or `asc screenshots validate/upload` after IDs/localizations are known.
+6. Validate dimensions, file count and small thumbnails. Record reviewed outputs from crop JSON in `manifest.json` yourself. For an authorized upload, use `appstore-screenshot-validator`.
 
 ## Workspace
 
@@ -47,10 +47,10 @@ Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstor
 
 | Device | Composite | Panel | Key |
 | --- | --- | --- | --- |
-| iPhone | `3456x2400` | `1290x2796` | `iphone` |
+| iPhone large display | `3870x2796` | `1290x2796` | `iphone` |
 | iPad | `6144x2732` | `2048x2732` | `ipad` |
 
-The crop helper treats a composite as three horizontal panels. For other layouts, crop manually with `sharp`, `sips`, or the app's asset pipeline.
+These are sample canvases. They may not cover all required sizes. The helper divides a composite into three horizontal panels with center cropping. For other sizes or layouts use the app asset pipeline. Inspect edge clipping and alpha before delivery.
 
 ## Quality Bar
 

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Id Resolver"
-  short_description: "Appstore Id Resolver: run focused tasks"
+  display_name: "App Store Connect IDs"
+  short_description: "Resolve app, build, tester and review IDs"
+  default_prompt: "Use $appstore-id-resolver to resolve the exact App Store Connect IDs for this target."
 policy:
   allow_implicit_invocation: false

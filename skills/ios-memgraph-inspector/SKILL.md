@@ -1,15 +1,13 @@
 ---
 name: ios-memgraph-inspector
-description: "iOS memgraph leak analysis: capture, inspect, compare, and prove memory leaks with Apple's `leaks` tool, retain-cycle evidence, and before/after checks."
+description: Investigate iOS leaks and retain cycles with simulator memory graphs and Apple's leaks tool.
 ---
 
 # iOS Memgraph Inspector
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Inspect a live simulator process or an existing `.memgraph` on macOS. Memory graphs can contain private app data. Keep raw captures local. For an existing graph, start with the summary and avoid launching another app. Pair with `../ios-simulator-debugger/SKILL.md` when build, launch, UI driving, logs, or screenshots are needed.
 
-Use for leaks from a live simulator process or existing `.memgraph`. Pair with `../ios-simulator-debugger/SKILL.md` when build, launch, UI driving, logs, or screenshots are needed.
-
-## Workflow
+## Live capture
 
 1. Build, launch, and drive the exact flow that should release objects.
 2. Capture with `scripts/capture_sim_memgraph.sh`.

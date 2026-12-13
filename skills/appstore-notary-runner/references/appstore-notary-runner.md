@@ -6,8 +6,7 @@
 security find-identity -v -p codesigning | grep "Developer ID Application"
 ```
 
-If missing, create the certificate in Apple Developer. ASC API cannot create
-Developer ID certificates.
+If a new signature is required and the identity is missing, verify the team and its signing setup. Certificate creation requires separate authorization.
 
 For trust errors such as `Invalid trust settings` or `errSecInternalComponent`,
 inspect the trust settings. Identify the specific certificate and override before
@@ -24,8 +23,7 @@ xcodebuild archive -scheme "YourMacScheme" -configuration Release \
   -archivePath /tmp/YourApp.xcarchive -destination "generic/platform=macOS"
 ```
 
-ExportOptions must use `method=developer-id`, `signingStyle=automatic`, and
-your `teamID`.
+Use `method=developer-id` and the target team. Match the signing style and profiles to the archive. Check the installed `xcodebuild -help` for supported options.
 
 ```bash
 xcodebuild -exportArchive -archivePath /tmp/YourApp.xcarchive \

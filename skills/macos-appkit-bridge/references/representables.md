@@ -20,30 +20,36 @@ struct LegacyTextView: NSViewRepresentable {
   }
 
   func makeNSView(context: Context) -> NSScrollView {
-    let scrollView = NSScrollView()
-    let textView = NSTextView()
-    textView.delegate = context.coordinator
-    scrollView.documentView = textView
+    let scrollView = NSTextView.scrollableTextView()
+    (scrollView.documentView as? NSTextView)?.delegate = context.coordinator
     return scrollView
   }
 
   func updateNSView(_ nsView: NSScrollView, context: Context) {
+    context.coordinator.text = $text
     guard let textView = nsView.documentView as? NSTextView else { return }
     if textView.string != text {
       textView.string = text
     }
   }
 
+  static func dismantleNSView(_ nsView: NSScrollView, coordinator: Coordinator) {
+    (nsView.documentView as? NSTextView)?.delegate = nil
+  }
+
+  @MainActor
   final class Coordinator: NSObject, NSTextViewDelegate {
-    @Binding var text: String
+    var text: Binding<String>
 
     init(text: Binding<String>) {
-      _text = text
+      self.text = text
     }
 
     func textDidChange(_ notification: Notification) {
       guard let textView = notification.object as? NSTextView else { return }
-      text = textView.string
+      if text.wrappedValue != textView.string {
+        text.wrappedValue = textView.string
+      }
     }
   }
 }
@@ -52,5 +58,6 @@ struct LegacyTextView: NSViewRepresentable {
 ## Pitfalls
 
 - Avoid infinite update loops by only pushing state into AppKit when values actually changed.
-- Keep delegates and target-action wiring in the coordinator.
+- Rebind the coordinator when the parent selects a new document. Test editing after that switch.
+- This is a plain string example. For rich text, selection or input method composition, reconcile external edits without blindly replacing the entire text buffer.
 - If the wrapper grows into a full screen, re-evaluate the boundary.

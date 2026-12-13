@@ -1,0 +1,6 @@
+interface:
+  display_name: "Swift Concurrency"
+  short_description: "Fix isolation, Sendable and task lifetime issues"
+  default_prompt: "Use $swift-concurrency to resolve this isolation diagnostic and verify the affected target."
+policy:
+  allow_implicit_invocation: false

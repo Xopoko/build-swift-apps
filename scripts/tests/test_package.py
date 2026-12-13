@@ -1,0 +1,82 @@
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EVAL = ROOT / "scripts/eval-routing.py"
+CASES = ROOT / "scripts/evals/routing.jsonl"
+VALIDATION = runpy.run_path(str(ROOT / "scripts/validate_package.py"))
+
+
+class RoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.cases = [json.loads(line) for line in CASES.read_text(encoding="utf-8").splitlines()]
+
+    def test_blind_prompts_and_valid_targets(self):
+        prompts = subprocess.check_output([sys.executable, EVAL], text=True)
+        self.assertEqual([json.loads(line) for line in prompts.splitlines()],
+                         [{"id": row["id"], "task": row["task"]} for row in self.cases])
+        names = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
+        labels = {row["skill"] for row in self.cases}
+        self.assertTrue({"direct", "none"} <= labels)
+        self.assertTrue(labels <= names | {"direct", "none"})
+
+    def test_scorer_detects_wrong_missing_extra_and_duplicate_choices(self):
+        replies = [{"id": row["id"], "skill": row["skill"]} for row in self.cases]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "decisions.jsonl"
+
+            def score(rows):
+                path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+                return subprocess.run([sys.executable, EVAL, "--score", path], capture_output=True).returncode
+
+            self.assertEqual(score(reversed(replies)), 0)
+            self.assertEqual(score(replies[:-1]), 1)
+            self.assertEqual(score(replies + [{"id": "extra", "skill": "none"}]), 1)
+            self.assertEqual(score(replies + replies[:1]), 2)
+            replies[0]["skill"] = "missing-skill"
+            self.assertEqual(score(replies), 1)
+
+
+class PackageTests(unittest.TestCase):
+    def test_shipped_catalog(self):
+        names = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
+        VALIDATION["check_routes"](names)
+        VALIDATION["check_manifest"]()
+        for name in names:
+            with self.subTest(name=name):
+                VALIDATION["check_skill"](ROOT / "skills" / name)
+
+    def test_compatibility_projections(self):
+        subprocess.run([sys.executable, ROOT / "scripts/sync-package.py", "--check"], check=True)
+
+    def test_broken_metadata_is_rejected(self):
+        check = VALIDATION["check_skill"]
+        source = ROOT / "skills/swift-testing"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / source.name
+            (folder / "agents").mkdir(parents=True)
+            config = (source / "agents/openai.yaml").read_text(encoding="utf-8")
+            skill = (source / "SKILL.md").read_text(encoding="utf-8")
+            for body, meta in (
+                (skill.replace("description: ", "description: key: "), config),
+                (skill.replace("name: swift-testing", "name: wrong"), config),
+                (skill, config.replace("$swift-testing", "$swift-testing-extra")),
+                (skill, config.replace("invocation: false", "invocation: true")),
+            ):
+                (folder / "SKILL.md").write_text(body, encoding="utf-8")
+                (folder / "agents/openai.yaml").write_text(meta, encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    check(folder)
+
+    def test_unreachable_specialist_and_bad_link_are_rejected(self):
+        names = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
+        with self.assertRaises(SystemExit):
+            VALIDATION["check_routes"](names | {"new-specialist"})
+        with self.assertRaises(SystemExit):
+            VALIDATION["references"](ROOT / "skills/skill/SKILL.md", "[helper](scripts/missing.py)")

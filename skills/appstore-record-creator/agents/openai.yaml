@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Record Creator"
-  short_description: "Appstore Record Creator: run focused tasks"
+  display_name: "App Store App Records"
+  short_description: "Create a New App record in the browser"
+  default_prompt: "Use $appstore-record-creator to check the prerequisites for creating this app record."
 policy:
   allow_implicit_invocation: false

@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
+import math
 import plistlib
 import urllib.error
 import urllib.request
@@ -39,7 +41,7 @@ def app_properties(data: bytes) -> tuple[dict[str, str], bool | None]:
     return identity, encryption
 
 
-def ipa_identity(path: Path) -> dict[str, str]:
+def ipa_properties(path: Path) -> tuple[dict[str, str], bool | None]:
     with ZipFile(path) as archive:
         app_plists = []
         for name in archive.namelist():
@@ -53,8 +55,7 @@ def ipa_identity(path: Path) -> dict[str, str]:
                 app_plists.append(name)
         if len(app_plists) != 1:
             raise ValueError("expected exactly one Payload/<app>.app/Info.plist")
-        identity, _ = app_properties(archive.read(app_plists[0]))
-        return identity
+        return app_properties(archive.read(app_plists[0]))
 
 
 def sha256(path: Path) -> str:
@@ -65,23 +66,40 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+class LegalRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Apply the same URL policy before every request, including intermediate hops."""
+
+    def __init__(self, allow_http: bool):
+        self.allow_http = allow_http
+
+    def validate(self, url: str) -> None:
+        parts = urlsplit(url)
+        if parts.scheme != "https" and not (self.allow_http and parts.scheme == "http"):
+            raise ValueError("legal URL must use HTTP or HTTPS" if self.allow_http else "legal URL must use HTTPS")
+        if not parts.hostname or parts.username is not None:
+            raise ValueError("expected a public URL with a host and no credentials")
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        self.validate(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def check_url(url: str, timeout: float, allow_http: bool) -> dict[str, Any]:
-    result: dict[str, Any] = {"url": url, "ok": False}
-    schemes = {"https", "http"} if allow_http else {"https"}
+    result: dict[str, Any] = {"url": "<invalid URL>", "ok": False}
+    redirects = LegalRedirectHandler(allow_http)
     try:
-        if urlsplit(url).scheme not in schemes:
-            raise ValueError("legal URL must use HTTPS" if not allow_http else "legal URL must use HTTP or HTTPS")
+        redirects.validate(url)
+        result["url"] = url
         request = urllib.request.Request(url, headers={"User-Agent": "appstore-preflight/1.0"})
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.build_opener(redirects).open(request, timeout=timeout) as response:
             status = response.getcode()
             final_url = response.geturl()
             result.update({"status": status, "final_url": final_url})
-            if urlsplit(final_url).scheme not in schemes:
-                raise ValueError("redirect ended on a URL with a disallowed scheme")
+            redirects.validate(final_url)
             result["ok"] = 200 <= status < 300
     except urllib.error.HTTPError as exc:
         result.update({"status": exc.code, "final_url": exc.geturl(), "error": str(exc)})
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, http.client.HTTPException, OverflowError) as exc:
         result["error"] = str(exc)
     return result
 
@@ -102,6 +120,8 @@ def main() -> int:
     parser.add_argument("--allow-http-legal", action="store_true", help="Allow non-HTTPS legal URLs")
     parser.add_argument("--timeout", type=float, default=12.0, help="HTTP timeout in seconds")
     args = parser.parse_args()
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be a positive finite number")
 
     checks: list[dict[str, Any]] = []
     report: dict[str, Any] = {"checks": checks, "ok": False}
@@ -136,14 +156,17 @@ def main() -> int:
     if args.ipa:
         ipa_path = Path(args.ipa).expanduser()
         try:
-            exported_identity = ipa_identity(ipa_path)
+            exported_identity, exported_encryption = ipa_properties(ipa_path)
             report["ipa"] = {
                 "path": str(ipa_path),
                 **exported_identity,
+                "uses_non_exempt_encryption": exported_encryption,
                 "sha256": sha256(ipa_path),
                 "bytes": ipa_path.stat().st_size,
             }
             add_check(checks, "ipa_matches_archive", exported_identity == identity)
+            add_check(checks, "ipa_encryption_matches_archive", exported_encryption is encryption,
+                      expected=encryption, actual=exported_encryption)
         except (OSError, ValueError, TypeError, BadZipFile, RuntimeError, ExpatError, plistlib.InvalidFileException) as exc:
             add_check(checks, "ipa_matches_archive", False, path=str(ipa_path), error=str(exc))
 

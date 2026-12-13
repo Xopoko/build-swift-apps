@@ -1,36 +1,38 @@
 ---
 name: appstore-build-monitor
-description: "App Store builds: track processing, find latest builds and next numbers, wait on uploads, or safely expire old builds with `asc`."
+description: "Track App Store build processing, find the next build number or expire old TestFlight builds."
 ---
 
 # App Store Build Monitor
 
-Use this skill to manage build state, processing, and retention.
+Match the app, platform and version. Track an upload by build ID or exact
+build number. A concurrent upload can change which build is latest.
 
-## Find the right build
-- Latest build:
-  - `asc builds info --app "APP_ID" --latest --version "1.2.3" --platform IOS`
-- Next safe build number:
-  - `asc builds next-build-number --app "APP_ID" --version "1.2.3" --platform IOS`
-- Recent builds:
-  - `asc builds list --app "APP_ID" --sort -uploadedDate --limit 10`
+```bash
+asc builds info --app "APP_ID" --version "1.2.3" --build-number "42" --platform IOS
+asc builds info --build-id "BUILD_ID"
+asc builds wait --build-id "BUILD_ID" --timeout 5m
+```
 
-## Inspect processing state
-- `asc builds info --build-id "BUILD_ID"`
+Check `asc builds wait --help` first. If unavailable, poll `info` at a bounded
+interval until the agreed deadline. Report processing state, build number,
+build ID and errors. A timeout is pending unless the response proves failure.
+A processed build still needs separate distribution or review checks.
 
-## Distribution flows
-- Prefer end-to-end:
-  - `asc publish testflight --app "APP_ID" --ipa "./app.ipa" --group "GROUP_ID" --wait`
-  - `asc publish appstore --app "APP_ID" --ipa "./app.ipa" --version "1.2.3" --wait --submit --confirm`
+For discovery or numbering, choose the relevant query.
 
-## Cleanup
-- Preview expiration:
-  - `asc builds expire-all --app "APP_ID" --older-than 90d --dry-run`
-- Apply expiration:
-  - `asc builds expire-all --app "APP_ID" --older-than 90d --confirm`
-- Single build:
-  - `asc builds expire --build-id "BUILD_ID" --confirm`
+```bash
+asc builds info --app "APP_ID" --latest --version "1.2.3" --platform IOS
+asc builds list --app "APP_ID" --sort -uploadedDate --limit 10
+asc builds next-build-number --app "APP_ID" --version "1.2.3" --platform IOS
+```
 
-## Notes
-- `asc builds upload` prepares upload operations only; use `asc publish` for end-to-end flows.
-- For long processing times, use `--wait`, `--poll-interval`, and `--timeout` where supported.
+## Expiration
+
+Only for an explicit retention request, follow
+[ASC operations](../../shared/asc/operations.md). Preview
+`asc builds expire-all --app "APP_ID" --older-than 90d --dry-run` with the
+requested filters. Check active tester groups and the exact affected IDs.
+Use `asc builds expire --build-id "BUILD_ID" --confirm` for a single approved
+ID or replace `--dry-run` with `--confirm` on an approved, unchanged bulk
+selection. Verify expiration by ID.

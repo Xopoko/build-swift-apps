@@ -9,6 +9,8 @@ assume_yes=false
 no_brew=false
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
+source "$repo_root/scripts/host-requirements.sh"
+
 usage() {
   cat <<'USAGE'
 Usage: install-deps.sh [--profile NAME] [--all] [options]
@@ -18,7 +20,7 @@ manual setup instructions for tools that cannot be installed safely.
 
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
-  mcp          Node/npm/npx for bundled MCP servers and browser-preview helpers
+  mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
   github       GitHub CLI workflows
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
@@ -207,7 +209,10 @@ require_manual() {
 
 install_xcode() {
   local ok=true
-  command -v xcodebuild >/dev/null 2>&1 || ok=false
+  if ! swift_plugin_has_test_summary; then
+    echo "Optional guarded Xcode tests need xcresulttool get test-results summary. Select a supporting Xcode."
+  fi
+  swift_plugin_has_xcode || ok=false
   command -v xcrun >/dev/null 2>&1 || ok=false
   command -v swift >/dev/null 2>&1 || ok=false
   command -v sips >/dev/null 2>&1 || ok=false
@@ -218,7 +223,7 @@ install_xcode() {
     return
   fi
 
-  require_manual xcode "Install Xcode or run xcode-select --install, then select Xcode with sudo xcode-select -s /Applications/Xcode.app/Contents/Developer when needed. macOS system tools sips and iconutil are also required for app icon export."
+  require_manual xcode "Install full Xcode with simctl, then select Xcode with sudo xcode-select -s /Applications/Xcode.app/Contents/Developer when needed. macOS system tools sips and iconutil are also required for app icon export."
 }
 
 install_git() {
@@ -230,19 +235,26 @@ install_git() {
 }
 
 install_python3() {
-  if command -v python3 >/dev/null 2>&1; then
+  if swift_plugin_has_python; then
     echo "python3 already available."
     return
   fi
-  brew_install python "plugin helper scripts"
+  brew_install python "plugin helper scripts (Python 3.9+)"
 }
 
 install_node() {
-  if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
+  local profile
+  local compatible=true
+  for profile in "${selected_profiles[@]}"; do
+    case "$profile" in
+      mcp|screenshots|simulator) swift_plugin_has_node "$profile" || compatible=false ;;
+    esac
+  done
+  if [[ "$compatible" == true ]] && command -v npm >/dev/null 2>&1 && command -v npx >/dev/null 2>&1; then
     echo "node/npm/npx already available."
     return
   fi
-  brew_install node "bundled MCP servers"
+  brew_install node "a current Node.js LTS with npm and npx for the selected profiles"
 }
 
 install_gh() {
@@ -306,7 +318,8 @@ install_screenshot_deps() {
   for candidate in \
     "$repo_root/skills/appstore-screenshot-studio/scripts" \
     "$HOME/.agents/plugins/plugins/build-swift-apps/skills/appstore-screenshot-studio/scripts" \
-    "$HOME"/.codex/plugins/cache/local/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
+    "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/local/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
+    "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/build-swift-apps/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
     "$HOME"/.claude/plugins/cache/build-swift-apps/build-swift-apps/*/skills/appstore-screenshot-studio/scripts \
     "$HOME/.claude/plugins/marketplaces/build-swift-apps/skills/appstore-screenshot-studio/scripts"; do
     if [[ -f "$candidate/package.json" && "$seen" != *"|$candidate|"* ]]; then
@@ -322,7 +335,7 @@ install_screenshot_deps() {
 
   if [[ "$dry_run" == true ]]; then
     for candidate in "${scripts_dirs[@]}"; do
-      run_or_print npm install --prefix "$candidate"
+      run_or_print npm install --prefix "$candidate" --no-audit --no-fund
     done
     return
   fi
@@ -339,7 +352,7 @@ install_screenshot_deps() {
     fi
 
     if confirm "Install bundled Screenshot Studio Node dependencies with npm at $candidate?"; then
-      run_or_print npm install --prefix "$candidate"
+      run_or_print npm install --prefix "$candidate" --no-audit --no-fund
     else
       echo "Skipped Screenshot Studio Node dependencies at $candidate"
     fi
@@ -396,7 +409,12 @@ install_tool() {
     tuist) install_tuist ;;
     asc) install_asc ;;
     axe) install_axe ;;
-    screenshot-deps) install_screenshot_deps ;;
+    screenshot-deps)
+      install_screenshot_deps
+      if ! command -v kou >/dev/null 2>&1; then
+        echo "Optional framing: check asc screenshots frame --help for compatible Koubou and frame setup."
+      fi
+      ;;
     ettrace) install_ettrace ;;
     ipsw) install_ipsw ;;
     rocketsim) install_rocketsim ;;

@@ -6,7 +6,7 @@ Use this when a view needs a consistent loading state (skeletons, redaction, emp
 
 - **Redacted placeholders** for list/detail content to preserve layout while loading.
 - **ContentUnavailableView** for empty or error states after loading completes.
-- **ProgressView** only for short, global operations (use sparingly in content-heavy screens).
+- **ProgressView** for ongoing work. Use determinate progress when available.
 
 ## Recommended approach
 
@@ -20,7 +20,7 @@ Use this when a view needs a consistent loading state (skeletons, redaction, emp
 - Avoid nesting multiple spinners; use one loading indicator per section.
 - Keep placeholder count small (3–6) to reduce jank on low-end devices.
 
-## Minimal usage
+## Minimal usage (iOS 17+)
 
 ```swift
 VStack {
@@ -29,6 +29,9 @@ VStack {
       RowView(model: .placeholder())
     }
     .redacted(reason: .placeholder)
+    .disabled(true)
+    .accessibilityHidden(true)
+    ProgressView("Loading items")
   } else if items.isEmpty {
     ContentUnavailableView("No items", systemImage: "tray")
   } else {

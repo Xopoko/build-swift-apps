@@ -1,5 +1,6 @@
 interface:
   display_name: "Tuist Flaky Test Stabilizer"
-  short_description: "Tuist Flaky Test Stabilizer: run focused tasks"
+  short_description: "Reproduce flakes from Tuist test insights"
+  default_prompt: "Use $tuist-flaky-test-stabilizer to isolate the intermittent failure behind this Tuist test case."
 policy:
   allow_implicit_invocation: false

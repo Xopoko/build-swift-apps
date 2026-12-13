@@ -1,5 +1,6 @@
 interface:
   display_name: "Xcode Compile Profiler"
-  short_description: "Xcode Compile Profiler: run focused tasks"
+  short_description: "Locate Swift compiler and type-check hotspots"
+  default_prompt: "Use $xcode-compile-profiler to find the expressions causing slow Swift compilation."
 policy:
   allow_implicit_invocation: false

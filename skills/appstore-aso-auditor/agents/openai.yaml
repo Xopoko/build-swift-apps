@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Aso Auditor"
-  short_description: "Appstore Aso Auditor: run focused tasks"
+  display_name: "App Store Search Optimization"
+  short_description: "Audit listing keywords and locale gaps"
+  default_prompt: "Use $appstore-aso-auditor to audit the listing for keyword waste and locale gaps."
 policy:
   allow_implicit_invocation: false

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Notary Runner"
-  short_description: "Appstore Notary Runner: run focused tasks"
+  display_name: "Developer ID Notarization"
+  short_description: "Track, submit or staple with asc"
+  default_prompt: "Use $appstore-notary-runner to inspect the status and logs for this notarization submission."
 policy:
   allow_implicit_invocation: false

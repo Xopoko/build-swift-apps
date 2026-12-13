@@ -6,11 +6,11 @@ Provide a clean, scalable theming approach that keeps view code semantic and con
 
 ## Core patterns
 
-- Use a single `Theme` object as the source of truth (colors, fonts, spacing).
+- Use system styles for standard content. For a configurable palette, scope the theme to the views that need it.
 - Inject theme at the app root and read it via `@Environment(Theme.self)` in views.
 - Prefer semantic colors (`primaryBackground`, `secondaryBackground`, `label`, `tint`) instead of raw colors.
 - Keep user-facing theme controls in a dedicated settings screen.
-- Apply Dynamic Type scaling through custom fonts or `.font(.scaled...)`.
+- Use semantic fonts or `.custom(_:size:relativeTo:)` and `@ScaledMetric` for dimensions tied to text.
 
 ## Example: Theme object
 
@@ -19,10 +19,9 @@ Provide a clean, scalable theming approach that keeps view code semantic and con
 @Observable
 final class Theme {
   var tintColor: Color = .blue
-  var primaryBackground: Color = .white
-  var secondaryBackground: Color = .gray.opacity(0.1)
+  var primaryBackground: Color = Color(uiColor: .systemBackground)
+  var secondaryBackground: Color = Color(uiColor: .secondarySystemBackground)
   var labelColor: Color = .primary
-  var fontSizeScale: Double = 1.0
 }
 ```
 
@@ -68,4 +67,4 @@ struct ProfileView: View {
 
 - Avoid sprinkling raw `Color` values in views; it breaks consistency.
 - Do not tie theme to a single view’s local state.
-- Avoid using `@Environment(\\.colorScheme)` as the only theme control; it should complement your theme.
+- Verify larger accessibility sizes, light and dark mode, and increased contrast.

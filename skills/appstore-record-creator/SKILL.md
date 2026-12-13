@@ -1,57 +1,28 @@
 ---
 name: appstore-record-creator
-description: App Store Connect New App creation via visible browser automation after bundle-ID registration for the API-less web form; never store cookies or auto-retry Create.
+description: "Create an App Store Connect New App record in a visible browser for a registered bundle ID."
 ---
 
-# App Store Record Creator
+# App Store App Records
 
-Opt-in local browser automation for App Store Connect app creation. The user must be signed in; the bundle ID must already exist.
+Use the [New App form](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
+in a visible, signed-in App Store Connect session. Leave login and 2FA to
+the user. Never export cookies.
 
-## Preconditions
-
-- Playwright, Cursor browser MCP, or equivalent visible browser automation.
-- User can complete login and 2FA.
-- Inputs: app name (<=30 chars), registered unused bundle ID, SKU, platform(s), primary language, user access.
-
-## Guardrails
-
-- Never export/store cookies.
-- Use a visible session only.
-- Pause before final Create click in standalone scripts.
-- Do not retry Create automatically.
-
-## Workflow
-
-1. Preflight:
-   ```bash
-   asc bundle-ids create --identifier "com.example.app" --name "My App" --platform IOS
-   asc apps list --bundle-id "com.example.app" --output json
-   ```
-2. Open `https://appstoreconnect.apple.com/apps` and confirm login.
-3. Click the blue `+` New App button, then the `New App` menu item. It is a dropdown first, not a direct dialog.
-4. Fill fields:
-   - Platform checkboxes: iOS, macOS, tvOS, visionOS; multiple allowed.
-   - `Name`, max 30 chars.
-   - `Primary Language` combobox/select.
-   - `Bundle ID` select: wait until async loading finishes after platform selection; choose label like `My App - com.example.app`.
-   - `SKU`.
-   - `User Access`: required radio, `Limited Access` or `Full Access`.
-5. User Access radios may have span overlays; scroll the radio input into view and click the radio ref directly if accessibility click is intercepted.
-6. If Ember validation does not notice filled fields, clear/retype one text value slowly.
-7. Confirm, click Create, wait for `/apps/<APP_ID>/...`.
-8. Verify:
-   ```bash
-   asc apps view --id "APP_ID" --output json --pretty
-   asc apps list --bundle-id "com.example.app" --output json
-   ```
-9. Hand off:
-   ```bash
-   asc app-setup info set --app "APP_ID" --primary-locale "en-US"
-   asc app-setup categories set --app "APP_ID" --primary GAMES
-   asc web apps availability create --app "APP_ID" --territory "USA,GBR" --available-in-new-territories true
-   ```
-   Use the web availability flow only for first bootstrap; later use `asc pricing availability edit`.
-
-## Failure Handling
-
-If a field/button cannot be located, stop, capture a screenshot, report the last step, and ask the user to inspect validation errors. Selectors can change; prefer role/label/text selectors over CSS.
+1. Confirm team, permissions, agreements and a registered, unused bundle ID.
+   Check Apps or use `asc apps list --bundle-id "com.example.app" --output json`.
+   Inspect registration with `asc bundle-ids list --paginate` if needed.
+   For a missing registration use `appstore-signing-setup` only if creation
+   is authorized. Check an existing app before adding a new platform.
+2. Verify the app name (2-30 characters), SKU (immutable after creation),
+   platform(s), primary language, access level and
+   users for limited access. Preserve the intended developer name. Resolve
+   ambiguous fields before creating the record.
+3. Open [Apps](https://appstoreconnect.apple.com/apps), use the add menu,
+   choose New App and fill the verified fields. Use visible labels and wait
+   for the exact bundle ID. Recheck validation errors and the selected team.
+4. Click Create once if the user requested creation for these details. If
+   the result is unclear, recheck Apps by bundle ID before any retry.
+5. Verify the new app ID, bundle ID and platforms in Apps or via
+   `asc apps view --id "APP_ID" --output json`. Report unresolved setup
+   separately. Categories, pricing and availability require their own scope.

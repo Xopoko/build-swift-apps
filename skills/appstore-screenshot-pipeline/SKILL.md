@@ -1,91 +1,68 @@
 ---
 name: appstore-screenshot-pipeline
-description: iOS App Store screenshot automation with xcodebuild/simctl capture, AXe plans, Koubou framing, review artifacts, and `asc` upload.
+description: "Automate App Store screenshot capture in iOS Simulator with AXe, optional framing and batch review."
 ---
 
 # App Store Screenshot Pipeline
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Capture on the Mac that owns the simulator. Keep capture separate from
+publication. Follow [ASC operations](../../shared/asc/operations.md) for any
+external change. Use `appstore-screenshot-studio` for marketing composition.
 
-Build/run the app, capture deterministic screenshots, frame them, review them, then upload through `asc`.
+## Capture
 
-Defaults: settings `.asc/screenshot.settings.json`, plan `.asc/screenshots.json`, raw `./screenshots/raw`, framed `./screenshots/framed`, frame device `iphone-air`, Koubou `0.18.1`.
-
-## Workflow
-
-1. Verify the current CLI surface with `asc screenshots --help`, subcommand help, and `axe --version`. If `axe` is missing, install it with `brew install cameroncooke/axe/axe` or run `./scripts/install-deps.sh --profile screenshots`.
-2. Create/update settings with bundle id, project/scheme, UDID, paths, `frame_enabled`, `upload_enabled`, and upload target.
-3. Build/install/launch:
+1. Inspect the project's capture setup and supported simulator destinations.
+   Match the bundle ID, scheme, UDID, locale and target device family. Use
+   deterministic sample data with no personal information. Choose an empty
+   output directory for each locale.
+2. Check `asc screenshots run --help` and `axe --version` for AXe-based
+   capture. Inspect the plan, scripts and `.asc/screenshot.settings.json`
+   for side effects, especially upload settings. Disable automatic upload
+   for local runs. When AXe is unavailable, the project's UI tests or
+   `xcrun simctl io "$UDID" screenshot "$OUTPUT"` may cover the requested state.
+3. Reuse an existing installation when it matches the intended build. For a
+   fresh install, boot the selected simulator if needed, wait for readiness
+   and resolve the app path from build settings.
 
    ```bash
-   xcrun simctl boot "$UDID" || true
+   xcrun simctl bootstatus "$UDID" -b &&
    xcodebuild -project "App.xcodeproj" -scheme "App" -configuration Debug \
-     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath ".build/DerivedData" build
-   xcrun simctl install "$UDID" ".build/DerivedData/Build/Products/Debug-iphonesimulator/App.app"
-   xcrun simctl launch "$UDID" "com.example.app"
+     -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath ".build/DerivedData" build &&
+   xcrun simctl install "$UDID" "$APP_PATH" &&
+   xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "(de)" -AppleLocale "de_DE"
    ```
 
-   Use `xcodebuild -showBuildSettings` if the bundle path differs.
-
-4. Capture with plan:
+4. Verify the actual language and state before each capture. Prefer process
+   launch arguments or a project test configuration. A capture tool may
+   relaunch the app, resetting those arguments. Use a disposable simulator
+   for any device-wide locale change. Keep distinct UDIDs for parallel runs.
+   Use `axe describe-ui`, `axe tap` and `axe type` to author the plan as needed.
 
    ```bash
    asc screenshots run --plan ".asc/screenshots.json" --udid "$UDID" --output json
    ```
 
-   During plan authoring use AXe primitives: `axe describe-ui`, `axe tap`, `axe type`, `axe screenshot`.
+## Optional framing and review
 
-5. Frame with pinned Koubou:
-
-   ```bash
-   pip install koubou==0.18.1
-   kou --version
-   asc screenshots list-frame-devices --output json
-   asc screenshots frame --input "./screenshots/raw/home.png" --output-dir "./screenshots/framed" --device "iphone-air" --output json
-   ```
-
-   If frames are missing, run `kou setup-frames` once with network access.
-
-6. Review:
-
-   ```bash
-   asc screenshots review-generate --framed-dir "./screenshots/framed" --output-dir "./screenshots/review"
-   asc screenshots review-open --output-dir "./screenshots/review"
-   asc screenshots review-approve --all-ready --output-dir "./screenshots/review"
-   ```
-
-7. Prefer plan/apply for reviewed batches so existing remote screenshots are considered:
-
-   ```bash
-   asc screenshots plan --app "APP_ID" --version "1.2.3" --review-output-dir "./screenshots/review" --output json
-   asc screenshots apply --app "APP_ID" --version "1.2.3" --review-output-dir "./screenshots/review" --confirm --output json
-   ```
-
-   Direct upload:
-
-   ```bash
-   asc screenshots upload --version-localization "LOC_ID" --path "./screenshots/framed" --device-type "IPHONE_69" --output json
-   ```
-
-## Locale Capture
-
-Do not rely on `xcrun simctl launch ... -e AppleLanguages`; it does not reliably switch app language. Prefer one simulator UDID per locale, set simulator-wide defaults, then capture:
+Check `asc screenshots frame --help`, `kou --version` and the installed
+CLI's required [Koubou version and frames](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/website/src/content/docs/commands/screenshots.mdx).
+Select a matching device. Preserve raw files. Inspect the framing, text
+clipping, orientation, dimensions and order for every output.
 
 ```bash
-set_simulator_locale() {
-  UDID="$1"; LOCALE="$2"; LANG="${LOCALE%%-*}"; APPLE_LOCALE="${LOCALE/-/_}"
-  xcrun simctl boot "$UDID" || true
-  xcrun simctl spawn "$UDID" defaults write NSGlobalDomain AppleLanguages -array "$LANG"
-  xcrun simctl spawn "$UDID" defaults write NSGlobalDomain AppleLocale -string "$APPLE_LOCALE"
-}
-
-set_simulator_locale "$UDID" "de-DE"
-xcrun simctl terminate "$UDID" "com.example.app" || true
-asc screenshots capture --bundle-id "com.example.app" --name "home" --udid "$UDID" --output-dir "./screenshots/raw/de-DE" --output json
+asc screenshots list-frame-devices --output json
+asc screenshots frame --input "./screenshots/raw/home.png" --output-dir "./screenshots/framed" --device "FRAME_ID" --output json
+asc screenshots review-generate --framed-dir "./screenshots/framed" --output-dir "./screenshots/review"
+asc screenshots review-open --output-dir "./screenshots/review"
 ```
 
-For manual launches: `xcrun simctl launch "$UDID" "com.example.app" -AppleLanguages "(de)" -AppleLocale "de_DE"`. Parallelize locales with distinct UDIDs and frame/review after `wait`.
+Use `appstore-screenshot-validator` on final assets. Record reviewed files,
+device type, locale, failures and paths. Use `review-approve --all-ready`
+only when every included asset is approved.
 
-## Rules
+## Upload only if requested
 
-Use explicit long flags and JSON for machine steps. Ensure files exist before upload. Treat local screenshot automation as experimental in user-facing notes. Use plan/apply for append-limit guardrails. If framing checks fail, reinstall `koubou==0.18.1`. Validate with `asc screenshots sizes --output table` and `asc screenshots list --version-localization "LOC_ID" --output table`.
+Inspect `asc screenshots plan --app "APP_ID" --version "1.2.3" --review-output-dir "./screenshots/review" --output json`.
+Verify the intended locale, append or replacement behavior, existing assets
+and limits before running the authorized plan with `asc screenshots apply`
+and `--confirm`. Re-list the target screenshot sets and report actual state.

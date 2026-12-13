@@ -31,22 +31,27 @@ ForEach(Array(items.enumerated()), id: \.offset) { _, item in
 ## Example: move expensive work out of body
 
 ```swift
-struct FeedView: View {
-  let items: [FeedItem]
+@MainActor @Observable
+final class Feed {
+  private(set) var sortedItems: [FeedItem] = []
 
-  private var sortedItems: [FeedItem] {
-    items.sorted(using: KeyPathComparator(\.createdAt, order: .reverse))
+  func replace(with items: [FeedItem]) {
+    sortedItems = items.sorted(using: KeyPathComparator(\.createdAt, order: .reverse))
   }
+}
+
+struct FeedView: View {
+  let feed: Feed
 
   var body: some View {
-    List(sortedItems) { item in
+    List(feed.sortedItems) { item in
       FeedRow(item: item)
     }
   }
 }
 ```
 
-If the work is more expensive than a small derived property, move it into a model, store, or helper that updates less often.
+A computed property that sorts on every read still does the work on every body update. Here sorting occurs only when the data changes. For large inputs, measure that update and move expensive processing off the main actor if needed.
 
 ## When to investigate further
 

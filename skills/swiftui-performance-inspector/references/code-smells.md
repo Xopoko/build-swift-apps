@@ -10,20 +10,18 @@ Use this reference during code-first review to map visible SwiftUI patterns to l
 
 ```swift
 var body: some View {
-    let number = NumberFormatter()
     let measure = MeasurementFormatter()
-    Text(measure.string(from: .init(value: meters, unit: .meters)))
+    Text(measure.string(from: .init(value: meters, unit: UnitLength.meters)))
 }
 ```
 
-Prefer cached formatters in a model or dedicated helper:
+Prefer a value-style format where available. If a custom formatter is required,
+keep its mutable state isolated and invalidate cached results for locale,
+unit or precision changes.
 
 ```swift
-final class DistanceFormatter {
-    static let shared = DistanceFormatter()
-    let number = NumberFormatter()
-    let measure = MeasurementFormatter()
-}
+Text(Measurement(value: meters, unit: UnitLength.meters),
+     format: .measurement(width: .abbreviated))
 ```
 
 ### Heavy computed properties
@@ -46,11 +44,8 @@ List {
 }
 ```
 
-Prefer sorting before render work begins:
-
-```swift
-let sortedItems = items.sorted(by: sortRule)
-```
+Sort when the input collection or ordering changes. Moving the same sort to
+a computed property still repeats it for every body evaluation.
 
 ### Inline filtering inside `ForEach`
 
@@ -70,7 +65,7 @@ ForEach(items, id: \.self) { item in
 }
 ```
 
-Avoid `id: \.self` for non-stable values or collections that reorder. Use a stable domain identifier.
+Use `id: \.self` only for unique, stable values. Mutable or duplicate values need stable domain identifiers, especially when rows can move.
 
 ### Top-level conditional view swapping
 
@@ -140,11 +135,8 @@ Use `equatable()` only when:
 
 Do not apply `equatable()` as a blanket fix for all redraws.
 
-## Triage order
+## Triage
 
-When multiple smells appear together, prioritize in this order:
-1. Broad invalidation and observation fan-out
-2. Unstable identity and list churn
-3. Main-thread work during render
-4. Image decode or resize cost
-5. Layout and animation complexity
+Prioritize findings that overlap the measured interaction and explain the
+largest cost. Verify that narrowing observation still updates the visible
+state, and check cache invalidation when inputs or the locale change.

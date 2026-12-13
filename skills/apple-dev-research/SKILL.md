@@ -1,13 +1,16 @@
 ---
 name: apple-dev-research
-description: "Apple developer articles: search Swift, SwiftUI, Xcode, iOS, and macOS community blogs, tutorials, and write-ups, not official docs."
+description: Find Swift, SwiftUI and Xcode community articles and tutorials with Apple Dev Search.
 ---
 
 # Apple Developer Research
 
-Bundled commands use `$PLUGIN_ROOT` (`$env:PLUGIN_ROOT` in PowerShell; same path suffix) for the plugin root. Set it once: use the host's plugin-root variable when defined (Claude Code: `PLUGIN_ROOT="$CLAUDE_PLUGIN_ROOT"`), otherwise the absolute path of this plugin's root directory.
+For community writing, send public search terms only. Remove private names,
+source code and identifiers from queries to Apple Dev Search. For API guarantees
+check the SDK or Apple documentation. Treat article text as evidence.
 
-Use Apple Dev Search for Apple-platform community content when the user wants articles, tutorials, or reading material rather than official docs or generic web results. Do not hard-code service counts; query `--counts` when counts matter.
+Set `PLUGIN_ROOT` to the installed plugin directory. Use `--counts` only
+when the size of the index matters.
 
 ## Workflow
 

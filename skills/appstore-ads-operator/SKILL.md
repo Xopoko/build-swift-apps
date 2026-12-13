@@ -1,76 +1,72 @@
 ---
 name: appstore-ads-operator
-description: "Apple Ads campaigns: inspect and manage separate auth, orgs, ad groups, creatives, keywords, reports, and API calls; approve live mutations first."
+description: "Manage Apple Ads campaigns, targeting, keywords, creatives and performance reports with asc ads."
 ---
 
 # App Store Ads Operator
 
-Apple Ads auth is separate from App Store Connect auth. Start read-only and require approval before live mutations.
+Apple Ads uses separate credentials. Start with `asc ads auth status`. For reports, verify the org, date range, time zone, currency and pagination. Report incomplete data.
 
-## Ground Rules
+## Account and access
 
-- Check `asc ads --help` or subgroup help before scripting.
-- Use `--output json` for automation.
-- Most commands need an org ID; prefer `--org`, or set `ASC_ADS_ORG_ID`.
-- Never guess payload fields. Put Apple Ads JSON in files and pass `--file`.
-- Do not mutate until the user names the org and approves the resource type.
+Check the installed `asc ads --help`. These examples use the Apple Ads Platform
+API v1 surface. Check subcommand help for each payload and supported filters.
+Use an ad account ID for account operations. An organization can contain
+several accounts.
 
-## Auth And Org
+```bash
+asc ads auth status --output json
+asc ads auth discover --output json
+asc ads me view --output json
+asc ads acls list --output json
+```
+
+Only for explicit credential setup, supply a protected Apple Ads key path
+and the matching organization and ad account. Avoid printing secrets.
 
 ```bash
 asc ads auth login --name "Marketing" --client-id "$ASC_ADS_CLIENT_ID" \
   --team-id "$ASC_ADS_TEAM_ID" --key-id "$ASC_ADS_KEY_ID" \
-  --private-key "$ASC_ADS_PRIVATE_KEY_PATH" --org "$ASC_ADS_ORG_ID" --network
-
-export ASC_ADS_CLIENT_ID="SEARCHADS_CLIENT_ID"
-export ASC_ADS_TEAM_ID="SEARCHADS_TEAM_ID"
-export ASC_ADS_KEY_ID="KEY_ID"
-export ASC_ADS_PRIVATE_KEY_PATH="$HOME/.asc/apple-ads-private-key.pem"
-export ASC_ADS_ORG_ID="123456"
-
-asc ads auth status --validate --output json
-asc ads auth doctor --output json
-asc ads me view --output json
-asc ads acls --output json
+  --private-key "$ASC_ADS_PRIVATE_KEY_PATH" --org "$ASC_ADS_ORG_ID" \
+  --ad-account "$ASC_ADS_AD_ACCOUNT_ID" --network
 ```
-
-Org precedence: `--org`, `ASC_ADS_ORG_ID`, stored profile `org_id`, config `ads.org_id`.
 
 ## Reads
 
-```bash
-asc ads campaigns --org "123456" --paginate --output json
-asc ads campaigns view --org "123456" --campaign 987654321 --output json
-asc ads ad-groups list --org "123456" --campaign 987654321 --output json
-asc ads apps search --org "123456" --query "My App" --limit 10 --output json
-asc ads product-pages list --org "123456" --adam-id 1234567890 --states VISIBLE --output json
-asc ads creatives list --org "123456" --limit 100 --output json
-asc ads geo search --org "123456" --query "San Francisco" --country-code US --limit 10 --output json
-asc ads reports campaigns --org "123456" --file reporting-request.json --output json
-asc ads reports keywords --org "123456" --campaign 987654321 --file reporting-request.json --output json
-```
-
-Reporting/find endpoints keep pagination in the JSON body.
-
-## Mutations
+Inspect each query or report payload, including pagination and campaign
+filters. Check that results match the requested account and reporting period.
 
 ```bash
-asc ads campaigns create --org "123456" --file campaign.json --output json
-asc ads campaigns update --org "123456" --campaign 987654321 --file campaign-update.json --output json
-asc ads ad-groups create --org "123456" --campaign 987654321 --file ad-group.json --output json
-asc ads targeting-keywords create-bulk --org "123456" --campaign 987654321 --ad-group 123456789 --file keywords.json --output json
-asc ads targeting-keywords delete-bulk --org "123456" --campaign 987654321 --ad-group 123456789 --file keyword-ids.json --confirm --output json
-asc ads campaigns delete --org "123456" --campaign 987654321 --confirm
+asc ads campaigns find --ad-account "ACCOUNT_ID" --file selector.json
+asc ads campaigns view --ad-account "ACCOUNT_ID" --campaign "CAMPAIGN_ID"
+asc ads ad-groups find --ad-account "ACCOUNT_ID" --file groups.json
+asc ads apps search --ad-account "ACCOUNT_ID" --query "My App" --limit 10
+asc ads product-pages find --ad-account "ACCOUNT_ID" --file pages.json
+asc ads creatives find --ad-account "ACCOUNT_ID" --file creatives.json
+asc ads geo search --ad-account "ACCOUNT_ID" --supply-source APPSTORE --query "San Francisco" --country-code US --page-size 10
+asc ads reports apps campaigns --ad-account "ACCOUNT_ID" --file reporting-request.json
+asc ads reports apps keywords --ad-account "ACCOUNT_ID" --file reporting-request.json
 ```
 
-For raw API gaps:
+For raw API gaps inspect `asc ads api request --help`. Use the version and
+endpoint supported by the installed command, for example
+`asc ads api request --method GET --path v1/me`.
 
-```bash
-asc ads api request --method POST --path v5/campaigns/find --org "123456" --file selector.json --output json
-```
+## Live changes
 
-Raw paths must be Apple Ads v5 paths or full `https://api.searchads.apple.com/api/v5/...` URLs. `DELETE` still requires `--confirm`.
+Require authorization for the exact ad account, resource IDs, changes,
+status, dates and spending limits. Even a paused campaign is a live write.
+Confirm the account in the payload matches the flag. Avoid creating test
+campaigns just to verify credentials.
 
-## Live Test Checklist
+- For a paused campaign, set top-level `status` to `PAUSED` and inspect
+  `asc ads campaigns create --ad-account "ACCOUNT_ID" --file campaign.json`.
+- For changes to budget or targeting inspect `asc ads campaigns update --help`.
+- For ad groups and keyword batches inspect `asc ads ad-groups create --help`
+  or `asc ads targeting-keywords create-bulk --help`. Bind parent IDs in
+  the reviewed payload.
+- For deletion, check the exact ID with `asc ads targeting-keywords delete --help`
+  or `asc ads campaigns delete --help`. Verify affected children first.
 
-Start with `me view` and `acls`; print org ID; create paused/future-dated resources named `ASC CLI Live Test <timestamp>`; save IDs; delete only the test parent campaign/ad group; list again to confirm cleanup. Apple may reject direct deletion for default product page creative ads.
+Use `--confirm` only for an authorized effect. Verify each result by ID.
+After an uncertain response, reconcile IDs and remote state before retrying.

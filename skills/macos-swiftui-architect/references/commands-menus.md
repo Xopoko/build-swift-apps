@@ -24,7 +24,7 @@ struct SampleApp: App {
     .commands {
       CommandMenu("Document") {
         Button("New Note") { /* create */ }
-          .keyboardShortcut("n")
+          .keyboardShortcut("n", modifiers: [.command, .option])
 
         Button("Toggle Inspector") { /* toggle */ }
           .keyboardShortcut("i", modifiers: [.command, .option])

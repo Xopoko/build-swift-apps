@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Crash Insights"
-  short_description: "Appstore Crash Insights: run focused tasks"
+  display_name: "TestFlight Diagnostics"
+  short_description: "Triage beta feedback and crash reports"
+  default_prompt: "Use $appstore-crash-insights to summarize the highest-impact crash signatures for this build."
 policy:
   allow_implicit_invocation: false

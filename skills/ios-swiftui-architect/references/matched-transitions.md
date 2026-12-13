@@ -15,12 +15,15 @@ Use matched transitions to create smooth continuity between a source view (thumb
 
 ```swift
 struct MediaPreview: View {
+  let attachment: MediaAttachment
   @Namespace private var namespace
   @State private var selected: MediaAttachment?
 
   var body: some View {
-    ThumbnailView()
-      .matchedTransitionSource(id: selected?.id ?? "", in: namespace)
+    Button { selected = attachment } label: {
+      ThumbnailView(attachment: attachment)
+    }
+      .matchedTransitionSource(id: attachment.id, in: namespace)
       .sheet(item: $selected) { item in
         MediaViewer(item: item)
           .navigationTransition(.zoom(sourceID: item.id, in: namespace))

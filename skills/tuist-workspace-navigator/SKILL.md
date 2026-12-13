@@ -1,14 +1,13 @@
 ---
 name: tuist-workspace-navigator
-description: Operate Tuist-generated Xcode workspaces with `tuist generate`, focused generation, tags, buildable folders, and post-generation build or test commands.
+description: Generate a Tuist workspace for daily development, target selection, builds and tests.
 ---
 
 # Tuist Workspace Navigator
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
-Use this skill for day-to-day development in projects where Tuist owns the
-Xcode workspace.
+Find the owning Tuist manifests and repository wrapper on the build Mac.
+Check the pinned version and supported flags. Change manifests, source or
+shared configuration and regenerate. Avoid editing generated projects.
 
 ## Defaults
 
@@ -46,11 +45,13 @@ Use tags already defined in the project's manifests.
 
 ## Build
 
+Resolve `UDID` from available devices and use the same destination for tests.
+
 ```bash
 xcodebuild build \
   -workspace App.xcworkspace \
   -scheme App \
-  -destination "platform=iOS Simulator,name=<available iPhone simulator>,OS=latest"
+  -destination "platform=iOS Simulator,id=$UDID"
 ```
 
 ## Test
@@ -61,7 +62,8 @@ Prefer narrow `xcodebuild test` selectors for iteration:
 xcodebuild test \
   -workspace App.xcworkspace \
   -scheme AppTests \
-  -only-testing AppTests/MySuite/testExample
+  -destination "platform=iOS Simulator,id=$UDID" \
+  -only-testing:AppTests/MySuite/testExample
 ```
 
 If a narrow selector runs zero tests, broaden to the suite or target and report

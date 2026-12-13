@@ -1,35 +1,31 @@
 ---
 name: macos-runtime-debugger
-description: "macOS app runtimes: build, launch, and debug Xcode or SwiftPM GUI/CLI targets with shell-first workflows; diagnose compiler, linker, startup, log, and telemetry failures; exclude iOS Simulator work."
+description: Build, launch or debug a macOS app, inspect startup crashes or logs, or set up a reusable Run action.
 ---
 
 # macOS Runtime Debugger
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Work on the Mac that owns the project and app session. Use the existing
+entrypoint, scheme or run action. For a reusable loop or Codex Run action,
+see the [bootstrap procedure](references/run-button-bootstrap.md).
 
-Use the project's existing build and run entrypoint. For a one-shot build,
-launch, log, or debug task, use a direct command if there is no entrypoint.
-For a reusable run loop, follow the
-[bootstrap procedure](references/run-button-bootstrap.md).
+1. Build the runnable macOS scheme with the project's configuration and
+   destination. Locate the built app from the matching target's
+   `TARGET_BUILD_DIR` and `FULL_PRODUCT_NAME` in `xcodebuild -showBuildSettings`.
+   For noisy builds use the [summary helper](../../shared/build-evidence.md).
+   Stop on build failure to avoid reopening a stale product.
+2. Launch the selected bundle with `/usr/bin/open -n "$app_bundle"` when a
+   fresh instance is appropriate. For a SwiftPM GUI,
+   [stage a bundle](references/run-button-bootstrap.md#swiftpm-gui-bundle).
+   Run a CLI product directly. Protect unsaved work in existing instances.
+3. Match the fresh process to the built executable and exercise the requested
+   behavior. An accepted launch request alone leaves startup unverified.
 
-## Workflow
+For early exits, inspect the crash report and unified logs filtered by
+process and launch time. Attach `lldb` to the intended PID for a backtrace
+when reproducible. For a running GUI without a window, check activation
+policy, scene creation and window visibility before changing app code.
+Use `macos-telemetry-probe` to instrument a specific action.
 
-1. Read repository guidance and inspect existing scripts, run actions, Xcode
-   schemes, and package products. Select the requested target or the app's
-   runnable scheme or product.
-2. For Xcode, build the selected macOS scheme and open the resulting `.app`.
-   For a SwiftPM CLI, run the executable. For a SwiftPM AppKit or SwiftUI app,
-   [stage and open a `.app` bundle](references/run-button-bootstrap.md#swiftpm-gui-bundle).
-3. Verify the fresh process or the requested app state. If a step fails, report
-   which command failed and quote the relevant compiler, linker, signing,
-   toolchain, script, or launch error.
-
-## Debugging
-
-- Use unified logs to inspect startup, configuration, and sandbox failures.
-- If a SwiftPM GUI bundle launches but does not foreground, check `NSApp.setActivationPolicy(.regular)` and `NSApp.activate(ignoringOtherApps: true)`.
-- Use `lldb` for symbolized crash debugging.
-- Switch to `macos-telemetry-probe` when verifying specific window/sidebar/menu/menu-bar actions.
-- Use Xcode-aware MCP only when explicitly requested and it fits macOS discovery/debugging; fall back to shell when it does not.
-
-Report the command, observed build or launch result, and any files created.
+Report the scheme/product, command, observed state or first failing step,
+and any artifacts or run actions created.

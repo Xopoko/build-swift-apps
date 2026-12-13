@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Subscription Localizer"
-  short_description: "Appstore Subscription Localizer: run focused tasks"
+  display_name: "App Store Product Translation"
+  short_description: "Localize subscription and IAP names"
+  default_prompt: "Use $appstore-subscription-localizer to draft localized product names and show differences by locale."
 policy:
   allow_implicit_invocation: false

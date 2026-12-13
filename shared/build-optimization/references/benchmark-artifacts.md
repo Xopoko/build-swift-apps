@@ -13,3 +13,9 @@ Check the return status and run counts before using an artifact. Failures exit n
 The `timing_summary_categories` represent cumulative task times from Xcode's Build Timing Summary. Xcode runs tasks in parallel. Use the build timeline when you need to know which tasks delayed completion.
 
 See the [JSON schema](../schemas/build-benchmark.schema.json).
+
+For a standalone package, use `--package` in its root. Xcode infers the
+container from that directory. Check for competing project files first.
+Record `Package.resolved`, toolchain, scheme and destination for comparisons.
+Inspect `preparation_failure` and its log if a preparation step failed.
+Keep raw logs and machine-specific artifact fields local.

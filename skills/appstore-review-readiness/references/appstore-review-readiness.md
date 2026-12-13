@@ -1,94 +1,100 @@
-# App Store Review Readiness Command Reference
+# App Review commands
 
-## Readiness Checks
+Check the installed command's help and the
+[ASC review guide](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/website/src/content/docs/commands/review.mdx).
+Examples use iOS. Use the actual target platform and IDs. Execute only
+requested operations under [ASC operations](../../../shared/asc/operations.md).
+
+## Readiness checks
 
 ```bash
 asc builds info --build-id "BUILD_ID"
-asc validate --app "APP_ID" --version "1.2.3" --platform IOS --strict --output table
+asc review status --app "APP_ID" --version-id "VERSION_ID"
+asc review doctor --app "APP_ID" --version-id "VERSION_ID"
+asc validate --app "APP_ID" --version-id "VERSION_ID" --platform IOS --strict --output json
 ```
 
-Use `--version-id "VERSION_ID"` in place of `--version` when the exact ID is
-known. Check `processingState=VALID`, encryption, content rights, localizations,
-screenshots, app-info/privacy URL, digital goods, IAP/subscriptions, and App
-Privacy.
+If using a version string pass `--version "1.2.3"` instead of `--version-id`.
+Verify the intended build is processed, valid and attached. Inspect individual
+findings and coverage warnings. Strict validation can fail on warnings.
+If supported and an authorized web session is already available, `--deep`
+can check additional web-only state. Treat missing evidence as unverified.
 
-## Common Repairs
+## Diagnose the reported issue
+
+Choose only the relevant reads.
 
 ```bash
 asc encryption declarations list --app "APP_ID"
-asc encryption declarations create --app "APP_ID" --app-description "Uses standard HTTPS/TLS" \
-  --contains-proprietary-cryptography=false --contains-third-party-cryptography=true \
-  --available-on-french-store=true
-asc encryption declarations assign-builds --id "DECLARATION_ID" --build "BUILD_ID"
-asc encryption declarations exempt-declare --plist "./Info.plist"
-
 asc apps content-rights view --app "APP_ID"
-asc apps content-rights edit --app "APP_ID" --uses-third-party-content=false
-
-asc metadata pull --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 asc metadata validate --dir "./metadata" --output table
-asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --dry-run --output table
-
 asc screenshots list --version-localization "LOC_ID" --output table
-asc screenshots validate --path "./screenshots" --device-type "IPHONE_69" --output table
 asc validate iap --app "APP_ID" --output table
 asc validate subscriptions --app "APP_ID" --output table
 ```
 
-App Privacy publish state is not fully verifiable through the public API. Use
-the experimental web flow or confirm manually:
+Use the owning metadata, screenshot or product skill for scoped repairs.
+Check existing encryption declarations against the binary and the owner's
+answers. Verify App Privacy, agreements, regulatory declarations and first
+submission attachments in App Store Connect where needed. Never fill these
+from a template. Experimental `asc web` commands can require a signed-in
+session. Keep web authentication separate from API credentials.
+
+## Stage a processed build
+
+Preview the exact metadata and build changes. If no metadata changes are
+intended, check the installed help before including a metadata directory.
 
 ```bash
-asc web privacy pull --app "APP_ID" --out "./privacy.json"
-asc web privacy plan --app "APP_ID" --file "./privacy.json"
-asc web privacy apply --app "APP_ID" --file "./privacy.json"
-asc web privacy publish --app "APP_ID" --confirm
+asc release stage --app "APP_ID" --version "1.2.3" --build-id "BUILD_ID" \
+  --metadata-dir "./metadata" --dry-run --output json
 ```
 
-## Submit
+For authorized staging only, replace `--dry-run` with `--confirm`. Verify
+the resulting version, metadata and build relationship. Rerun validation.
 
-Choose the path that matches the artifact you have. Inspect the dry run before
-running the corresponding confirmed command.
+## Review items and submission
+
+Inspect existing submissions first.
 
 ```bash
-asc review submit --app "APP_ID" --version "1.2.3" --build "BUILD_ID" --dry-run --output table
-asc review submit --app "APP_ID" --version "1.2.3" --build "BUILD_ID" --confirm
-
-asc publish appstore --app "APP_ID" --ipa "./App.ipa" --version "1.2.3" --submit --dry-run --output table
-asc publish appstore --app "APP_ID" --ipa "./App.ipa" --version "1.2.3" --submit --confirm
+asc review submissions-list --app "APP_ID" --paginate
+asc review items-list --submission "SUBMISSION_ID"
 ```
 
-Add `--wait` when build processing should be awaited.
-
-## Multi-Item Submissions
+For an approved submission with an existing build, create a draft only if
+needed, then add only missing review items. Resolve IDs from each response.
 
 ```bash
 asc review submissions-create --app "APP_ID" --platform IOS
 asc review items-add --submission "SUBMISSION_ID" --item-type appStoreVersions --item-id "VERSION_ID"
-asc review items-add --submission "SUBMISSION_ID" --item-type gameCenterChallengeVersions --item-id "GC_CHALLENGE_VERSION_ID"
-asc review submissions-submit --id "SUBMISSION_ID" --confirm
 ```
 
-For non-renewing IAPs that must be selected with the next version and public
-APIs reject the path, use the web fallback and document that it is unofficial:
+Verify all included items, including digital goods and Game Center if
+applicable. If the public API lacks a required attachment, use the authorized
+App Store Connect UI. With explicit authorization to submit the verified draft,
+use `asc review submissions-submit --id "SUBMISSION_ID" --confirm`.
+
+For a new IPA, preview the combined upload, version creation or selection,
+build attachment and review submission when supported.
 
 ```bash
-asc web review iaps attach --app "APP_ID" --iap-id "IAP_ID" --confirm
+asc publish appstore --app "APP_ID" --ipa "./App.ipa" --version "1.2.3" --submit --dry-run
 ```
 
-## Monitor And Retry
+Inspect the existing draft. Submitting can include subscription items that
+are already in it. Only replace `--dry-run` with `--confirm` if the complete
+set of changes and items is authorized. Check the receipt and live state
+after an interruption. Avoid re-uploading a processed binary.
+
+## Monitor and recover
 
 ```bash
-asc status --app "APP_ID"
 asc submit status --id "SUBMISSION_ID"
 asc submit status --version-id "VERSION_ID"
-asc review submissions-list --app "APP_ID" --paginate
 ```
 
-After identifying the active submission, use one cancellation command. For the
-review submission resolved with `asc review submissions-list`, use
-`asc review submissions-cancel --id "SUBMISSION_ID" --confirm`.
-
-For state errors, re-check valid build attachment, export compliance, content
-rights, localizations/screenshots, review details, pricing/availability, and
-App Privacy. macOS uses the same review flow with `--platform MAC_OS`.
+Inspect rejection messages and [resolve outstanding items](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues/)
+before resubmitting. Cancellation removes items from the review queue. Only
+for a specific authorized cancellation, use
+`asc submit cancel --id "SUBMISSION_ID" --confirm` and verify the outcome.

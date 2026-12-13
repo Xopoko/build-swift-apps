@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Revenuecat Sync"
-  short_description: "Appstore Revenuecat Sync: run focused tasks"
+  display_name: "RevenueCat Catalog Sync"
+  short_description: "Compare App Store and RevenueCat products"
+  default_prompt: "Use $appstore-revenuecat-sync to compare App Store and RevenueCat catalogs and report drift."
 policy:
   allow_implicit_invocation: false

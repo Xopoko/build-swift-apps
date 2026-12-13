@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Run one build/test command and print bounded evidence. Keep the raw log local."""
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+
+
+USAGE = """Usage: python3 shared/build_summary.py -- COMMAND [ARG ...]
+
+Run a noninteractive build or test in the current directory without a shell.
+Print a JSON summary and return the command's exit code. The private temporary
+log contains unredacted combined stdout and stderr. Remove it when done.
+"""
+
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+XCTEST = re.compile(r"^Executed (\d{1,9}) tests?, .*?\b(\d+) failures?\b")
+SWIFT_TESTING = re.compile(r"^Test run with (\d{1,9}) tests?\b.*?\b(passed|failed)\b")
+NO_MATCH = re.compile(r"no (matching test cases|tests found|tests matched)", re.I)
+SKIPPED = re.compile(r"\b[1-9]\d* tests? skipped\b|^(?:Test|Suite) .+? skipped(?:\s|:|$)", re.I)
+XCTEST_PASS = re.compile(r"^Test Case .+ passed \(")
+SWIFT_PASS = re.compile(r"^Test (?!run with ).+ passed after ")
+XCODE_SUCCESS = {
+    "** TEST BUILD SUCCEEDED **": "build-for-testing",
+    "** TEST EXECUTE SUCCEEDED **": "test-without-building",
+    "** TEST SUCCEEDED **": "test",
+}
+ERROR = re.compile(
+    r"\berror:|\bfatal error\b|\bundefined symbols?\b|"
+    r"^Test case .*? failed\b|^Test .*? (?:recorded an issue|failed after)\b|"
+    r"^\*\* .*? FAILED \*\*|^Command .*? failed\b|^Testing failed:",
+    re.I,
+)
+
+
+def clip(line):
+    prefix = line[:320].encode("utf-8")[:320].decode("utf-8", "ignore")
+    return "".join(c if c.isprintable() else " " for c in prefix) + ("..." if prefix != line else "")
+
+
+def summarize(log, exit_code, testing, *, guarded=False):
+    # Keep the last summary per framework. Nested suites repeat their counts.
+    report = {"exit": exit_code, "log": log.name}
+    errors = []
+    built = conflict = False
+    passed = set()
+    counts = {}
+    log.seek(0)
+    # A generated compiler invocation can occupy megabytes on a single line.
+    for raw in iter(lambda: log.readline(65536), b""):
+        line = ANSI.sub("", raw.decode("utf-8", "replace")).strip()
+        line = line.lstrip("\u200b\u2714\u2718\u25c7\u279c ").strip()
+        if not line:
+            continue
+        if line.startswith(("Build complete!", "** BUILD SUCCEEDED **")):
+            built = True
+        if line in XCODE_SUCCESS:
+            action = XCODE_SUCCESS[line]
+            conflict |= report.setdefault("xcode_action", action) != action
+            if action == "build-for-testing":
+                built = True
+            else:
+                testing = True
+        if line.startswith(("Test run started", "Test Suite ")):
+            testing = True
+        if line.endswith(".xcresult"):
+            report["result_bundle_hint"] = clip(line)
+        xctest = XCTEST.match(line)
+        swift = SWIFT_TESTING.match(line)
+        if SKIPPED.search(line):
+            report.setdefault("skip", clip(line))
+        if guarded and XCTEST_PASS.match(line):
+            passed.add("xctest")
+        elif guarded and SWIFT_PASS.match(line):
+            passed.add("swift_testing")
+        if xctest or swift:
+            testing = True
+            match = xctest or swift
+            framework = "xctest" if xctest else "swift_testing"
+            report["last_" + framework] = clip(line)
+            counts[framework] = int(match[1])
+            conflict |= match[2] not in ("0", "passed")
+        elif NO_MATCH.search(line) or ERROR.search(line):
+            conflict = True
+            excerpt = clip(line)
+            if len(errors) < 6 and excerpt not in errors:
+                errors.append(excerpt)
+        elif "warning:" in line:
+            report.setdefault("first_warning", clip(line))
+
+    if guarded and counts:
+        report["last_counts"] = counts
+    if errors:
+        report["diagnostics"] = errors
+    if guarded and conflict:
+        report["conflict"] = True
+    status = "unknown"
+    if exit_code:
+        status = "failed"
+    elif not conflict and "skip" not in report:
+        positive = {framework for framework, count in counts.items() if count}
+        if positive and (not guarded or positive == passed):
+            status = "tests-complete"
+        elif built and not testing:
+            status = "build-complete"
+    report["status"] = status
+    return report
+
+
+def run_command(command, log):
+    """Return a shell-style exit code and keep all output on the build host."""
+    try:
+        code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
+        return 128 - code if code < 0 else code
+    except OSError as error:
+        log.write(f"error: {error}\n".encode("utf-8", "replace"))
+        return 127 if isinstance(error, FileNotFoundError) else 126
+
+
+def main(args):
+    if args in (["--help"], ["-h"]):
+        print(USAGE)
+        return 0
+    if len(args) < 2 or args[0] != "--":
+        print(USAGE, file=sys.stderr)
+        return 2
+    command = args[1:]
+    testing = any(arg in {"test", "test-without-building"} for arg in command)
+    with tempfile.NamedTemporaryFile(prefix="swift-build-", suffix=".log", delete=False) as log:
+        code = run_command(command, log)
+        summary = json.dumps(summarize(log, code, testing), ensure_ascii=False, indent=2)
+        sys.stdout.buffer.write((summary + "\n").encode("utf-8"))
+        return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

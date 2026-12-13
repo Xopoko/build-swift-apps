@@ -13,8 +13,9 @@ Use overlays for transient UI (toasts, banners, loaders) without affecting layou
 ## Example: toast overlay
 
 ```swift
-struct AppRootView: View {
-  @State private var toast: Toast?
+struct AppRootView<Content: View>: View {
+  let content: Content
+  @Binding var toast: Toast?
 
   var body: some View {
     content
@@ -22,9 +23,13 @@ struct AppRootView: View {
         if let toast {
           ToastView(toast: toast)
             .transition(.move(edge: .top).combined(with: .opacity))
-            .onAppear {
-              DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            .task(id: toast.id) {
+              do {
+                try await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, self.toast?.id == toast.id else { return }
                 withAnimation { self.toast = nil }
+              } catch {
+                return
               }
             }
         }
@@ -36,7 +41,7 @@ struct AppRootView: View {
 ## Design choices to keep
 
 - Prefer overlays for transient UI rather than embedding in layout stacks.
-- Use transitions and short auto-dismiss timers.
+- Give each presentation a distinct ID. Test showing another toast before the first timer expires. Keep important actions reachable after auto-dismissal.
 - Keep the overlay aligned to a clear edge (`.top` or `.bottom`).
 
 ## Pitfalls

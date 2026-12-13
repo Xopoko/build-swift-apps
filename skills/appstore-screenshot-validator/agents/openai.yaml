@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Screenshot Validator"
-  short_description: "Appstore Screenshot Validator: run focused tasks"
+  display_name: "App Store Screenshot Checks"
+  short_description: "Validate screenshot sizes, alpha and color"
+  default_prompt: "Use $appstore-screenshot-validator to check these screenshots against the requested device sizes."
 policy:
   allow_implicit_invocation: false

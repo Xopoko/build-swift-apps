@@ -1,68 +1,29 @@
 ---
 name: ios-swiftui-architect
-description: "iOS SwiftUI views and components: build or refactor navigation, state ownership, async UI, sheets, previews, and responsive layouts; exclude UIKit-only and macOS work."
+description: Build or fix iPhone and iPad SwiftUI screens, tabs, navigation, sheets, forms and adaptive layouts.
 ---
 
 # iOS SwiftUI Architect
 
-Use for iOS SwiftUI UI structure and component choices. Read the nearest local example before introducing a new pattern.
+Start at the feature's presenting view. Check the target's deployment minimum,
+SDK and a nearby screen. Keep working conventions and change the smallest
+subtree that owns the requested behavior.
 
-## Start
+- Identify what persists across pushes, tab switches or scene changes. Keep
+  one owner per value and stable IDs per record. See [state and identity](../../shared/swiftui/state-ownership.md)
+  when ownership is unclear.
+- Bind navigation paths only where programmatic routing or restoration needs
+  them. Use item-driven sheets for a selected model and a Boolean for simple
+  presentation. Keep mutually exclusive choices in one optional destination.
+- Use native controls with accessible names and adaptable text. Keep actions
+  reachable in narrow layouts, with the keyboard up and at large text sizes.
+- Use [view-owned tasks](../../shared/swiftui/async-state.md) for cancelable
+  loads. Separate loading, empty, loaded and failed states where they differ.
 
-- Existing project: identify screen model (list/detail/editor/settings/tab), search for nearby examples (`rg "TabView\\("`, etc.), then read `references/components-index.md`.
-- New app: start with `references/app-wiring.md` for TabView + NavigationStack + sheets, then expand route/sheet enums as screens appear.
-- For scroll-driven reveals, read `references/scroll-reveal.md` before hand-rolling gestures.
+Open only the relevant example for [new app wiring](references/app-wiring.md),
+[stack history](references/navigationstack.md), [adaptive columns](references/split-views.md),
+[previews](references/previews.md) or [other components](references/components-index.md).
 
-## Rules
-
-- Prefer `@State`, `@Binding`, `@Observable`, and `@Environment`; avoid unnecessary view models.
-- If iOS 16 or earlier is supported, use `ObservableObject` with `@StateObject` at the owner and `@ObservedObject` for injection.
-- Keep views small, composed, and project-formatted.
-- Use [view-owned async tasks](../../shared/swiftui/async-state.md) for loading, cancellation, and debouncing.
-- Put shared app services in `@Environment`; keep feature-local dependencies as explicit inputs.
-- Prefer newest SwiftUI APIs that match deployment target and call out minimum OS.
-- Maintain legacy patterns only inside legacy files.
-- Sheets: prefer `.sheet(item:)`, avoid `if let` inside sheet bodies, let sheets call `dismiss()` internally.
-- Scroll reveals: derive one normalized progress value from scroll offset instead of parallel gesture state machines when possible.
-
-## State Ownership
-
-| Scenario | Pattern |
-| --- | --- |
-| Local UI state | `@State` |
-| Child mutates parent value | `@Binding` |
-| Root-owned iOS 17+ reference model | `@State` with `@Observable` |
-| Injected iOS 17+ observable | explicit stored property |
-| Shared service/config | `@Environment(Type.self)` |
-| iOS 16 legacy model | `@StateObject` owner, `@ObservedObject` injected |
-
-Choose ownership first; do not introduce a reference model when value state is enough.
-
-## New View Workflow
-
-1. Define state ownership, dependencies, and minimum OS.
-2. Sketch hierarchy, routing, and presentation; read navigation/sheet/deeplink refs when complex.
-3. Build and verify before widening call-site changes.
-4. Add async loading and explicit error/loading UI when needed.
-5. Add previews for primary/secondary states and accessibility IDs/labels for interactive UI.
-6. Validate build/previews/state propagation/list identity/observation scope. If build fails, fix the exact error before continuing.
-
-## Anti-Patterns
-
-- Giant views mixing layout, business logic, networking, routing, and formatting.
-- Multiple booleans for exclusive sheets/alerts/destinations.
-- Live service calls from `body`.
-- `AnyView` as a composition escape hatch.
-- Defaulting every shared dependency to `@EnvironmentObject` or a global router.
-
-## References
-
-- `references/components-index.md`
-- `references/navigationstack.md`
-- `references/sheets.md`
-- `references/deeplinks.md`
-- `references/app-wiring.md`
-- `references/previews.md`
-- `references/performance.md`
-
-Use current Apple docs when API availability or platform guidance may have changed.
+Build the affected target when possible. Exercise the changed interaction and
+one likely regression, such as returning from details or rotating mid-edit.
+Report what ran, the observed result and any unverified device behavior.

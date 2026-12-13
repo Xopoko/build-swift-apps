@@ -15,8 +15,8 @@ Fix:
 1. Add a functional Terms of Use link to app metadata.
 2. If using Apple's standard EULA, include `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`.
 3. If using a custom EULA, configure it in App Store Connect.
-4. Verify links return HTTP 2xx or 3xx.
-5. Resubmit review. A new binary is not required unless app code changed or Apple asks for one.
+4. Verify public GET requests succeed with a 2xx response after redirects.
+5. Resubmit only if authorized. A metadata-only fix can often reuse the valid binary.
 
 ## Missing Compliance / Export Encryption
 
@@ -54,10 +54,8 @@ Symptom:
 Fix:
 
 1. Query review submissions.
-2. Cancel the stale active submission if possible.
-3. Wait for terminal state.
-4. Create a new submission and add the current App Store version.
-5. Submit and verify state.
+2. Inspect the current items, exact message and [resolution options](app-store-connect-api.md#old-submission-blocks-new-submission).
+3. Prefer repairing the rejected items. Cancellation and resubmission are separate actions requiring authorization.
 
 ## Build Processing Stuck
 

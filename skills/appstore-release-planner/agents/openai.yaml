@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Release Planner"
-  short_description: "Appstore Release Planner: run focused tasks"
+  display_name: "App Store Release Planner"
+  short_description: "Assess readiness without changing ASC"
+  default_prompt: "Use $appstore-release-planner to assess this version for App Review and list any missing evidence."
 policy:
   allow_implicit_invocation: false

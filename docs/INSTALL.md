@@ -1,31 +1,47 @@
 # Installation
 
-This plugin is intentionally generic: it can help with Swift apps across Apple
-platforms, but many skills delegate to host tools that must exist on the
-developer machine. The installer and dependency scripts keep those tools
-optional, check what is already installed, and let you install only the groups
-you need.
+The skills work from a checkout. Only install dependencies for the workflows
+you use. Source review and local Swift code changes need no MCP server.
 
 ## Execution Host
 
 Xcode, Apple Simulator, Apple-target SwiftPM builds, Tuist, signing,
 notarization, and other Apple-toolchain commands must run on macOS. If the
 agent UI runs on Windows or Linux, open the Apple project as a Mac SSH project
-or use an already configured remote XcodeBuildMCP transport; keep the local
-machine as the control plane and run the Apple work in that Mac context. The
+or use an already configured remote MobileBuildMCP or legacy XcodeBuildMCP connection.
+Use the paths, toolchain and simulator IDs on that Mac. The
 bundled MCP definition is the local-Mac default and should not replace a
 host-specific remote transport.
 
 Source-only review, deterministic offline helpers, and network/API workflows
 may run on another host when their own dependencies support it. The repository
-installer, doctor, and dependency installer are POSIX scripts; run their Apple
+installer, doctor and dependency installer use Bash. Run their Apple
 development profiles on the Mac. On another host, use its native plugin install
 flow and enable only supported workflows rather than treating a missing Apple
 binary as an install failure to repair locally.
 
 ## Quick Install
 
-The local installer itself needs `git` and `python3`. On a fresh Mac, install
+With a current Codex CLI, use a clean checkout or an extracted release.
+A local marketplace copies the plugin into the agent cache. Keep unrelated
+files, private notes and credentials outside the package root.
+
+```bash
+# From the directory containing plugin.json and .agents/plugins/marketplace.json
+codex plugin marketplace add "$PWD"
+codex plugin add build-swift-apps@build-swift-apps --json
+./scripts/doctor.sh --profile core --profile mcp --strict
+```
+
+Open a new chat. Use one marketplace for this plugin. The portable
+[Agent Plugins layout](https://developers.openai.com/plugins/build/plugins)
+includes `plugin.json`, `mcp.json` and `skills/`. Compatibility clients can
+use `.codex-plugin/plugin.json` and `.mcp.json` from the same directory.
+
+## Personal Codex marketplace
+
+For the existing `build-swift-apps@local` installation flow or guided
+dependency setup, use the local installer. It needs `git` and `python3`. On a fresh Mac, install
 Xcode Command Line Tools first if either command is missing:
 
 ```bash
@@ -42,7 +58,8 @@ cd "$HOME/.agents/plugins/plugins/build-swift-apps"
 ./scripts/doctor.sh --profile core --profile mcp
 ```
 
-The default installer:
+The personal installer keeps the name of an existing marketplace and any
+custom plugin policy. For a new marketplace it performs these steps.
 
 - clones or updates the plugin at `~/.agents/plugins/plugins/build-swift-apps`
 - writes or updates `~/.agents/plugins/marketplace.json`
@@ -170,8 +187,8 @@ Profiles:
 
 | Profile | Covers | Install behavior |
 | --- | --- | --- |
-| `core` | Xcode, SwiftPM, simulator, signing, logging, Python helpers, and macOS icon export tools (`sips`, `iconutil`) | Installs `python3` and `git` with Homebrew when missing. Xcode and macOS system tools are manual. |
-| `mcp` | Bundled MCP servers in `.mcp.json` and browser-preview helpers | Installs Node.js, including `node`, `npm`, and `npx`, with Homebrew when missing. |
+| `core` | Xcode, SwiftPM, simulator, signing, logging, Python 3.9+ helpers, and macOS icon export tools (`sips`, `iconutil`) | Installs `python3` and `git` with Homebrew when missing. Xcode and macOS system tools are manual. |
+| `mcp` | Node.js, npm and npx for MobileBuildMCP | Installs Node.js, including `node`, `npm`, and `npx`, with Homebrew when missing. |
 | `github` | GitHub publishing and issue or PR workflows | Installs `gh` with Homebrew when missing. |
 | `tuist` | Tuist migration, generated projects, flaky-test/debugging workflows | Installs `mise` with Homebrew when missing, then installs `tuist@latest` through `mise`. |
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
@@ -215,17 +232,45 @@ xcode-select --install
 
 Accept the Xcode license if Xcode prompts for it before builds can run.
 
+The [guarded test helper](../shared/test-plans.md) runs on the build host
+using Python 3.9+ and the active SwiftPM or Xcode. Its Xcode path also needs
+`xcrun xcresulttool help get test-results summary` to succeed. The core
+doctor checks this optional capability. For older Xcode use the project's
+test command and inspect its result bundle directly.
+
+The helper works offline with local dependencies. Maintainers can optionally
+[compare traces with HarnessMM](../CONTRIBUTING.md#check-test-transitions)
+using Node.js from the MCP profile and a trusted source checkout.
+
 ### MCP Servers
 
-The bundled `xcodebuildmcp` server runs through `npx` for simulator operations,
-UI automation, debugging, and logs. Its first run may download the npm package.
-`apple-docs` uses the hosted MCP endpoint configured in `.mcp.json`.
+The only bundled server is local
+[MobileBuildMCP 2.7.1](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1).
+It runs with `npx` and enables simulator, UI automation and debugging workflows.
+The first run downloads npm dependencies. Use a current Node.js LTS. The
+resolved CLI dependencies require Node 20.19+ on 20.x, 22.12+ on 22.x,
+or 23+. Screenshot Studio needs Node 20.9+, and serve-sim needs Node 20+.
+
+After upgrading, check any server-name filters or custom transports that
+refer to `xcodebuildmcp`. The new package uses `mobilebuildmcp` and
+`MOBILEBUILDMCP_*` environment variables. Avoid starting two servers for
+the same work. The native fallback uses `xcodebuild` and `xcrun simctl`.
+
+The hosted `apple-docs` server and the disabled Xcode bridge entry moved
+out of the bundled configuration. Use the SDK and Apple documentation
+directly, or configure a provider in the host if needed. The previous
+optional HTTP endpoint was `https://sosumi.ai/mcp`. It receives queries.
+For Xcode's own bridge, verify `xcrun --find mcpbridge` first and configure
+`xcrun mcpbridge` separately. Keep project-specific connections in the host.
+
+To expose only the skills without server startup, follow the
+[manual install](#manual-skill-install) and leave MCP unconfigured.
 
 ### Tuist
 
-Tuist-related skills use both direct `tuist` commands and `mise exec
-tuist@latest -- tuist` style commands. The installer prefers `mise` so a machine
-can pin or upgrade Tuist outside this plugin:
+Use the repository-pinned Tuist version or wrapper when present. For a new
+machine without a project pin, the optional installer offers a global version
+through `mise`.
 
 ```bash
 brew install mise
@@ -261,7 +306,9 @@ asc auth login \
   --network
 ```
 
-For headless or CI machines where Keychain access is not desired:
+For headless or CI machines, `--bypass-keychain` stores configuration on
+disk. Point `ASC_CONFIG_PATH` at a protected location outside the repository.
+The examples use a team key and `--network` requests credential validation.
 
 ```bash
 asc auth login \
@@ -278,6 +325,9 @@ Notarization and packaging workflows also use Xcode-provided tools such as
 `plutil`.
 
 ### Store Screenshot Generation
+
+Optional framing uses Koubou (`kou`). Check `asc screenshots frame --help` for
+its compatible release and device frame setup.
 
 Local capture through `asc screenshots capture` and `asc screenshots run` uses
 the AXe simulator automation binary (`axe`) for iOS Simulator accessibility and
@@ -338,15 +388,21 @@ RocketSim process, but installation is manual.
 
 ### Simulator Browser
 
-The iOS Simulator browser skill uses `npx serve-sim@latest` to mirror a specific
-Simulator UDID into the Codex in-app browser. SwiftUI package previews also use
+The iOS Simulator browser skill uses `npx --yes serve-sim@0.1.50` with a
+specific simulator UDID on an Apple silicon Mac. The mirror binds to loopback
+by default. Check [Device Hub and keyboard prerequisites](https://github.com/EvanBacon/serve-sim)
+for Xcode 27. SwiftUI package previews also use
 the bundled Node launcher at
 `skills/ios-simulator-browser/scripts/swiftui-preview-browser.mjs`, which
 generates a disposable Xcode host project outside the user's source tree.
 
 ## Updating
 
-From the default checkout, pull the source and reinstall it in Codex:
+For the bundled marketplace, update your checkout or replace the extracted
+release directory, then run `codex plugin add build-swift-apps@build-swift-apps --json`.
+If the folder moved, register the new root first. Start a new chat.
+
+For an existing personal `build-swift-apps@local` checkout:
 
 ```bash
 git pull --ff-only

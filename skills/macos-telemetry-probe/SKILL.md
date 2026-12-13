@@ -1,11 +1,9 @@
 ---
 name: macos-telemetry-probe
-description: "macOS runtime telemetry: add and verify privacy-safe Logger/OSLog events, log stream filters, and signposts; not crash diagnosis."
+description: Instrument macOS actions with Logger or signposts and verify the corresponding unified log events.
 ---
 
 # macOS Telemetry Probe
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
 Add high-signal app instrumentation without leaving noisy permanent logs. Prefer Apple's unified logging and verify events after build/run.
 
@@ -19,6 +17,7 @@ Add high-signal app instrumentation without leaving noisy permanent logs. Prefer
 - Add signposts only for timing/performance spans.
 
 ```swift
+import Foundation
 import OSLog
 
 private let logger = Logger(
@@ -39,15 +38,14 @@ Use feature categories like `Windowing`, `Commands`, `MenuBar`, `Sidebar`, `Sync
 
 1. Identify the behavior needing observability.
 2. Add one useful log per action boundary or key state transition.
-3. Build/run with `macos-runtime-debugger`; if present, prefer `./script/build_and_run.sh --telemetry` or `--logs`.
-4. Exercise the UI/command path.
-5. Verify through Console or:
+3. On the Mac, build/run with `macos-runtime-debugger`; if present, prefer `./script/build_and_run.sh --telemetry` or `--logs`.
+4. Start Console capture or the following stream before triggering the action.
 
    ```bash
-   log stream --level info --style compact --predicate 'subsystem == "com.example.app" && category == "Sidebar"'
+   /usr/bin/log stream --level info --style compact --predicate 'subsystem == "com.example.app" && category == "Sidebar"'
    ```
 
-6. Keep useful logs; remove or demote temporary noise.
+5. Exercise the UI path, stop the stream and remove temporary noise.
 
 ## Verification
 

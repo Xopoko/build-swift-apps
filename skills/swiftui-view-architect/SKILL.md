@@ -1,14 +1,18 @@
 ---
 name: swiftui-view-architect
-description: Refactor SwiftUI views by splitting independent sections, clarifying state ownership, and moving domain logic out of view bodies while preserving behavior.
+description: Split oversized SwiftUI views and untangle state or domain logic while preserving behavior across platforms.
 ---
 
 # SwiftUI View Architect
 
-1. Identify sections with separate responsibilities and record the current layout, navigation, and state behavior.
-2. Extract those sections into views with explicit values, bindings, or actions. Follow local file organization.
-3. Keep state with the nearest owner that needs its lifetime. Use `@State` for local values and owned `@Observable` references on supported platforms. For `ObservableObject`, use `@StateObject` for ownership and `@ObservedObject` for injection.
-4. Keep domain logic in the project's models or services. Use a presentation model when the feature needs shared presentation state or an adapter with a separate lifetime. Keep one source of truth when refactoring existing state.
-5. Build and check that the extracted views preserve parent state, navigation, and selection. Keep local conditions inside the subtree they affect when replacing a whole branch would reset unrelated state.
-
-See [async state and task lifecycle](../../shared/swiftui/async-state.md) for view-owned loads and searches.
+- Trace the parent inputs, state lifetimes and actions before extraction.
+  Pick a concrete behavior to preserve, such as a draft surviving a list update.
+- Extract independent sections into views using the project's file layout.
+  Pass values for display, bindings for edits and callbacks for actions.
+  Keep model and service work outside `body`.
+- Check [state and identity](../../shared/swiftui/state-ownership.md) when
+  moving an owner. Changing a branch, a row ID or the view carrying a
+  [task](../../shared/swiftui/async-state.md) can reset a draft or restart work.
+- Build the changed target and replay the behavior. Check navigation,
+  selection or focus through the relevant parent update. Report any behavior
+  that changed and any checks that could only be reviewed in source.

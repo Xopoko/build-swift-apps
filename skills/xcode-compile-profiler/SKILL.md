@@ -1,13 +1,9 @@
 ---
 name: xcode-compile-profiler
-description: Profile Swift and mixed-language compile bottlenecks from timing summaries, frontend diagnostics, type-check warnings, CompileSwiftSources, and SwiftEmitModule; recommend changes only.
+description: Trace slow Swift compilation, type checking and module emission to specific files and expressions.
 ---
 
 # Xcode Compile Profiler
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
-Bundled commands use `$PLUGIN_ROOT` for the plugin root. Use the host's plugin-root variable when defined; otherwise set it to the absolute path of this plugin before running a helper from the app repository.
 
 Use when compile time, type checking, or mixed-language compilation is the bottleneck. Recommend first; do not edit source or build settings without explicit approval.
 
@@ -29,16 +25,20 @@ Use when compile time, type checking, or mixed-language compilation is the bottl
   - `-Xfrontend -warn-long-function-bodies=<ms>`
   - `-Xfrontend -debug-time-function-bodies`
   - `-driver-time-compilation` for Swift driver job timing
-  - `-Xfrontend -stats-output-dir <path>`
+  - `-Xfrontend -stats-output-dir -Xfrontend <path>`
 
-Preferred script:
+On the Mac, set `PLUGIN_ROOT` to the installed plugin directory. Resolve
+`UDID` for Simulator or use `platform=macOS`. Supply the actual project,
+`--workspace`, or `--package` from a standalone package root. The helper
+cleans products by default. Keep diagnostic builds isolated.
 
 ```bash
 python3 "$PLUGIN_ROOT/shared/build-optimization/scripts/diagnose_compilation.py" \
   --project App.xcodeproj \
   --scheme MyApp \
   --configuration Debug \
-  --destination "platform=iOS Simulator,name=<latest available iPhone simulator>,OS=latest" \
+  --destination "platform=iOS Simulator,id=$UDID" \
+  --derived-data-path "$PWD/.build-benchmark/DiagnosticData" \
   --threshold 100 \
   --output-dir .build-benchmark
 ```

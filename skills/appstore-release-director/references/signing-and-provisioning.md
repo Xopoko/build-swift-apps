@@ -22,11 +22,11 @@ security find-identity -p codesigning -v
 security find-certificate -a -c 'Apple Distribution' -p > "$release_dir/distribution-certs.pem"
 ```
 
-Inspect an installed provisioning profile:
+Before archiving, set `profile` to the actual installed provisioning profile
+for the selected target and `release_dir` to a private working directory.
 
 ```bash
-profile="$HOME/Library/MobileDevice/Provisioning Profiles/<UUID>.mobileprovision"
-security cms -D -i "$profile" > "$release_dir/profile.plist"
+security cms -D -i "${profile:?Choose an installed profile}" > "${release_dir:?}/profile.plist" &&
 plutil -p "$release_dir/profile.plist"
 ```
 
@@ -42,7 +42,21 @@ Check the important profile fields:
 - `ExpirationDate`
 - `DeveloperCertificates`
 
-The profile App ID must equal `TEAMID.bundle.id`. Entitlements in the archive must be compatible with the profile.
+After a successful [archive](build-upload-submit.md), use the actual product
+name to inspect what was embedded. Repeat for each extension and verify the
+exported app separately if export re-signs the archive.
+
+```bash
+archive_path="$release_dir/$scheme.xcarchive"
+embedded="$archive_path/Products/Applications/$product.app/embedded.mobileprovision"
+security cms -D -i "$embedded" > "$release_dir/embedded.plist" &&
+  plutil -p "$release_dir/embedded.plist"
+```
+
+Compare the signed app's `application-identifier` with the profile's allowed
+App ID. The [App ID prefix](https://developer.apple.com/library/archive/qa/qa1879/)
+can differ from the Team ID. Check each extension separately. Entitlements in
+the archive must be compatible with its profile.
 
 ## Secret Handling
 
@@ -100,7 +114,7 @@ Prefer existing repo scripts or documented team tooling. If working manually:
 2. Enable required capabilities on the Bundle ID.
 3. Create an Apple Distribution certificate or reuse a valid one whose private key is installed locally.
 4. Create an App Store provisioning profile for the Bundle ID and certificate.
-5. Download and install the profile to `~/Library/MobileDevice/Provisioning Profiles/`.
+5. Install the profile through Xcode or the installed `asc profiles local install` command. Check the discovered installation location.
 6. Verify the profile UUID, expiry, Team ID, and entitlements.
 7. Archive using manual signing with `DEVELOPMENT_TEAM`, `CODE_SIGN_IDENTITY`, and `PROVISIONING_PROFILE_SPECIFIER`.
 

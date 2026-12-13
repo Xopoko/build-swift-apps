@@ -1,11 +1,14 @@
 ---
 name: appstore-workflow-runner
-description: Manage `.asc/workflow.json` automations; define, validate, run, resume, and audit trusted repo-local release/TestFlight flows and step outputs with `asc workflow`.
+description: "Define, audit, run or resume .asc/workflow.json automations for App Store and TestFlight releases."
 ---
 
 # App Store Workflow Runner
 
-Use `asc workflow` for lane-style repo-local automation. Workflows run trusted shell commands, stream step output to stderr, and keep stdout machine-readable JSON.
+Inspect the workflow file, referenced scripts, sub-workflows, hooks, environment
+and saved outputs before running anything. Workflows can execute arbitrary
+shell commands. Follow [ASC operations](../../shared/asc/operations.md) for all
+effects, including error hooks. Keep JSON stdout separate from stderr.
 
 ## Commands
 
@@ -18,18 +21,19 @@ asc workflow list --help
 asc workflow run --help
 ```
 
-Run flow:
+Inspect structure and preview the requested workflow. Validation checks structure only.
 
 ```bash
 asc workflow validate
 asc workflow list
 asc workflow list --all
 asc workflow run --dry-run beta BUILD_ID:123 GROUP_ID:abc
-asc workflow run beta BUILD_ID:123 GROUP_ID:abc
-asc workflow run release --resume "release-20260312T120000Z-deadbeef"
 ```
 
-Do not pass new `KEY:VALUE` params with `--resume`; saved workflow, params, and outputs are reused.
+For a reviewed, authorized run, remove `--dry-run` and preserve the parameters.
+On failure inspect the saved run and live effects first. Resume only if the
+next step can safely be repeated, using `asc workflow run release --resume "RUN_ID"`.
+Saved parameters and outputs are reused. Do not pass new parameters.
 
 ## File Contract
 
@@ -48,35 +52,33 @@ Outputs:
 - Reference as `${steps.step_name.OUTPUT_NAME}`.
 - Do not map secrets into persisted outputs.
 
-## Minimal Example
+## Read-only example
 
 ```json
 {
-  "env": { "APP_ID": "123", "VERSION": "1.0.0", "GROUP_ID": "" },
-  "before_all": "asc auth status",
+  "env": { "APP_ID": "123", "VERSION": "1.0.0" },
   "workflows": {
-    "beta": {
-      "description": "Resolve latest build and distribute to TestFlight",
+    "inspect": {
+      "description": "Check a release without changing the app",
       "steps": [
         {
-          "name": "resolve_build",
-          "run": "asc builds info --app $APP_ID --latest --platform IOS --output json",
+          "name": "build",
+          "run": "asc builds info --app \"$APP_ID\" --version \"$VERSION\" --latest --platform IOS --output json",
           "outputs": { "BUILD_ID": "$.data.id" }
         },
-        { "name": "groups", "run": "asc testflight groups list --app $APP_ID --limit 20 --output json" },
-        { "name": "add", "if": "GROUP_ID", "run": "asc builds add-groups --build-id ${steps.resolve_build.BUILD_ID} --group $GROUP_ID" }
-      ]
-    },
-    "release": {
-      "steps": [
-        { "name": "validate", "run": "asc validate --app $APP_ID --version $VERSION --platform IOS --output json" },
-        { "name": "stage", "run": "asc release stage --app $APP_ID --version $VERSION --build $BUILD_ID --metadata-dir ./metadata/version/$VERSION --confirm --output json" },
-        { "name": "submit", "if": "SUBMIT_FOR_REVIEW", "run": "asc review submit --app $APP_ID --version $VERSION --build $BUILD_ID --confirm --output json" }
+        {
+          "name": "readiness",
+          "run": "asc validate --app \"$APP_ID\" --version \"$VERSION\" --platform IOS --output json"
+        }
       ]
     }
   }
 }
 ```
+
+Check the output selector against the installed CLI's actual JSON. Use
+`--latest` only for discovery. Bind any subsequent release to the verified
+build ID and confirm it is attached to the intended version.
 
 ## Agent Rules
 

@@ -33,6 +33,9 @@ jobs:
       - name: Check the simulator browser CLI entry point
         run: node skills/ios-simulator-browser/scripts/swiftui-preview-browser.mjs --help
 
+      - name: Check the offline HarnessMM replay entry point
+        run: node scripts/replay-harnessmm.mjs --help
+
       - name: Validate the package
         if: runner.os != 'Windows'
         shell: bash

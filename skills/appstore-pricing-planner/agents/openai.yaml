@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Pricing Planner"
-  short_description: "Appstore Pricing Planner: run focused tasks"
+  display_name: "App Store Pricing"
+  short_description: "Plan regional prices and availability"
+  default_prompt: "Use $appstore-pricing-planner to preview regional price changes and flag existing subscriber impacts."
 policy:
   allow_implicit_invocation: false

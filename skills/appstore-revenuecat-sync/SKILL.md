@@ -1,6 +1,6 @@
 ---
 name: appstore-revenuecat-sync
-description: App Store Connect and RevenueCat subscription/IAP reconciliation with `asc` and RevenueCat MCP for catalog bootstrap, drift audits, deterministic product/entitlement/offering/package mapping, and no deletions.
+description: "Audit or reconcile App Store products with RevenueCat entitlements, offerings and packages."
 ---
 
 # App Store RevenueCat Sync
@@ -28,7 +28,7 @@ asc iap list --app "APP_ID" --paginate --output json
 asc subscriptions list --group-id "GROUP_ID" --paginate --output json
 ```
 
-RevenueCat MCP tools: `mcp_RC_get_project`, `mcp_RC_list_apps`, `mcp_RC_list_products`, `mcp_RC_list_entitlements`, `mcp_RC_list_offerings`, `mcp_RC_list_packages` with pagination.
+Discover the actual names and argument schemas in the connected RevenueCat MCP server. Examples of possible aliases include `mcp_RC_get_project`, `mcp_RC_list_apps`, `mcp_RC_list_products`, `mcp_RC_list_entitlements`, `mcp_RC_list_offerings`, `mcp_RC_list_packages` with pagination.
 
 Type mapping:
 
@@ -37,7 +37,7 @@ Type mapping:
 - `NON_CONSUMABLE` -> `non_consumable`
 - `NON_RENEWING_SUBSCRIPTION` -> `non_renewing_subscription`
 
-Entitlement defaults: one per subscription group, one per non-consumable, none for consumables unless requested.
+Match the existing entitlement model and access rules. Resolve conflicts in product type or bundle ID before attaching anything. Do not infer access from product names.
 
 ## Apply Order
 
@@ -56,10 +56,10 @@ Recommended package keys: weekly `$rc_weekly`, monthly `$rc_monthly`, two-month 
 ## Agent Rules
 
 - Always audit first, even when the user asks to apply.
-- Ask before create/update operations.
+- Confirm that the authorized plan covers each create/update and attachment.
 - Match by `store_identifier` first.
 - Use full pagination (`--paginate`, `starting_after`).
-- Continue after per-item failures and report all together.
+- Stop dependent steps on failure. Re-read state after partial writes, continue independent items only when safe and report failed IDs.
 - RevenueCat MCP does not create ASC products; use `asc` for ASC resources first.
 - Watch for wrong RevenueCat project/app, wrong platform app, consumables attached to entitlements, skipped ASC re-read, and unverified package/offering attachments.
 

@@ -1,5 +1,6 @@
 interface:
   display_name: "Tuist Generation Doctor"
-  short_description: "Tuist Generation Doctor: run focused tasks"
+  short_description: "Diagnose Tuist generation and build failures"
+  default_prompt: "Use $tuist-generation-doctor to trace this generation failure to its manifest or dependency."
 policy:
   allow_implicit_invocation: false

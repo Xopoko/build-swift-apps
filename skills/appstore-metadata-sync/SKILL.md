@@ -1,6 +1,6 @@
 ---
 name: appstore-metadata-sync
-description: "App Store metadata JSON: edit, validate, push, or sync canonical `./metadata`, plus legacy fastlane migration via `asc migrate`. Excludes translation-first work, standalone release notes, and IAP/subscription names."
+description: "Edit, validate or sync App Store metadata JSON and migrate legacy fastlane listings."
 ---
 
 # App Store Metadata Sync
@@ -11,10 +11,10 @@ Use `appstore-metadata-localizer` when the main work is translation/adaptation a
 
 ## Workflow
 
-1. Pull canonical metadata JSON into `./metadata` before editing unless the user already provided a fresh metadata tree.
+1. Inspect the requested version and existing edits first. For a live comparison pull into a separate empty directory. Preserve uncommitted local metadata.
 2. Resolve `APP_INFO_ID` when multiple app-info records exist.
 3. Edit the owning JSON fields: app-info fields for name/subtitle/privacy text and version fields for description, keywords, marketing URL, promotional text, support URL, and What's New.
-4. Validate locally, then run `push --dry-run`; apply/push without dry-run only after the diff and target app/version are confirmed.
+4. Validate locally and run `push --dry-run`. Inspect all fields and locale changes, including fallback or deletion. Apply only authorized differences and read back the targeted records. Follow [ASC operations](../../shared/asc/operations.md).
 5. Use alternate `.strings` or fastlane migration flows only for legacy repos or explicit user requests.
 
 ## References

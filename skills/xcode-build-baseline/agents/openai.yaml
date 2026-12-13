@@ -1,5 +1,6 @@
 interface:
   display_name: "Xcode Build Baseline"
-  short_description: "Xcode Build Baseline: run focused tasks"
+  short_description: "Measure clean and incremental Xcode builds"
+  default_prompt: "Use $xcode-build-baseline to measure clean and incremental build times without tuning."
 policy:
   allow_implicit_invocation: false

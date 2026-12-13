@@ -1,61 +1,27 @@
 ---
 name: ios-liquid-glass-designer
-description: Implement, refactor, or review iOS 26+ SwiftUI Liquid Glass with native `glassEffect`, `GlassEffectContainer`, button styles, availability gates, and non-glass fallbacks.
+description: Adopt or review SwiftUI Liquid Glass on iOS and iPadOS 26+, including custom controls and earlier OS fallbacks.
 ---
 
 # iOS Liquid Glass Designer
 
-Use native iOS 26+ Liquid Glass APIs first. Keep glass grouped, interactive only when appropriate, performance aware, and backed by non-glass fallback UI.
+Inspect the target SDK and deployment minimum. Run the existing layout with
+native navigation, tabs, sheets and buttons before adding effects. Keep
+content readable behind these surfaces. Remove redundant custom fills only
+where they obscure the intended system treatment.
 
-## Paths
-
-- Review: inspect where glass belongs, modifier order, shape consistency, `GlassEffectContainer`, availability, and fallback.
-- Improve: target surfaces/chips/buttons/cards, group multiple glass elements, and make only tappable/focusable elements interactive.
-- New feature: design shapes/prominence/grouping first, apply glass after layout/appearance modifiers, and add morphing only for animated hierarchy changes.
-
-## Rules
-
-- Prefer native APIs over custom blurs.
-- Use `GlassEffectContainer` for multiple glass views.
-- Apply `.glassEffect(...)` after layout and visual modifiers.
-- Use `.interactive()` only for interactive elements.
-- Keep related shapes, tinting, spacing, and prominence consistent.
-- Gate with `#available(iOS 26, *)` and provide a fallback.
-- Use `.buttonStyle(.glass)` or `.buttonStyle(.glassProminent)` for actions.
-- Use `glassEffectID` with `@Namespace` only for morphing transitions.
-
-## Snippets
+Use a native button style for an action. Preserve its label and behavior in
+the fallback. This example assumes a compatible SDK and iOS 15+ minimum.
 
 ```swift
 if #available(iOS 26, *) {
-    Text("Hello")
-        .padding()
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+  Button("Confirm", action: confirm).buttonStyle(.glassProminent)
 } else {
-    Text("Hello")
-        .padding()
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+  Button("Confirm", action: confirm).buttonStyle(.borderedProminent)
 }
 ```
 
-```swift
-GlassEffectContainer(spacing: 24) {
-    HStack(spacing: 24) {
-        Image(systemName: "scribble.variable")
-            .frame(width: 72, height: 72)
-            .glassEffect()
-        Image(systemName: "eraser.fill")
-            .frame(width: 72, height: 72)
-            .glassEffect()
-    }
-}
-```
-
-```swift
-Button("Confirm") { }
-    .buttonStyle(.glassProminent)
-```
-
-## Resources
-
-Read `references/liquid-glass.md` for details. Use current Apple docs when API details may have changed.
+For custom floating controls, see [shape, grouping and transitions](references/liquid-glass.md).
+Check a busy scrolling background, increased text size, Reduce Transparency
+and Reduce Motion. Exercise the same action on the fallback OS when supported.
+Report what you inspected visually, which interactions worked and any gaps.

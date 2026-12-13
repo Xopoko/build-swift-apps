@@ -1,44 +1,27 @@
-# Profiling intake and collection checklist
+# Collecting SwiftUI performance evidence
 
-## Intent
+Reuse a supplied trace or local recording when it covers the reported issue.
+For source-only requests, label performance predictions as hypotheses.
 
-Use this checklist when code review alone cannot explain the SwiftUI performance issue and you need runtime evidence from the user.
+1. Choose one interaction, such as scrolling the same 200 rows for ten
+   seconds. Record revision, device or Simulator, OS, build configuration,
+   data size and whether the content was already cached.
+2. On a Mac, use Product > Profile with the SwiftUI template and a
+   representative optimized build. If using the command line, check available
+   templates with `xcrun xctrace list templates`. Respect the project's
+   capture policy and use fixture data where possible.
+3. Record the action. Select a comparable inspection range including the
+   trigger and inspect the SwiftUI and Time Profiler tracks together.
+   A short spike may require repeated samples. For memory growth use
+   Allocations or an appropriate memory graph.
+4. Save the trace locally and record the time range. After a change,
+   repeat under the same conditions. Compare hitch count, update count
+   per action or body duration, as appropriate. Separate warm and cold runs.
 
-## Ask for first
+Simulator results can help locate a culprit. Verify timing on representative
+hardware when device performance is the question. If the necessary device
+or workflow is inaccessible, request only the missing reproduction detail or
+redacted excerpt that would resolve the uncertainty.
 
-- Exact symptom: CPU spike, dropped frames, memory growth, hangs, or excessive view updates.
-- Exact interaction: scrolling, typing, initial load, navigation push/pop, animation, sheet presentation, or background refresh.
-- Target device and OS version.
-- Whether the issue was reproduced on a real device or only in Simulator.
-- Build configuration: Debug or Release.
-- Whether the user already has a baseline or before/after comparison.
-
-## Default profiling request
-
-Ask the user to:
-- Run the app in a Release build when possible.
-- Use the SwiftUI Instruments template.
-- Reproduce the exact problematic interaction only long enough to capture the issue.
-- Capture the SwiftUI timeline and Time Profiler together.
-- Export the trace or provide screenshots of the key SwiftUI lanes and the Time Profiler call tree.
-
-## Ask for these artifacts
-
-- Trace export or screenshots of the relevant SwiftUI lanes
-- Time Profiler call tree screenshot or export
-- Device/OS/build configuration
-- A short note describing what action was happening at the time of the capture
-- If memory is involved, the memory graph or Allocations data if available
-
-## When to ask for more
-
-- Ask for a second capture if the first run mixes multiple interactions.
-- Ask for a before/after pair if the user has already tried a fix.
-- Ask for a device capture if the issue only appears in Simulator or if scrolling smoothness matters.
-
-## Common traps
-
-- Debug builds can distort SwiftUI timing and allocation behavior.
-- Simulator traces can miss device-only rendering or memory issues.
-- Mixed interactions in one capture make attribution harder.
-- Screenshots without the reproduction note are much harder to interpret.
+See [Apple's SwiftUI performance guide](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance)
+for the timeline and inspection controls.

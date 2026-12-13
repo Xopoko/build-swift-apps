@@ -1,48 +1,25 @@
 ---
 name: appstore-wall-publisher
-description: Submit or update Wall of Apps entries in the App-Store-Connect-CLI repository with `asc apps wall submit`; match wall submission, addition, or update requests.
+description: "Submit or update a public Wall of Apps entry via asc apps wall and a GitHub pull request."
 ---
 
-# App Store Wall Publisher
+# Wall of Apps
 
-Use this skill to add or update a Wall of Apps entry with the built-in CLI flow.
+This publishes to a public GitHub repository. The CLI can fork the project,
+push a branch and open a PR through the authenticated `gh` account. Check
+`asc apps wall submit --help` and the GitHub identity first.
 
-## When to use
+Preview the exact name, link, icon and proposed change to
+`docs/wall-of-apps.json`. Choose one input format.
 
-- User wants to submit an app to the Wall of Apps
-- User wants to update an existing Wall of Apps entry
-- User asks for the exact Wall submission flow
+```bash
+asc apps wall submit --app "1234567890" --dry-run
+asc apps wall submit --link "https://testflight.apple.com/join/ABCDEFG" --name "My Beta App" --dry-run
+```
 
-## Required inputs
-
-Use one of these input paths:
-
-- Standard App Store flow: `app` ID
-- Manual/pre-release flow: `link` plus `name`
-
-## Submission workflow
-
-1. Run commands from the `App-Store-Connect-CLI` repository root.
-2. Preview first:
-   - `asc apps wall submit --app "1234567890" --dry-run`
-   - or `asc apps wall submit --link "https://testflight.apple.com/join/ABCDEFG" --name "My Beta App" --dry-run`
-3. Apply with confirmation:
-   - `asc apps wall submit --app "1234567890" --confirm`
-   - or `asc apps wall submit --link "https://testflight.apple.com/join/ABCDEFG" --name "My Beta App" --confirm`
-4. Review the generated PR plan and resulting change to `docs/wall-of-apps.json`.
-
-## Guardrails
-
-- Do not modify unrelated entries in `docs/wall-of-apps.json`.
-- If submission fails due to invalid input, fix the inputs and rerun the CLI command.
-- Keep submission path PR-based unless maintainers define an issue-based intake flow.
-
-## Examples
-
-Add new app:
-
-`asc apps wall submit --app "1234567890" --confirm`
-
-Submit a non-App-Store/TestFlight entry:
-
-`asc apps wall submit --link "https://testflight.apple.com/join/ABCDEFG" --name "My Beta App" --confirm`
+Proceed only with authorization to publish that entry and open a PR.
+Check that any beta invitation link is meant for public use. Replace
+`--dry-run` with `--confirm` for the chosen command. Verify the resulting
+PR URL and diff, including that unrelated entries are unchanged. If a
+request fails after creating a branch or PR, check existing state before
+retrying.

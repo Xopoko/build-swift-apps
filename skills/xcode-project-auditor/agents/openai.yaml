@@ -1,5 +1,6 @@
 interface:
   display_name: "Xcode Project Auditor"
-  short_description: "Xcode Project Auditor: run focused tasks"
+  short_description: "Audit Xcode settings, phases and dependencies"
+  default_prompt: "Use $xcode-project-auditor to find scripts or dependencies that trigger unnecessary rebuilds."
 policy:
   allow_implicit_invocation: false

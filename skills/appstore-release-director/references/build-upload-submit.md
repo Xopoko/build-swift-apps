@@ -4,7 +4,10 @@ Use this reference for the concrete local build and upload flow.
 
 ## Variables
 
-Set project-specific variables before running commands:
+Inspect the installed `xcodebuild -help` and `xcrun altool --help` for current
+syntax. Use only the stages authorized for this release. Prefer a fresh private
+directory for each run. Resolve the actual app product and exported IPA
+names from the archive and export output. A scheme can have a different name.
 
 ```bash
 project_path="$PWD/MyApp.xcodeproj"
@@ -14,13 +17,15 @@ configuration="Release"
 team_id="ABCDE12345"
 bundle_id="com.example.myapp"
 profile_name="MyApp App Store"
-release_dir="$PWD/.codex/release/appstore-YYYY-MM-DD-buildN"
+release_dir="$(mktemp -d)"
+product="MyApp"
+ipa_name="MyApp.ipa"
 api_key="$ASC_KEY_ID"
 api_issuer="$ASC_ISSUER_ID"
 api_key_path="$ASC_PRIVATE_KEY_PATH"
 ```
 
-Use either `-project "$project_path"` or `-workspace "$workspace_path"`, not both.
+Set `skill_dir` to the installed `appstore-release-director` directory. Choose exactly one of `-project "$project_path"` and `-workspace "$workspace_path"`.
 
 ## Bump Build Number
 
@@ -52,18 +57,21 @@ Use the repository's documented commands. Do not run a generator blindly if the 
 Run the project's release-relevant tests:
 
 ```bash
-# Resolve the newest available iPhone simulator and iOS runtime first.
-# If local runtime inspection is unavailable, use the current fallback family:
-# platform=iOS Simulator,name=iPhone 17,OS=latest (iOS 26 family).
+# Select an available, supported destination and set UDID to its identifier.
+xcodebuild -project "$project_path" -scheme "$scheme" -showdestinations
 xcodebuild test \
   -project "$project_path" \
   -scheme "$scheme" \
-  -destination 'platform=iOS Simulator,name=<latest available iPhone simulator>,OS=latest'
+  -destination "platform=iOS Simulator,id=$UDID"
 ```
 
 If tests are not available or a simulator is unavailable, record that explicitly in the final report.
 
 ## Archive
+
+Use the project signing settings per target. The following manual overrides
+are for a single signed app target only. Do not assign the main profile to
+extensions. For automatic signing omit these overrides.
 
 ```bash
 set -o pipefail
@@ -77,7 +85,7 @@ xcodebuild archive \
   -archivePath "$release_dir/$scheme.xcarchive" \
   CODE_SIGN_STYLE=Manual \
   DEVELOPMENT_TEAM="$team_id" \
-  CODE_SIGN_IDENTITY='iOS Distribution' \
+  CODE_SIGN_IDENTITY='Apple Distribution' \
   PROVISIONING_PROFILE_SPECIFIER="$profile_name" \
   | tee "$release_dir/archive.log"
 ```
@@ -86,10 +94,14 @@ For a workspace, replace `-project "$project_path"` with `-workspace "$workspace
 
 ## Generate ExportOptions.plist
 
-Use the helper script:
+For manual App Store signing run the helper below with a new output path.
+It defaults to Apple Distribution and preserves the verified build number.
+Add `--additional-profile "com.example.myapp.widget=Widget Profile"` for
+each additional target requiring a profile. For automatic signing use the
+project's export options.
 
 ```bash
-python3 <skill-dir>/scripts/make_export_options.py \
+python3 "$skill_dir/scripts/make_export_options.py" \
   --bundle-id "$bundle_id" \
   --profile-name "$profile_name" \
   --team-id "$team_id" \
@@ -119,23 +131,25 @@ Use a fresh export directory for each run. Find the IPA and record its checksum:
 
 ```bash
 find "$export_dir" -maxdepth 1 -name '*.ipa' -print
-shasum -a 256 "$export_dir/$scheme.ipa" > "$release_dir/ipa.sha256"
+shasum -a 256 "$export_dir/$ipa_name" > "$release_dir/ipa.sha256"
 ```
 
 ## Preflight
 
 Run the helper against the archived app Info.plist and exported IPA. It checks
-the bundle ID, version, and build against the archive and reports the SHA-256.
-Run App Store validation separately to check upload eligibility.
+the bundle ID, version, build and encryption declaration against the archive
+and reports the SHA-256. Add `--require-encryption-false` only when the owner
+has established that this is the correct declaration. Use only trusted,
+public URLs with no tokens. Each URL triggers a network GET. Omit those
+arguments for offline checks. Run Apple validation separately.
 
 ```bash
-python3 <skill-dir>/scripts/appstore_preflight.py \
-  --app-plist "$release_dir/$scheme.xcarchive/Products/Applications/$scheme.app/Info.plist" \
+python3 "$skill_dir/scripts/appstore_preflight.py" \
+  --app-plist "$release_dir/$scheme.xcarchive/Products/Applications/$product.app/Info.plist" \
   --expected-bundle-id "$bundle_id" \
   --expected-version "1.0" \
   --expected-build "42" \
-  --require-encryption-false \
-  --ipa "$export_dir/$scheme.ipa" \
+  --ipa "$export_dir/$ipa_name" \
   --legal-url "https://example.com/privacy" \
   --legal-url "https://example.com/terms"
 ```
@@ -146,9 +160,7 @@ Add project-specific checks for runtime configuration. For example, inspect a ru
 
 ```bash
 set -o pipefail
-xcrun altool --validate-app \
-  -f "$export_dir/$scheme.ipa" \
-  --type ios \
+xcrun altool --validate-app "$export_dir/$ipa_name" \
   --api-key "$api_key" \
   --api-issuer "$api_issuer" \
   --p8-file-path "$api_key_path" \
@@ -157,11 +169,11 @@ xcrun altool --validate-app \
 
 ## Upload IPA
 
+Only upload when authorized. Check ASC first if an earlier attempt may have succeeded.
+
 ```bash
 set -o pipefail
-xcrun altool --upload-app \
-  -f "$export_dir/$scheme.ipa" \
-  --type ios \
+xcrun altool --upload-app -f "$export_dir/$ipa_name" \
   --api-key "$api_key" \
   --api-issuer "$api_issuer" \
   --p8-file-path "$api_key_path" \
@@ -186,7 +198,7 @@ Wait until the build is valid and App Store eligible before linking it to a vers
 
 ## Link And Submit
 
-Use App Store Connect API tooling or the project release script to:
+Stop at the requested endpoint. For authorized changes, use App Store Connect API tooling or the project release script.
 
 1. Find the App Store version resource.
 2. Find the processed build resource.
@@ -197,4 +209,4 @@ Use App Store Connect API tooling or the project release script to:
 7. Submit for review.
 8. Verify final state.
 
-If only metadata changed after a rejection, a new binary is not always necessary. If local code changed or the user explicitly asks for a fresh build, upload a new build and link it.
+A metadata-only correction may reuse the valid binary. For binary changes, repeat the relevant validation steps and upload or attach a new build only when authorized.

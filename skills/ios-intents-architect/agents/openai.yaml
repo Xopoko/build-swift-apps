@@ -1,5 +1,6 @@
 interface:
   display_name: "iOS Intents Architect"
   short_description: "Design iOS App Intents integrations"
+  default_prompt: "Use $ios-intents-architect to expose this action in Shortcuts and verify its execution mode."
 policy:
   allow_implicit_invocation: false

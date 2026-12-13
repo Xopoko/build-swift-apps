@@ -29,19 +29,19 @@ asc capabilities --area release --output table
 asc schema --pretty "GET /v1/apps"
 ```
 
-Run reads without mutation first. For mutations, prefer `--dry-run` when available and use `--confirm` only after inspecting the planned request:
+For writes, follow [ASC operations](../../../shared/asc/operations.md). Check the stage plan and confirm the exact metadata and build before any authorized change.
 
 ```bash
 asc apps list --bundle-id "com.example.app" --output json
 asc versions list --app "APP_ID" --paginate --output json
-asc release stage --app "APP_ID" --version "1.2.3" --build "BUILD_ID" --dry-run --output table
-asc release stage --app "APP_ID" --version "1.2.3" --build "BUILD_ID" --confirm
+asc release stage --app "APP_ID" --version "1.2.3" --build-id "BUILD_ID" --metadata-dir "./metadata" --dry-run --output table
+asc release stage --app "APP_ID" --version "1.2.3" --build-id "BUILD_ID" --metadata-dir "./metadata" --confirm
 ```
 
-Pipe JSON through `jq empty` before sending it:
+Check JSON syntax before sending a request. Validate field names and values against the schema separately.
 
 ```bash
-jq empty body.json
+python3 -m json.tool body.json >/dev/null
 ```
 
 ## Common API Work
@@ -96,9 +96,9 @@ Privacy Policy: https://example.com/privacy
 Before submitting review, verify each link:
 
 ```bash
-curl -I https://example.com/terms
-curl -I https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-curl -I https://example.com/privacy
+curl -fsSL --proto "=https" -o /dev/null -w "%{http_code}" https://example.com/terms
+curl -fsSL --proto "=https" -o /dev/null -w "%{http_code}" https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+curl -fsSL --proto "=https" -o /dev/null -w "%{http_code}" https://example.com/privacy
 ```
 
 If using a custom EULA, configure it in App Store Connect instead of only linking it in text.
@@ -108,11 +108,13 @@ If using a custom EULA, configure it in App Store Connect instead of only linkin
 If a previous rejected or incomplete review submission blocks a new one:
 
 1. Query current review submissions for the app.
-2. Cancel the old active submission if the API and state allow it.
-3. Poll until the old submission reaches a terminal state such as `COMPLETE` or `CANCELED`.
-4. Create a new review submission.
-5. Add the current App Store version item.
-6. Submit the new review submission.
+2. Inspect all submitted items and read the review message. Follow Apple's
+   [resolution steps](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues/)
+   to correct rejected items within the existing submission when possible.
+3. [Cancellation](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/remove-a-submission-from-review)
+   removes the submission from the queue. Require explicit authorization for it.
+4. Re-read state after each authorized change. Create a replacement only if
+   needed and within scope. Verify items before any resubmission.
 
 Do not keep adding new review items to an obsolete submission unless that is exactly what Apple expects for the current state.
 
@@ -123,4 +125,4 @@ App Review messages and Resolution Center threads may not be fully available thr
 - Check App Store Connect API state first.
 - Check email text if provided.
 - If API does not expose the message, state that web UI or Apple ID auth is required.
-- Preserve the exact issue text in the release handoff.
+- Reference the issue ID and redact sensitive review details from shared reports.

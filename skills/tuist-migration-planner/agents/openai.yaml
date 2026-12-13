@@ -1,5 +1,6 @@
 interface:
   display_name: "Tuist Migration Planner"
-  short_description: "Tuist Migration Planner: run focused tasks"
+  short_description: "Map an Xcode project to Tuist manifests"
+  default_prompt: "Use $tuist-migration-planner to plan a migration preserving existing targets and schemes."
 policy:
   allow_implicit_invocation: false

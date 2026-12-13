@@ -1,66 +1,41 @@
-# Deep links and navigation
+# Incoming links and outbound URLs
 
-## Intent
+Handle incoming links at the owning scene with `.onOpenURL`. Keep parsing
+pure and restrict accepted routes. A valid identifier still needs an
+authorization check in the active account before displaying data.
 
-Route external URLs into in-app destinations while falling back to system handling when needed.
-
-## Core patterns
-
-- Centralize URL handling in the router (`handle(url:)`, `handleDeepLink(url:)`).
-- Inject an `OpenURLAction` handler that delegates to the router.
-- Use `.onOpenURL` for app scheme links and convert them to web URLs if needed.
-- Let the router decide whether to navigate or open externally.
-
-## Example: router entry points
+## Parse an exact route
 
 ```swift
-@MainActor
-final class RouterPath {
-  var path: [Route] = []
-  var urlHandler: ((URL) -> OpenURLAction.Result)?
+import Foundation
 
-  func handle(url: URL) -> OpenURLAction.Result {
-    if isInternal(url) {
-      navigate(to: .status(id: url.lastPathComponent))
-      return .handled
-    }
-    return urlHandler?(url) ?? .systemAction
-  }
+func bookID(from url: URL) -> UUID? {
+  guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+        parts.scheme?.lowercased() == "https",
+        parts.host?.lowercased() == "example.com",
+        parts.user == nil, parts.password == nil, parts.port == nil,
+        parts.query == nil, parts.fragment == nil else { return nil }
 
-  func handleDeepLink(url: URL) -> OpenURLAction.Result {
-    // Resolve federated URLs, then navigate.
-    navigate(to: .status(id: url.lastPathComponent))
-    return .handled
+  let segments = parts.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false)
+  guard segments.count == 3, segments[0].isEmpty, segments[1] == "books" else {
+    return nil
   }
+  return UUID(uuidString: String(segments[2]))
 }
 ```
 
-## Example: attach to a root view
+Adapt this grammar to the registered domains, schemes and supported query
+parameters. Check associated domains or URL types in the owning target.
 
-```swift
-extension View {
-  func withLinkRouter(_ router: RouterPath) -> some View {
-    self
-      .environment(
-        \.openURL,
-        OpenURLAction { url in
-          router.handle(url: url)
-        }
-      )
-      .onOpenURL { url in
-        router.handleDeepLink(url: url)
-      }
-  }
-}
-```
+- Resolve accepted IDs against the current account and navigate in the
+  intended window. If resolution suspends, prevent an earlier result from
+  replacing a newer route. For cold launch, wait until account state is ready.
+- Ignore or explain malformed incoming links. Never forward a rejected
+  incoming URL to the system or trigger a mutation based on a URL alone.
+- Use `OpenURLAction` for outbound links. Return `.handled` for an internal
+  route, `.systemAction` for an allowed external destination or `.discarded`
+  for a rejected URL.
 
-## Design choices to keep
-
-- Keep URL parsing and decision logic inside the router.
-- Avoid handling deep links in multiple places; one entry point is enough.
-- Always provide a fallback to `OpenURLAction` or `UIApplication.shared.open`.
-
-## Pitfalls
-
-- Don’t assume the URL is internal; validate first.
-- Avoid blocking UI while resolving remote links; use `Task`.
+Unit-test the parser with a valid URL, an unexpected host, encoded separators
+and extra path components. Check unavailable records, signed-out launch and
+repeated delivery while the app is already open.

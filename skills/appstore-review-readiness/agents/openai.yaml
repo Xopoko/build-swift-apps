@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Review Readiness"
-  short_description: "Appstore Review Readiness: run focused tasks"
+  display_name: "App Review Submission"
+  short_description: "Validate, stage or track App Review"
+  default_prompt: "Use $appstore-review-readiness to validate the selected build and explain App Review blockers."
 policy:
   allow_implicit_invocation: false

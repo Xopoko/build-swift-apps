@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/host-requirements.sh"
+
 missing_required=0
 missing_optional=0
 selected_profiles=()
@@ -15,7 +17,7 @@ Checks host tools used by the Build Swift Apps plugin.
 
 Profiles:
   core         Xcode, SwiftPM, simulator, signing, logging, Python helpers
-  mcp          Node/npm/npx for bundled MCP servers and browser-preview helpers
+  mcp          Node/npm/npx for bundled MCP server and browser-preview helpers
   github       GitHub CLI workflows
   tuist        Tuist-generated project workflows
   app-store    App Store Connect, packaging, notarization, signing
@@ -154,6 +156,35 @@ check_xcrun_tool() {
   fi
 }
 
+check_xcode_runtime() {
+  already_checked "xcode-runtime" && return
+  if swift_plugin_has_xcode; then
+    result_ok "Xcode" "$(xcodebuild -version | head -n 1) with simctl"
+  else
+    result_missing required "Xcode" "Select full Xcode and verify xcodebuild -version and xcrun --find simctl."
+  fi
+}
+
+check_node_runtime() {
+  local profile="$1"
+  if swift_plugin_has_node "$profile"; then
+    if ! already_checked "cmd:node"; then
+      result_ok "node" "$(node --version) at $(command -v node)"
+    fi
+  else
+    result_missing required "node" "Use a current Node.js LTS for $profile. See docs/INSTALL.md."
+  fi
+}
+
+check_python_runtime() {
+  already_checked "cmd:python3" && return
+  if swift_plugin_has_python; then
+    result_ok "python3" "$(python3 --version) at $(command -v python3)"
+  else
+    result_missing required "python3" "Install Python 3.9 or later."
+  fi
+}
+
 check_rocketsim() {
   already_checked "rocketsim-app" && return
 
@@ -208,11 +239,16 @@ check_profile() {
   case "$profile" in
     core)
       check_xcode_select
-      check_command xcodebuild required "Install Xcode and select it with xcode-select."
+      check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_command swift required "Install Xcode or Swift toolchain."
+      if swift_plugin_has_test_summary; then
+        result_ok "xcresulttool" "Test result summaries available"
+      else
+        result_missing optional "xcresulttool" "Select Xcode with 'get test-results summary' for guarded Xcode tests."
+      fi
       check_command git required "Install Xcode Command Line Tools or Homebrew git."
-      check_command python3 required "Install Python 3, for example: brew install python."
+      check_python_runtime
       check_command lldb optional "Install Xcode for debugger workflows."
       check_executable log /usr/bin/log optional "macOS unified logging tool should exist at /usr/bin/log."
       check_executable codesign /usr/bin/codesign optional "Install Xcode or Command Line Tools."
@@ -223,7 +259,7 @@ check_profile() {
       check_executable spctl /usr/sbin/spctl optional "macOS Gatekeeper tool should exist at /usr/sbin/spctl."
       ;;
     mcp)
-      check_command node required "Install Node.js, for example: brew install node."
+      check_node_runtime "$profile"
       check_command npm required "Install Node.js, for example: brew install node."
       check_command npx required "Install Node.js, for example: brew install node."
       ;;
@@ -245,14 +281,15 @@ check_profile() {
       ;;
     screenshots)
       check_command axe required "Install AXe for asc screenshots capture/run: brew install cameroncooke/axe/axe."
-      check_command node required "Install Node.js, for example: brew install node."
+      check_node_runtime "$profile"
       check_command npm required "Install Node.js, for example: brew install node."
+      check_command kou optional "Install Koubou only for framing, following asc screenshots frame --help."
       check_screenshot_deps
       ;;
     performance)
       check_command ettrace optional "Install ETTrace runner: brew install emergetools/homebrew-tap/ettrace."
-      check_command python3 required "Install Python 3, for example: brew install python."
-      check_command xcodebuild required "Install Xcode and select it with xcode-select."
+      check_python_runtime
+      check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_command dwarfdump optional "Install Xcode or Command Line Tools."
       ;;
@@ -260,9 +297,13 @@ check_profile() {
       check_command ipsw optional "Install ipsw: brew install blacktop/tap/ipsw."
       ;;
     simulator)
+      check_xcode_runtime
       check_rocketsim
+      if [[ "$(uname -m)" != arm64 ]]; then
+        result_missing optional "serve-sim" "Browser mirroring needs an Apple silicon Mac."
+      fi
       check_command xcrun required "Install Xcode or Command Line Tools."
-      check_command node required "Install Node.js, for example: brew install node."
+      check_node_runtime "$profile"
       check_command npx required "Install Node.js, for example: brew install node."
       ;;
   esac

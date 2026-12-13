@@ -1,5 +1,6 @@
 interface:
   display_name: "Tuist Workspace Navigator"
-  short_description: "Tuist Workspace Navigator: run focused tasks"
+  short_description: "Generate and build a focused Tuist workspace"
+  default_prompt: "Use $tuist-workspace-navigator to build and test this feature in the generated workspace."
 policy:
   allow_implicit_invocation: false

@@ -2,7 +2,7 @@
 
 ## Intent
 
-Provide a custom top selector or pill row that sits above scroll content, using `safeAreaBar(.top)` on iOS 26 and a compatible fallback on earlier OS versions.
+Provide a custom top selector or pill row that sits above scroll content, using `safeAreaBar(edge: .top)` on iOS 26 and a compatible fallback on earlier OS versions.
 
 ## iOS 26+ approach
 
@@ -13,23 +13,22 @@ if #available(iOS 26.0, *) {
   content
     .safeAreaBar(edge: .top) {
       TopSelectorView()
-        .padding(.horizontal, .layoutPadding)
+        .padding(.horizontal)
     }
 }
 ```
 
 ## Fallback for earlier iOS
 
-Use `.safeAreaInset(edge: .top)` and hide the toolbar background to avoid double layers.
+Use `.safeAreaInset(edge: .top)` on iOS 15+. Hide the toolbar background only if it duplicates the bar treatment.
 
 ```swift
 content
-  .toolbarBackground(.hidden, for: .navigationBar)
   .safeAreaInset(edge: .top, spacing: 0) {
     VStack(spacing: 0) {
       TopSelectorView()
         .padding(.vertical, 8)
-        .padding(.horizontal, .layoutPadding)
+        .padding(.horizontal)
         .background(Color.primary.opacity(0.06))
         .background(Material.ultraThin)
       Divider()

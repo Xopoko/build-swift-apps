@@ -1,72 +1,63 @@
-# Split views and columns
+# Adaptive columns
 
-## Intent
+Choose by the relationship between the panes.
 
-Provide a lightweight, customizable multi-column layout for iPad/macOS without relying on `NavigationSplitView`.
+- For hierarchical selection, use `NavigationSplitView` on iOS 16+. Bind list
+  selection to a stable ID. A collapsed layout needs a path back to the list.
+- For two related surfaces without navigation, use `ArrangementView` on
+  iOS 27.1+ with a compatible SDK. Keep both pieces reachable at small sizes.
+- Use a custom split for independent sizing or behavior the system cannot
+  express. Derive layout from available space, including multitasking, and
+  keep user choices separate from temporary size changes.
 
-## Custom split column pattern (manual HStack)
-
-Use this when you want full control over column sizing, behavior, and environment tweaks.
+## Navigation
 
 ```swift
-@MainActor
-struct AppView: View {
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @AppStorage("showSecondaryColumn") private var showSecondaryColumn = true
+struct CatalogView: View {
+  let books: [Book]
+  @State private var selectedID: Book.ID?
 
   var body: some View {
-    HStack(spacing: 0) {
-      primaryColumn
-      if shouldShowSecondaryColumn {
-        Divider().edgesIgnoringSafeArea(.all)
-        secondaryColumn
+    NavigationSplitView {
+      List(books, selection: $selectedID) { book in
+        NavigationLink(book.title, value: book.id)
+      }
+    } detail: {
+      if let book = books.first(where: { $0.id == selectedID }) {
+        BookDetail(book: book)
+      } else {
+        Text("Select a book")
       }
     }
   }
-
-  private var shouldShowSecondaryColumn: Bool {
-    horizontalSizeClass == .regular
-      && showSecondaryColumn
-  }
-
-  private var primaryColumn: some View {
-    TabView { /* tabs */ }
-  }
-
-  private var secondaryColumn: some View {
-    NotificationsTab()
-      .environment(\.isSecondaryColumn, true)
-      .frame(maxWidth: .secondaryColumnWidth)
-  }
 }
 ```
 
-## Notes on the custom approach
-
-- Use a shared preference or setting to toggle the secondary column.
-- Inject an environment flag (e.g., `isSecondaryColumn`) so child views can adapt behavior.
-- Prefer a fixed or capped width for the secondary column to avoid layout thrash.
-
-## Alternative: NavigationSplitView
-
-`NavigationSplitView` can handle sidebar + detail + supplementary columns for you, but is harder to customize in cases like:\n- a dedicated notification column independent of selection,\n- custom sizing, or\n- different toolbar behaviors per column.
+## Two related surfaces
 
 ```swift
-@MainActor
-struct AppView: View {
+struct Comparison: View {
+  let original: String
+  let revision: String
+
   var body: some View {
-    NavigationSplitView {
-      SidebarView()
-    } content: {
-      MainContentView()
-    } detail: {
-      NotificationsView()
+    if #available(iOS 27.1, *) {
+      ArrangementView {
+        Text(original)
+      } secondary: {
+        Text(revision)
+      }
+      .arrangementViewStyle(.split)
+    } else {
+      VStack(alignment: .leading) {
+        Text(original)
+        Text(revision)
+      }
     }
   }
 }
 ```
 
-## When to choose which
-
-- Use the manual HStack split when you need full control or a non-standard secondary column.
-- Use `NavigationSplitView` when you want a standard system layout with minimal customization.
+Check collapse, expansion, a deleted selection, larger text and narrow
+window resizing. Consult [SwiftUI updates](https://developer.apple.com/documentation/updates/swiftui)
+and the target SDK for availability.

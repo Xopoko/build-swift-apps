@@ -1,0 +1,6 @@
+interface:
+  display_name: "Swift Testing"
+  short_description: "Write and verify deterministic Swift tests"
+  default_prompt: "Use $swift-testing to reproduce this bug with a focused regression test."
+policy:
+  allow_implicit_invocation: false

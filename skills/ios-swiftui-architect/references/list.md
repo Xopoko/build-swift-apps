@@ -13,45 +13,42 @@ Use `List` for feed-style content and settings-style rows where built-in row reu
 - Use `.listStyle(.grouped)` for multi-section discovery/search pages where section grouping helps.
 - Apply `.scrollContentBackground(.hidden)` + a custom background when you need a themed surface.
 - Use `.listRowInsets(...)` and `.listRowSeparator(.hidden)` to tune row spacing and separators.
-- Use `.environment(\\.defaultMinListRowHeight, ...)` to control dense list layouts.
+- Use `.environment(\.defaultMinListRowHeight, ...)` to control dense list layouts.
 
 ## Example: feed list with scroll-to-top
 
 ```swift
 @MainActor
 struct TimelineListView: View {
-  @Environment(\.selectedTabScrollToTop) private var selectedTabScrollToTop
-  @State private var scrollToId: String?
+  let items: [TimelineItem]
+  @Binding var scrollToID: TimelineItem.ID?
 
   var body: some View {
     ScrollViewReader { proxy in
-      List {
-        ForEach(items) { item in
-          TimelineRow(item: item)
-            .id(item.id)
-            .listRowInsets(.init(top: 12, leading: 16, bottom: 6, trailing: 16))
-            .listRowSeparator(.hidden)
-        }
+      List(items) { item in
+        TimelineRow(item: item)
+          .listRowInsets(.init(top: 12, leading: 16, bottom: 6, trailing: 16))
+          .listRowSeparator(.hidden)
       }
       .listStyle(.plain)
-      .environment(\\.defaultMinListRowHeight, 1)
-      .onChange(of: scrollToId) { _, newValue in
-        if let newValue {
-          proxy.scrollTo(newValue, anchor: .top)
-          scrollToId = nil
+      .onChange(of: scrollToID) { _, id in
+        guard let id else { return }
+        if items.contains(where: { $0.id == id }) {
+          proxy.scrollTo(id, anchor: .top)
         }
+        scrollToID = nil
       }
-      .onChange(of: selectedTabScrollToTop) { _, newValue in
-        if newValue == 0 {
-          withAnimation {
-            proxy.scrollTo(ScrollToView.Constants.scrollToTop, anchor: .top)
-          }
-        }
+      .toolbar {
+        Button("Top") { scrollToID = items.first?.id }
+          .disabled(items.isEmpty)
       }
     }
   }
 }
 ```
+
+This iOS 17+ example expects a navigation container and a loaded collection.
+For asynchronous loads, consume a pending deep link once its row is available.
 
 ## Example: settings-style list
 

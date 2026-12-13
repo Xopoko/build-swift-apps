@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Screenshot Pipeline"
-  short_description: "Appstore Screenshot Pipeline: run focused tasks"
+  display_name: "App Store Screenshot Capture"
+  short_description: "Capture repeatable Simulator screenshots"
+  default_prompt: "Use $appstore-screenshot-pipeline to capture this app's screens for the requested devices and locales."
 policy:
   allow_implicit_invocation: false

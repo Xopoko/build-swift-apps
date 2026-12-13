@@ -1,36 +1,33 @@
 ---
 name: macos-test-diagnoser
-description: "macOS Xcode and SwiftPM tests: run focused scopes and diagnose build, assertion, crash, async-flake, fixture, entitlement, and host-app failures; separate regressions from setup issues."
+description: Diagnose failed, skipped or flaky macOS XCTest and Swift Testing runs in Xcode or SwiftPM.
 ---
 
 # macOS Test Diagnoser
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Start with the failing command, log or result bundle. Run macOS targets on
+a Mac with the project's toolchain. Preserve the scheme, test plan, host app,
+configuration and destination that reproduced the issue.
 
-## Workflow
+- **No tests ran.** Check the first build, signing or host launch failure.
+  Verify filters against `swift test list` or the Xcode scheme's enabled tests.
+  A zero exit can mean no matching cases. A zero XCTest count can coexist
+  with a successful Swift Testing run.
+- **Assertion or crash.** Isolate the first failed expectation or crashing
+  frame. Trace inputs through fixtures, shared state and actor boundaries.
+  Check entitlements or permissions when the host behaves differently.
+- **Intermittent failure.** Compare an isolated rerun with the original suite
+  order and parallelism. Check timeouts, shared files, clocks and uncancelled
+  work. Preserve the initial failure even when a retry passes.
 
-1. Use `xcodebuild test` for an Xcode scheme or `swift test` for a SwiftPM
-   package. Apply the requested target or filter, or start with the smallest
-   scope that can reproduce the failure.
-2. Check whether tests executed. Separate build failures from assertions and
-   crashes, then inspect fixtures, host app, entitlements, and simulator-only
-   assumptions when the failure points to setup.
-3. Rerun the failing case when timing or order could matter. Treat a passing
-   rerun as evidence of intermittent behavior and keep the original failure.
-4. Report the command, failed cases or failed build step, result bundle if
-   produced, and the evidence for the likely cause.
+Reproduce with `swift test --filter 'Suite/testName'` (a regular expression)
+or `xcodebuild test` with `-only-testing:Target/Suite/testName`. Use the
+[summary helper and result bundle queries](../../shared/build-evidence.md)
+for noisy runs. SwiftPM also supports `--xunit-output` for XML reports.
 
-## Result Bundle Inspection
-
-When console output alone is not enough, read the `.xcresult` bundle instead
-of rerunning:
-
-- Pass `-resultBundlePath ./Tests.xcresult` to `xcodebuild test` using a new path on each rerun.
-- Run summary: `xcrun xcresulttool get test-results summary --path Tests.xcresult`
-- Per-test outcomes: `xcrun xcresulttool get test-results tests --path Tests.xcresult`
-- One failure in depth: `xcrun xcresulttool get test-results test-details --test-id <id> --path Tests.xcresult`
-- Attachments such as screenshots and logs: `xcrun xcresulttool export attachments --path Tests.xcresult --output-path ./attachments`
-- Older bundles or full object graph: `xcrun xcresulttool get --legacy --format json --path Tests.xcresult` (drop `--legacy` on pre-Xcode 16 toolchains).
-
-For `swift test`, use console output, `--filter` reruns, and `--xunit-output`
-when a machine-readable report is needed.
+After a fix, rerun the case and affected suite within the requested scope.
+Use a [guarded run](../../shared/test-plans.md) when both filters are known
+or an Xcode test needs bundle verification. Report the scope, executed,
+failed and skipped cases where available, evidence for the cause, and any
+remaining uncertainty. For XCUIApplication interaction failures, use
+`xcode-ui-test-stabilizer`.

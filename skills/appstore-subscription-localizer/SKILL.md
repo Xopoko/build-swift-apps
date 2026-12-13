@@ -1,6 +1,6 @@
 ---
 name: appstore-subscription-localizer
-description: "App Store subscription localization: create or update localized display names and descriptions for groups, subscriptions, and IAPs with `asc`; exclude app listing metadata, release notes, keywords, screenshots, and pricing."
+description: "Localize subscription group, subscription and in-app purchase (IAP) display names and descriptions."
 ---
 
 # App Store Subscription Localizer
@@ -17,12 +17,12 @@ Use `appstore-pricing-planner` for price points, availability, or schedules. Use
 
 ## Workflow
 
-1. Resolve `APP_ID`, group IDs, subscription IDs, IAP IDs, and existing localization IDs before mutation.
+1. Resolve the product or group, its editable version ID and any existing localization IDs. Product, subscription group, IAP and App Store versions each have separate IDs. If no editable version exists, report that prerequisite before any write.
 2. List existing localizations before creating anything; duplicate locale creates fail.
 3. Skip locales that already exist unless the user asked to update.
-4. If the user gives one display name, use it for all locales; if they provide per-locale names, honor them.
+4. Preserve product IDs and brand names. Honor supplied per-locale copy. Translate display names from the source when requested. Review the diff by product and locale.
 5. Pass `--description` only when supplied, usually for IAP localizations.
-6. Process many products sequentially by group for readable output, record per-locale failures, and verify with the matching list command after the batch.
+6. Write only the authorized locales and fields. Record failures by product and locale. Verify the resulting values with the matching list command before retrying.
 
 ## References
 

@@ -3,7 +3,7 @@
 ## Quick start
 
 ```bash
-RESULT_DIR="$(mktemp -d)"
+RESULT_DIR="$(mktemp -d)" || exit 1
 xcodebuild test -project "MyApp.xcodeproj" -scheme "MyApp" \
   -destination "platform=macOS" \
   -only-testing:"MyAppUITests/MyAppUITests/testHappyPath" \
@@ -14,35 +14,45 @@ Use `-workspace` for a workspace. For iOS tests, choose the Simulator
 destination by UDID. Use `XCUIApplication.launchEnvironment` for any test
 fixtures already supported by the project.
 
+For intermittent failures, add `-test-iterations 5` when supported. Add
+`-test-repetition-relaunch-enabled YES` to investigate shared runner state.
+This restarts the test runner process between iterations. It does not reset
+the app's persisted data. Compare the same conditions before and after the
+change and keep each run's result bundle.
+
 ## Focus and window activation
 
-Symptoms:
-- App launches without a key window.
-- Window exists but is not focused, causing keystrokes to misroute.
-
-Mitigations:
-- Wait for `app.wait(for: .runningForeground, timeout: ...)` and the intended
-  window or control before sending input. Use `app.activate()` when the test
-  needs to bring the app back to the foreground.
+For missing key windows and misdirected keystrokes, wait for
+`app.wait(for: .runningForeground, timeout: ...)` and the intended window
+or control before sending input. Use `app.activate()` when the test needs
+to bring the app back to the foreground.
 
 ## Input stability (TextEditor/custom inputs)
 
-Symptoms:
-- Typing causes focus loss, weird sounds, or missing characters.
-
-Fixes:
 - Seed long text as a fixture when typing is outside the test scope.
 - For input tests, focus the specific field, type the text, and assert its value.
 
 ## Deterministic wait conditions
 
-Preferred UI markers:
-- `*.ready` for success
-- `*.error` for failure
+Wait for the observable result of the action. For example, on a fresh
+cart screen where the receipt is initially absent, verify that checkout
+becomes actionable and tapping it shows the receipt.
 
-Fallbacks:
-- parse app logs for state transitions (e.g. `ready`, `error`)
-- enforce timeouts on every wait
+```swift
+let checkout = app.buttons["cart.checkout"]
+let ready = NSPredicate(format: "exists == true AND hittable == true AND enabled == true")
+let available = XCTNSPredicateExpectation(predicate: ready, object: checkout)
+guard XCTWaiter.wait(for: [available], timeout: 5) == .completed else {
+    XCTFail("Checkout never became actionable")
+    return
+}
+checkout.tap()
+XCTAssertTrue(app.staticTexts["receipt.total"].waitForExistence(timeout: 5))
+```
+
+Use the identifiers and element types exposed by the app. A control may
+exist while an overlay blocks interaction. Check for error and loading
+states before increasing timeouts.
 
 On failure, retain the `.xcresult` and relevant application logs. Add an
 `XCTAttachment` for a screenshot when the result bundle lacks the state needed

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Ads Operator"
-  short_description: "Appstore Ads Operator: run focused tasks"
+  display_name: "Apple Ads"
+  short_description: "Audit campaigns, ad groups and spend"
+  default_prompt: "Use $appstore-ads-operator to review this Apple Ads campaign and suggest changes without spending."
 policy:
   allow_implicit_invocation: false

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Archive Uploader"
-  short_description: "Appstore Archive Uploader: run focused tasks"
+  display_name: "App Store Archives"
+  short_description: "Archive, export or upload an IPA or PKG"
+  default_prompt: "Use $appstore-archive-uploader to inspect release settings and prepare a local archive and export."
 policy:
   allow_implicit_invocation: false

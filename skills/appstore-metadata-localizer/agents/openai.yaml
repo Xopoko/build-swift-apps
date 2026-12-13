@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Metadata Localizer"
-  short_description: "Appstore Metadata Localizer: run focused tasks"
+  display_name: "App Store Listing Translation"
+  short_description: "Translate localized store listings"
+  default_prompt: "Use $appstore-metadata-localizer to adapt this listing for the requested markets and flag length issues."
 policy:
   allow_implicit_invocation: false

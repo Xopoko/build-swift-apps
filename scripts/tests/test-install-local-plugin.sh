@@ -79,7 +79,11 @@ SH
     run_path="$fake_bin"
   fi
 
-  if HOME="$test_home" \
+  if [[ "$mode" == "legacy" ]]; then
+    mkdir -p "$test_home/.codex"
+    printf '%s\n' '[plugins."build-swift-apps@fixture"]' 'enabled = false' 'custom = "retain"' > "$test_home/.codex/config.toml"
+  fi
+  if HOME="$test_home" CODEX_HOME="$test_home/.codex" \
     PATH="$run_path" \
     CODEX_TEST_CALL_LOG="$call_log" \
     CODEX_TEST_MODE="$mode" \
@@ -136,6 +140,7 @@ PY
     fi
     grep -F '[plugins."build-swift-apps@fixture"]' "$test_home/.codex/config.toml" >/dev/null
     grep -Fx 'enabled = true' "$test_home/.codex/config.toml" >/dev/null
+    grep -Fx 'custom = "retain"' "$test_home/.codex/config.toml" >/dev/null
   fi
 }
 
@@ -149,5 +154,26 @@ run_case current "$test_root/custom" custom
 run_case legacy "$test_root/legacy"
 run_case install-failure "$test_root/install-failure"
 run_case no-codex "$test_root/no-codex"
+
+# Preserve the existing marketplace name, policies and other plugins.
+home="$test_root/personal"
+mkdir -p "$home/.agents/plugins"
+market="$home/.agents/plugins/marketplace.json"
+cat > "$market" <<'JSON'
+{"name":"personal","plugins":[{"name":"other"},{"name":"build-swift-apps","policy":{"installation":"AVAILABLE","authentication":"ON_USE"}}]}
+JSON
+HOME="$home" GIT_TEST_CALL_LOG="$home/git.log" PATH="$test_root/current/bin:$PATH" \
+  "$installer" --skip-deps --skip-codex >"$home/out"
+python3 - "$market" <<'PY'
+import json
+import sys
+from pathlib import Path
+data = json.loads(Path(sys.argv[1]).read_text())
+assert data["name"] == "personal"
+other, entry = data["plugins"]
+assert other == {"name": "other"}
+assert entry["policy"]["authentication"] == "ON_USE"
+assert entry["source"]["path"].endswith("/build-swift-apps")
+PY
 
 echo "install-local-plugin tests passed"

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Connect CLI"
-  short_description: "Appstore Connect CLI: run focused tasks"
+  display_name: "App Store Connect CLI"
+  short_description: "Discover asc commands, schemas and auth"
+  default_prompt: "Use $appstore-connect-cli to find the right asc command and check its flags and permissions."
 policy:
   allow_implicit_invocation: false

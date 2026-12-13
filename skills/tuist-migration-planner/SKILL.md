@@ -1,14 +1,13 @@
 ---
 name: tuist-migration-planner
-description: Plan Xcode-to-Tuist migrations for hand-maintained projects, including target, setting, and dependency mapping plus generated build, test, signing, and launch parity.
+description: Plan or implement an Xcode-to-Tuist migration and compare build, signing, test and launch behavior.
 ---
 
 # Tuist Migration Planner
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
-Use this skill to move an existing Xcode project to Tuist without losing build,
-test, signing, or runtime behavior.
+For planning requests, return the target mapping, risks and parity checks
+before generating any files. For implementation, use the project-pinned
+Tuist version and build on the Mac. Preserve the original project for comparison.
 
 ## Workflow
 

@@ -1,11 +1,11 @@
 ---
 name: appstore-metadata-localizer
-description: "App Store listing text: translate and market-adapt descriptions, keywords, What's New, names, subtitles, and privacy text across locales. Excludes non-translation edits, standalone release notes, and IAP/subscription names."
+description: "Translate and adapt App Store listing names, subtitles, descriptions and keywords for target locales."
 ---
 
 # App Store Metadata Localizer
 
-Pull source metadata, translate/adapt it, validate limits, get approval, then upload version or app-info localizations.
+Use supplied source files for offline translation. Download to a separate directory if live data is needed. Upload only when authorized for the exact target and reviewed diff.
 
 Use `appstore-metadata-sync` for canonical JSON field edits that are not translation-first. Use `appstore-release-notes-writer` when the requested artifact is only What's New or promotional text. Use `appstore-subscription-localizer` for subscription, group, or IAP display names.
 
@@ -21,7 +21,7 @@ Use `appstore-metadata-sync` for canonical JSON field edits that are not transla
 
 ## Translation Rules
 
-Use formal, professional App Store register. Keep the app name unchanged unless the user explicitly asks to translate it.
+Match existing localized voice and preserve brand names, URLs and product claims. Check UTF-8 byte length for keywords. Omit What's New on a first release.
 
 ## References
 

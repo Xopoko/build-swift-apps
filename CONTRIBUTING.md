@@ -40,4 +40,62 @@ Keep each skill focused on one job. Link to shared material in
 a skill, update the catalog and affected agent manifests together. For a new
 required tool, update the installation guide, doctor, and dependency installer.
 
+Edit portable identity, version and server settings in `plugin.json` and
+`mcp.json`. Run `python3 scripts/sync-package.py` after changing those
+files or the skill inventory. Keep frontmatter to a name and a one-line
+description. Use double quotes if a description contains YAML punctuation.
+Keep the Codex label, short description and example prompt in sync.
+The validator checks this repository's metadata subset, routes and local
+references without a network connection.
+
+## Test skill selection
+
+`python3 scripts/eval-routing.py` emits JSONL prompts without answer keys.
+Give the prompts and the installed router to a fresh evaluator. Let it
+open the two route guides only as needed. For each task request the first
+specialist name, `direct` for in-domain work needing no specialist, or
+`none` for unrelated work. Do not execute the tasks. Save replies as
+JSONL with string fields `id` and `skill`. Run
+`python3 scripts/eval-routing.py --score replies.jsonl`. Missing, duplicate
+and extra decisions fail. Keep the answer key out of the evaluator's input.
+
+Record the model, host, version, prompt set and disagreements. This measures
+route selection given the router. To measure automatic discovery, start a
+separate session per task without showing the router. For runtime changes,
+also exercise an actual task on a disposable project and check its outcome
+independently. Byte counts of files or logs measure only their size.
+
+## Check test transitions
+
+The [test helper](shared/test-plans.md) implements a bounded form of
+[HarnessMM decision reuse](https://arxiv.org/html/2610.32813#S4).
+It creates a fresh graph for one invocation. The agent chooses literal
+scopes up front. Each later action needs exit zero and the expected status
+from its immediate predecessor. The first unexpected result ends the run.
+The host retains control of model requests.
+
+For an optional offline conformance check, use a trusted checkout of
+[Microsoft's controller](https://github.com/microsoft/HarnessMinusMinus/tree/03724aae4c43e4452563794a904081797e5336fb)
+and Node.js. Set `HARNESSMM` to its root. Set `PASS_TRACE` and `STOP_TRACE`
+to the private trace paths from a successful plan and an unmatched filter.
+
+```bash
+node scripts/replay-harnessmm.mjs "$HARNESSMM" "$PASS_TRACE" "$STOP_TRACE"
+```
+
+Replay loads code from that checkout. It sends the recorded arguments,
+exit and status to the local policy 6 controller. It checks every action,
+certificate and return to the simulated caller without running the recorded
+commands or reading logs. The admission prior and callbacks are synthetic.
+Certificates count matched transitions in replay. A rejected transition
+counts as a guard stop. Stops with exit zero are cases where a plain
+`&&` would continue. Exhausting the graph can still end in a failed test.
+
+Compare changes on the same fixtures, scopes and toolchains. Include
+skipped, unmatched, failing and successful cases. Check coverage, status
+and native call order first. Compare the total size of commands and
+responses against separate invocations, including failures. To claim
+end-to-end token savings, meter full agent sessions including planning,
+recovery and verification on held-out tasks. Keep raw traces local.
+
 See [AGENTS.md](AGENTS.md) for the repository layout and packaging details.

@@ -1,86 +1,27 @@
 ---
 name: apple-firmware-inspector
-description: "Apple firmware: inspect and reverse-engineer IPSWs, kernelcaches, dyld shared caches, private headers, entitlements, Mach-O binaries, KEXTs, and security internals with `ipsw`."
+description: Inspect IPSWs, kernelcaches, dyld shared caches, entitlements and Mach-O files with ipsw.
 ---
 
 # Apple Firmware Inspector
 
-Install: `brew install blacktop/tap/ipsw`.
+Identify the binary, OS build, device or platform and architecture. Prefer
+the supplied artifact. For a required download, confirm the build and size
+before fetching. An arbitrary latest firmware may have different symbols.
 
-When a device target is needed, resolve current identifiers with `ipsw device-list` or live data. Do not copy stale iPhone identifiers.
+Use `ipsw version` and subcommand help to check the installed CLI. For a
+symbol lookup verify the UUID and address space first. Limit output to the
+needed image, class or symbol. Work on a copy when extracting files.
 
-## Workflows
+| Question | Reference |
+| --- | --- |
+| Locate or extract the correct IPSW, OTA or SDK | [Downloads](references/download.md) |
+| Inspect a framework or resolve a dyld cache symbol | [dyld](references/dyld.md) |
+| Identify a kernelcache or KEXT version | [Kernel](references/kernel.md) |
+| Read entitlements from a binary or inventory | [Entitlements](references/entitlements.md) |
+| Inspect Objective-C or Swift declarations | [Class dumps](references/class-dump.md) |
+| Identify slices, load commands or symbols | [Mach-O](references/macho.md) |
 
-Firmware:
-
-```bash
-ipsw download ipsw --device "$DEVICE" --latest
-ipsw download ipsw --device "$DEVICE" --latest --kernel --dyld
-ipsw extract --kernel "$LATEST_IPSW"
-ipsw extract --dyld --dyld-arch arm64e "$LATEST_IPSW"
-ipsw extract --kernel --remote <IPSW_URL>
-```
-
-Userspace / dyld shared cache:
-
-```bash
-DSC=/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e
-ipsw dyld a2s "$DSC" 0xADDR
-ipsw dyld symaddr "$DSC" "_symbol" --image Some.framework/Some
-ipsw dyld disass "$DSC" --vaddr 0xADDR
-ipsw dyld disass "$DSC" --symbol "_symbol" --image Some.framework/Some
-ipsw dyld xref "$DSC" 0xADDR --all
-ipsw dyld dump "$DSC" 0xADDR --size 256
-ipsw dyld str "$DSC" "pattern" --image Some.framework/Some
-ipsw dyld objc --class "$DSC" --image Some.framework/Some
-ipsw dyld extract "$DSC" Some.framework/Some -o ./out/
-```
-
-Kernel/KEXT:
-
-```bash
-ipsw kernel kexts kernelcache.release.$DEVICE
-ipsw kernel extract kernelcache sandbox --output ./kexts/
-ipsw kernel syscall kernelcache
-ipsw kernel kexts --diff "kernelcache_old" "kernelcache_new"
-```
-
-Entitlements:
-
-```bash
-ipsw macho info --ent /path/to/binary
-ipsw ent --sqlite ent.db --ipsw "$LATEST_IPSW"
-ipsw ent --sqlite ent.db --key "com.apple.private.security.no-sandbox"
-```
-
-Class dump:
-
-```bash
-ipsw class-dump "$DSC" SpringBoardServices --headers -o ./headers/
-ipsw class-dump "$DSC" Security --class SecKey
-ipsw class-dump "$DSC" UIKit --class 'UIApplication.*' --headers -o ./headers/
-ipsw class-dump "$DSC" Security --re
-```
-
-Mach-O:
-
-```bash
-ipsw macho info /path/to/binary
-ipsw macho disass /path/to/binary --symbol _main
-ipsw macho info --sig /path/to/binary
-```
-
-## Tips
-
-- First `a2s`/`symaddr` creates cache; later lookups are faster.
-- Use `--image <DYLIB>` for DSC operations; it is much faster.
-- Most commands support `--json` for scripting.
-
-## References
-
-- `references/download.md`
-- `references/dyld.md`
-- `references/kernel.md`
-- `references/entitlements.md`
-- `references/class-dump.md`
-- `references/macho.md`
+Report the artifact version and identity, commands used, evidence and
+remaining uncertainty. Private declarations do not establish supported API
+availability. For an app's local trust failure use `macos-signing-inspector`.

@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Testflight Coordinator"
-  short_description: "Appstore Testflight Coordinator: run focused tasks"
+  display_name: "TestFlight Distribution"
+  short_description: "Manage beta groups, testers and notes"
+  default_prompt: "Use $appstore-testflight-coordinator to check the target build and groups before distributing a beta."
 policy:
   allow_implicit_invocation: false

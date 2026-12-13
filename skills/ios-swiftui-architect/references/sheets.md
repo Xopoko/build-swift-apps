@@ -2,7 +2,7 @@
 
 ## Intent
 
-Use a centralized sheet routing pattern so any view can present modals without prop-drilling. This keeps sheet state in one place and scales as the app grows.
+Use a local binding for one presenter. Share a destination enum when multiple screens coordinate presentation.
 
 ## Core architecture
 
@@ -32,17 +32,7 @@ enum SheetDestination: Identifiable, Hashable {
   case settings
   case report(itemID: String)
 
-  var id: String {
-    switch self {
-    case .composer, .editProfile:
-      // Use the same id to ensure only one editor-like sheet is active at a time.
-      return "editor"
-    case .settings:
-      return "settings"
-    case .report:
-      return "report"
-    }
-  }
+  var id: Self { self }
 }
 ```
 
@@ -53,7 +43,7 @@ extension View {
   func withSheetDestinations(
     sheet: Binding<SheetDestination?>
   ) -> some View {
-    sheet(item: sheet) { destination in
+    self.sheet(item: sheet) { destination in
       Group {
         switch destination {
         case .composer:
@@ -122,19 +112,29 @@ struct EditItemSheet: View {
 
   let item: Item
   @State private var isSaving = false
+  @State private var saveFailed = false
 
   var body: some View {
     VStack {
       Button(isSaving ? "Saving..." : "Save") {
         Task { await save() }
       }
+      .disabled(isSaving)
+      if saveFailed { Text("Save failed. Try again.") }
     }
   }
 
   private func save() async {
+    guard !isSaving else { return }
     isSaving = true
-    await store.save(item)
-    dismiss()
+    saveFailed = false
+    defer { isSaving = false }
+    do {
+      try await store.save(item)
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
   }
 }
 ```
@@ -143,7 +143,7 @@ struct EditItemSheet: View {
 
 - Centralize sheet routing so features can present modals without wiring bindings through many layers.
 - Use `sheet(item:)` to guarantee a single sheet is active and to drive presentation from the enum.
-- Group related sheets under the same `id` when they are mutually exclusive (e.g., editor flows).
+- A single optional destination already enforces mutual exclusion. Include the case and record ID in identity so editing another record never reuses a stale draft.
 - Keep sheet views lightweight and composed from smaller views; avoid large monoliths.
 - Let sheets own their actions and call `dismiss()` internally instead of forwarding `onCancel` or `onConfirm` closures through many layers.
 

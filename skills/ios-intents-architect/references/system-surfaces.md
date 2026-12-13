@@ -29,3 +29,13 @@ Think in system entry points, not just in shortcuts.
 - Keep action names concrete and user-facing.
 - Prefer structured entities and parameters over trying to encode everything in free-form text.
 - Start narrow, ship a useful set, then expand based on real use.
+
+## Apple Intelligence and Siri
+
+For requests about Apple Intelligence, check the installed SDK against
+[App Intents updates](https://developer.apple.com/documentation/updates/appintents)
+before choosing a schema or preview-only feature. Match the intent and its
+entities to a supported schema only when the semantics fit. Expose a stable
+cross-device ID through `SyncableEntity` only if that ID resolves across
+devices. Treat developer preview APIs as opt-in and verify discovery and
+authentication on a supported device before claiming Siri integration.

@@ -1,19 +1,26 @@
 ---
 name: appstore-archive-uploader
-description: "App Store IPA/PKG archives: set version/build numbers, archive, export, upload, or publish with `asc xcode` before TestFlight/App Store submission."
+description: "Build, export or upload an IPA or macOS PKG to App Store Connect. Includes version and build numbering."
 ---
 
 # App Store Archive Uploader
 
 Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
-Prefer `asc xcode archive` and `asc xcode export` over raw `xcodebuild` when they fit.
+Prefer the repository's verified release command or `asc xcode archive/export`.
+Follow [ASC operations](../../shared/asc/operations.md). Choose just the
+requested steps. Use fresh output paths. For local export inspect
+`ExportOptions.plist` and ensure the destination is `export`. Upload, beta
+distribution and App Review submission each require their own scope.
 
 ## Preconditions
 
 Xcode/CLT installed; signing identity/profiles or automatic signing available; ASC auth configured for upload/build lookup.
 
 ## Version And Build
+
+Identify the source of truth first. Use the owning manifest for generated
+projects. Choose one edit or bump after resolving the intended number.
 
 ```bash
 asc xcode version view
@@ -35,12 +42,15 @@ asc xcode archive --workspace "App.xcworkspace" --scheme "App" --configuration R
 
 asc xcode export --archive-path ".asc/artifacts/App.xcarchive" \
   --export-options "ExportOptions.plist" --ipa-path ".asc/artifacts/App.ipa" \
-  --xcodebuild-flag=-allowProvisioningUpdates --output json
+  --output json
 ```
 
-Use `--project "App.xcodeproj"` for project-only apps. Add `--wait` to export/upload/publish when the next step depends on processed builds.
+Use `--project "App.xcodeproj"` for project-only apps. Adapt the destination to the requested platform. Compare the archive and
+exported IPA with [the local preflight](../appstore-release-director/references/build-upload-submit.md#preflight).
+Use a bounded wait when processing must finish before the next step.
 
-Upload/distribute:
+For upload only use `asc builds upload`. The following commands are alternatives.
+Choose `publish` only if the additional effects are authorized. Do not upload the same build twice.
 
 ```bash
 asc builds upload --app "APP_ID" --ipa ".asc/artifacts/App.ipa" --wait
@@ -57,19 +67,20 @@ asc xcode archive --project "MacApp.xcodeproj" --scheme "MacApp" --configuration
   --xcodebuild-flag=-destination --xcodebuild-flag=generic/platform=macOS --output json
 
 xcodebuild -exportArchive -archivePath ".asc/artifacts/MacApp.xcarchive" \
-  -exportPath ".asc/artifacts/MacAppExport" -exportOptionsPlist "ExportOptions.plist" \
-  -allowProvisioningUpdates
+  -exportPath ".asc/artifacts/MacAppExport" -exportOptionsPlist "ExportOptions.plist"
 
 asc builds upload --app "APP_ID" --pkg ".asc/artifacts/MacAppExport/MacApp.pkg" \
   --version "1.0.0" --build-number "123" --wait
 ```
 
-PKG uploads require explicit `--version` and `--build-number`.
+For PKG uploads supply the actual `--version` and `--build-number`. Verify
+the returned build ID matches the intended app, version and platform.
+Report the artifact path, validation, upload and processing state separately.
 
 ## Fallback And Troubleshooting
 
 - Use raw `xcodebuild` only when `asc xcode archive/export --help` cannot cover an option; try `--xcodebuild-flag` first.
-- No profiles: add `--xcodebuild-flag=-allowProvisioningUpdates`, verify Xcode account/profiles, or use `appstore-signing-setup`.
+- For missing profiles inspect the team and profiles first. `-allowProvisioningUpdates` can modify Apple resources. Use it only with authorization.
 - Build number too low: resolve `asc builds next-build-number`, edit, rebuild, upload.
 - Missing macOS icon: fix ICNS/asset catalog sizes, rebuild, export/upload.
 - Use `--overwrite` only when intentionally replacing local artifacts.

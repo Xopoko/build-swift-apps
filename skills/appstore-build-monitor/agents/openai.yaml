@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Build Monitor"
-  short_description: "Appstore Build Monitor: run focused tasks"
+  display_name: "App Store Build Monitor"
+  short_description: "Check upload processing and build numbers"
+  default_prompt: "Use $appstore-build-monitor to check the processing state of this uploaded build."
 policy:
   allow_implicit_invocation: false

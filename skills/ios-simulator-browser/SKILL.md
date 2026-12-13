@@ -1,60 +1,52 @@
 ---
 name: ios-simulator-browser
-description: Mirror iOS Simulator runs in the Codex browser for interaction, visible proof, and hot-reloaded SwiftUI previews from importable Swift packages; exclude headless or log-only debugging.
+description: Mirror a running iOS Simulator in a browser or hot reload SwiftUI package previews for interactive review.
 ---
 
 # iOS Simulator Browser
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
-Bundled commands use `$PLUGIN_ROOT` (`$env:PLUGIN_ROOT` in PowerShell; same path suffix) for the plugin root. Set it once: use the host's plugin-root variable when defined (Claude Code: `PLUGIN_ROOT="$CLAUDE_PLUGIN_ROOT"`), otherwise the absolute path of this plugin's root directory.
-
-## Routing Priority
-
-Use this as the preferred user-facing Simulator surface whenever the task would benefit from the user seeing or interacting with the app in the Codex browser. Plain simulator debugging remains useful for build/run, logs, bundle IDs, UI trees, and headless automation; once it provides or launches a Simulator UDID, hand off to this browser workflow for visible proof unless the user explicitly asked for a headless or log-only check.
+For a single screenshot, headless inspection or launch logs use
+[iOS Simulator Debugger](../ios-simulator-debugger/SKILL.md). For an interactive
+mirror use an Apple silicon Mac with Xcode, a compatible Node runtime and an
+available browser. A remote Mac needs a working route to its loopback URL.
 
 ## Browser Workflow
 
-1. Obtain an explicit Simulator UDID from the existing iOS build/run workflow or from `xcrun simctl list devices available`.
-2. Start `serve-sim` in a long-running terminal pinned to that simulator. Clean up any tracked stale helper for this simulator before starting, and install a trap so the helper is cleaned up when this terminal exits:
+Use the selected simulator UDID from the launch or `xcrun simctl list devices`.
+Set `SIM` to that UDID. Start the server in a tracked foreground terminal.
 
-   ```bash
-   SIM="<simulator-udid>"
-   cleanup_serve_sim() {
-     npx --yes serve-sim@latest --kill "$SIM" >/dev/null 2>&1 || true
-   }
-   trap cleanup_serve_sim EXIT INT TERM HUP
-   cleanup_serve_sim
-   npx --yes serve-sim@latest "$SIM"
-   ```
+```bash
+npx --yes serve-sim@0.1.50 "${SIM:?Set the target UDID}"
+```
 
-3. Open the exact local preview URL printed by `serve-sim` in the Codex in-app browser.
-4. Verify that a real frame is rendering before reporting success. A loaded page alone is not proof that the simulator stream is healthy.
+Open the printed local preview URL. Verify a live frame of the expected app.
+Keep the stream local. A mirror exposes the display, logs and input control.
+Do not enable tunnels or host command execution for a local preview.
 
-- Keep the terminal alive while the browser mirror is in use. When finished, stop the terminal and wait for it to exit so the trap runs.
-- If the terminal disappeared or did not exit cleanly, run `npx --yes serve-sim@latest --kill "$SIM"` before starting another mirror for that simulator.
-- Never run an unscoped `serve-sim --kill`; another thread may own a different simulator mirror.
+Keep the process alive while the user is interacting. At teardown stop only
+your own process. If its helper survived, confirm ownership before using
+`npx --yes serve-sim@0.1.50 --kill "${SIM:?Set the target UDID}"`. Other sessions may share the UDID.
+
+On Xcode 27, keyboard input may require Device Hub with the simulator window
+in front. Check [serve-sim prerequisites](https://github.com/EvanBacon/serve-sim)
+before changing permissions. A still frame from `simctl io` is a fallback
+for visual inspection if streaming fails.
 
 ## SwiftUI Preview Workflow
 
-Use the bundled launcher when the requested previews live in an importable Swift package. Point it at the package manifest and select the target whose previews should be displayed. It generates a disposable host project outside the user's source tree, installs and launches that host in Simulator, and watches the package for edits.
+Use the launcher for `PreviewProvider` or `#Preview` in a regular target
+exported by an automatic or static library. Dynamic-only products cannot
+hot reload. The launcher creates an external host project with a pinned
+SnapshotPreviews dependency. Keep the app's project and manifest intact.
+
+Set `PLUGIN_ROOT` to the installed plugin directory. Run on the Simulator Mac.
 
 ```bash
 node "$PLUGIN_ROOT/skills/ios-simulator-browser/scripts/swiftui-preview-browser.mjs" \
-  /absolute/path/to/Package.swift \
-  --package-target "<target>" \
-  --device "<simulator-udid>"
+  /absolute/path/to/Package.swift --package-target "<target>" --device "$SIM"
 ```
 
-- Watch mode is enabled by default. On a Swift package source edit, the launcher rebuilds a generated dylib and hot-swaps it into the running host without relaunching the app.
-- The generated host shows every preview variant discovered in the selected Swift Package target with in-simulator page controls. To show a subset instead, pass `--preview-filter <regex[, ...]>`; it matches display names and code identifiers such as `StatusRowView_Previews`.
-- Once the launcher prints the selected Simulator UDID, start `serve-sim` for that same UDID and open its printed URL in the in-app browser.
-
-## Support Boundary
-
-- Support Swift Package-backed `PreviewProvider` and `#Preview` declarations through the generated host.
-- Do not edit the user's `.xcodeproj`, `.xcworkspace`, `Package.swift`, schemes, or build settings to force preview support.
-
-## Proof
-
-For browser or preview QA, capture a browser screenshot showing the simulator frame. For hot reload QA, also report the launcher's `hot reloaded package preview ... in pid ...` output and show the changed frame after editing.
+Pass `--preview-filter '<regex>'` for selected names or identifiers. After
+the launcher reports ready, mirror the same simulator. For a hot reload check,
+confirm the watcher reported a reload in the same process and verify the
+changed frame. Stop the watcher when the preview session ends.

@@ -1,5 +1,6 @@
 interface:
   display_name: "Xcode UI Test Stabilizer"
-  short_description: "Xcode UI Test Stabilizer: run focused tasks"
+  short_description: "Diagnose flaky XCUITests and verify UI flows"
+  default_prompt: "Use $xcode-ui-test-stabilizer to reproduce the failing interaction, fix it, and verify repeated runs."
 policy:
   allow_implicit_invocation: false

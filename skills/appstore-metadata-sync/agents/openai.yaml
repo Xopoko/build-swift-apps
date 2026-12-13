@@ -1,5 +1,6 @@
 interface:
-  display_name: "Appstore Metadata Sync"
-  short_description: "Appstore Metadata Sync: run focused tasks"
+  display_name: "App Store Metadata Sync"
+  short_description: "Edit and validate listing metadata"
+  default_prompt: "Use $appstore-metadata-sync to validate local listing changes and preview the remote diff."
 policy:
   allow_implicit_invocation: false

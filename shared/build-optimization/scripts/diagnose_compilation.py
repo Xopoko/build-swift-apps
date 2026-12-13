@@ -5,12 +5,16 @@
 import argparse
 import json
 import re
-import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
+
+from benchmark_builds import (
+    add_build_arguments, artifact_name, build_identity, command_base,
+    parse_build_arguments, run_command, save_log,
+)
 
 _TYPECHECK_RE = re.compile(
     r"^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): warning: "
@@ -23,14 +27,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run an Xcode build with -Xfrontend type-checking diagnostics."
     )
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--workspace", help="Path to the .xcworkspace file")
-    group.add_argument("--project", help="Path to the .xcodeproj file")
-    parser.add_argument("--scheme", required=True, help="Scheme to build")
-    parser.add_argument("--configuration", default="Debug", help="Build configuration")
-    parser.add_argument("--destination", help="xcodebuild destination string")
-    parser.add_argument("--derived-data-path", help="DerivedData path override")
-    parser.add_argument("--output-dir", default=".build-benchmark", help="Output directory")
+    add_build_arguments(parser)
     parser.add_argument(
         "--threshold",
         type=int,
@@ -44,28 +41,7 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Add -Xfrontend -stats-output-dir to collect detailed compiler statistics.",
     )
-    parser.add_argument(
-        "--extra-arg",
-        action="append",
-        default=[],
-        help="Additional xcodebuild argument. Can be passed multiple times.",
-    )
-    return parser.parse_args()
-
-
-def command_base(args: argparse.Namespace) -> List[str]:
-    command = ["xcodebuild"]
-    if args.workspace:
-        command.extend(["-workspace", args.workspace])
-    if args.project:
-        command.extend(["-project", args.project])
-    command.extend(["-scheme", args.scheme, "-configuration", args.configuration])
-    if args.destination:
-        command.extend(["-destination", args.destination])
-    if args.derived_data_path:
-        command.extend(["-derivedDataPath", args.derived_data_path])
-    command.extend(args.extra_arg)
-    return command
+    return parse_build_arguments(parser)
 
 
 def parse_diagnostics(output: str) -> List[Dict]:
@@ -100,16 +76,32 @@ def main() -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    scheme_slug = args.scheme.replace(" ", "-").lower()
-    artifact_stem = f"{timestamp}-{scheme_slug}"
-    base = command_base(args)
+    artifact_stem = artifact_name(args.scheme)
+    artifact_path = output_dir / f"{artifact_stem}-diagnostics.json"
+    base = command_base(args, args.derived_data_path)
+    artifact = {
+        "schema_version": "1.1.0",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "type": "compilation-diagnostics",
+        "build": build_identity(args),
+        "threshold_ms": args.threshold,
+    }
 
     if not args.skip_clean:
         print("Cleaning build products...")
-        clean = subprocess.run([*base, "clean"], capture_output=True, text=True)
+        clean = run_command([*base, "clean"])
         if clean.returncode != 0:
-            sys.stderr.write(clean.stdout + clean.stderr)
+            log_path = output_dir / f"{artifact_stem}-clean.log"
+            save_log(log_path, clean)
+            artifact.update(
+                build_success=False,
+                failed_stage="clean",
+                exit_code=clean.returncode,
+                raw_log_path=str(log_path),
+            )
+            artifact_path.write_text(json.dumps(artifact, indent=2) + "\n")
+            print(f"Saved diagnostics artifact: {artifact_path}")
+            print(f"Clean failed. See {log_path}", file=sys.stderr)
             return clean.returncode
 
     threshold = str(args.threshold)
@@ -117,7 +109,7 @@ def main() -> int:
         f"$(inherited) -Xfrontend -warn-long-function-bodies={threshold} "
         f"-Xfrontend -warn-long-expression-type-checking={threshold}"
     )
-    stats_dir: Optional[Path] = None
+    stats_dir = None
     if args.stats_output:
         stats_dir = output_dir.resolve() / f"{artifact_stem}-stats"
         stats_dir.mkdir(parents=True, exist_ok=True)
@@ -132,27 +124,16 @@ def main() -> int:
 
     print(f"Building with type-check threshold {threshold}ms...")
     started = time.perf_counter()
-    result = subprocess.run(build_command, capture_output=True, text=True)
+    result = run_command(build_command)
     elapsed = round(time.perf_counter() - started, 3)
 
-    combined_output = result.stdout + result.stderr
     log_path = output_dir / f"{artifact_stem}-diagnostics.log"
-    log_path.write_text(combined_output)
+    save_log(log_path, result)
 
-    warnings = parse_diagnostics(combined_output)
+    warnings = parse_diagnostics(result.stdout + result.stderr)
 
-    artifact = {
-        "schema_version": "1.0.0",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "type": "compilation-diagnostics",
-        "build": {
-            "entrypoint": "workspace" if args.workspace else "project",
-            "path": args.workspace or args.project,
-            "scheme": args.scheme,
-            "configuration": args.configuration,
-            "destination": args.destination or "",
-        },
-        "threshold_ms": args.threshold,
+    artifact.update({
+        "exit_code": result.returncode,
         "build_duration_seconds": elapsed,
         "build_success": result.returncode == 0,
         "raw_log_path": str(log_path),
@@ -163,12 +144,13 @@ def main() -> int:
             "expression_warnings": sum(1 for w in warnings if w["kind"] == "expression"),
             "slowest_ms": warnings[0]["duration_ms"] if warnings else 0,
         },
-    }
+    })
 
+    if result.returncode:
+        artifact["failed_stage"] = "build"
     if stats_dir is not None:
         artifact["stats_dir"] = str(stats_dir)
 
-    artifact_path = output_dir / f"{artifact_stem}-diagnostics.json"
     artifact_path.write_text(json.dumps(artifact, indent=2) + "\n")
 
     print(f"\nSaved diagnostics artifact: {artifact_path}")

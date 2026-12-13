@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import re
+import secrets
 import shlex
 import shutil
 import statistics
@@ -17,35 +18,64 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Benchmark Xcode clean and incremental builds.")
+def add_build_arguments(parser: argparse.ArgumentParser) -> None:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--workspace", help="Path to the .xcworkspace file")
     group.add_argument("--project", help="Path to the .xcodeproj file")
+    group.add_argument("--package", action="store_true", help="Use the standalone Package.swift in this directory")
     parser.add_argument("--scheme", required=True, help="Scheme to build")
     parser.add_argument("--configuration", default="Debug", help="Build configuration")
     parser.add_argument("--destination", help="xcodebuild destination string")
     parser.add_argument("--derived-data-path", help="DerivedData path override")
     parser.add_argument("--output-dir", default=".build-benchmark", help="Output directory for artifacts")
+    parser.add_argument("--extra-arg", action="append", default=[], help="Additional xcodebuild argument (repeatable)")
+
+
+def parse_build_arguments(parser: argparse.ArgumentParser) -> argparse.Namespace:
+    args = parser.parse_args()
+    if args.package:
+        if not Path("Package.swift").is_file():
+            parser.error("--package requires Package.swift in the current directory")
+        for path in Path.cwd().iterdir():
+            if path.suffix.lower() in {".xcodeproj", ".xcworkspace"}:
+                parser.error(f"--package is ambiguous with {path.name}. Select --project or --workspace explicitly")
+        if any(arg.partition("=")[0] in {"-project", "-workspace"} for arg in args.extra_arg):
+            parser.error("--package cannot be combined with a project or workspace override")
+    return args
+
+
+def build_identity(args: argparse.Namespace) -> Dict[str, str]:
+    return {
+        "entrypoint": "package" if args.package else "workspace" if args.workspace else "project",
+        "path": args.workspace or args.project or "Package.swift",
+        "scheme": args.scheme,
+        "configuration": args.configuration,
+        "destination": args.destination or "",
+    }
+
+
+def artifact_name(scheme: str) -> str:
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    slug = re.sub(r"[^a-z0-9_-]+", "-", scheme.lower()).strip("-")[:64] or "scheme"
+    return f"{timestamp}-{slug}-{secrets.token_hex(6)}"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Benchmark Xcode clean and incremental builds.")
+    add_build_arguments(parser)
     parser.add_argument("--repeats", type=int, default=3, help="Measured runs per build type")
     parser.add_argument("--skip-warmup", action="store_true", help="Skip the validation build")
     parser.add_argument(
         "--touch-file",
         help="Path to a source file to touch before each incremental build. "
-        "When provided, measures a real edit-rebuild loop instead of a zero-change build.",
+        "Check compiler tasks to verify whether changing the timestamp triggered a rebuild.",
     )
     parser.add_argument(
         "--no-cached-clean",
         action="store_true",
         help="Skip cached clean builds even when COMPILATION_CACHE_ENABLE_CACHING is detected.",
     )
-    parser.add_argument(
-        "--extra-arg",
-        action="append",
-        default=[],
-        help="Additional xcodebuild argument to append. Can be passed multiple times.",
-    )
-    args = parser.parse_args()
+    args = parse_build_arguments(parser)
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
     if args.touch_file and not Path(args.touch_file).is_file():
@@ -96,7 +126,15 @@ def parse_timing_summary(output: str) -> List[Dict]:
 
 
 def run_command(command: List[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(command, capture_output=True, text=True)
+    try:
+        return subprocess.run(command, capture_output=True, text=True, errors="surrogateescape")
+    except OSError as error:
+        code = 127 if isinstance(error, FileNotFoundError) else 126
+        return subprocess.CompletedProcess(command, code, "", str(error))
+
+
+def save_log(path: Path, result: subprocess.CompletedProcess) -> None:
+    path.write_text(result.stdout + result.stderr, errors="surrogateescape")
 
 
 def stats_for(runs: List[Dict[str, object]]) -> Dict[str, Optional[float]]:
@@ -127,7 +165,7 @@ def measure_build(
     result = run_command(build_command)
     elapsed = round(time.perf_counter() - started, 3)
     log_path = output_dir / f"{artifact_stem}-{build_type}-{run_index}.log"
-    log_path.write_text(result.stdout + result.stderr)
+    save_log(log_path, result)
     return {
         "id": f"{build_type}-{run_index}",
         "build_type": build_type,
@@ -145,25 +183,30 @@ def main() -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    artifact_stem = f"{timestamp}-{args.scheme.replace(' ', '-').lower()}"
+    artifact_stem = artifact_name(args.scheme)
     base_command = command_base(args, args.derived_data_path)
 
-    if not args.skip_warmup:
-        warmup = run_command([*base_command, "build"])
-        if warmup.returncode != 0:
-            sys.stderr.write(warmup.stdout + warmup.stderr)
-            return warmup.returncode
+    preparation_failure = {}
+
+    def prepare(command: List[str], stage: str) -> subprocess.CompletedProcess:
+        result = run_command(command)
+        if result.returncode or command[-1] == "clean":
+            path = output_dir / f"{artifact_stem}-{stage}.log"
+            save_log(path, result)
+            if result.returncode:
+                preparation_failure.update(stage=stage, raw_log_path=str(path))
+        return result
 
     runs: Dict[str, list] = {"clean": [], "incremental": []}
     exit_code = 0
+    if not args.skip_warmup:
+        exit_code = prepare([*base_command, "build"], "warmup").returncode
 
     for index in range(1, args.repeats + 1):
-        clean_result = run_command([*base_command, "clean"])
-        clean_log_path = output_dir / f"{artifact_stem}-clean-prep-{index}.log"
-        clean_log_path.write_text(clean_result.stdout + clean_result.stderr)
+        if exit_code:
+            break
+        clean_result = prepare([*base_command, "clean"], f"clean-prep-{index}")
         if clean_result.returncode != 0:
-            sys.stderr.write(f"Clean failed. See {clean_log_path}\n")
             exit_code = clean_result.returncode
             break
         run = measure_build(base_command, artifact_stem, output_dir, "clean", index)
@@ -176,7 +219,7 @@ def main() -> int:
     if not exit_code:
         for index in range(1, args.repeats + 1):
             if args.touch_file:
-                Path(args.touch_file).touch()
+                os.utime(args.touch_file, None)
             run = measure_build(base_command, artifact_stem, output_dir, incremental_label, index)
             runs["incremental"].append(run)
             if not run["success"]:
@@ -184,10 +227,8 @@ def main() -> int:
                 break
 
     if not exit_code and not args.no_cached_clean:
-        settings = run_command([*base_command, "-showBuildSettings"])
+        settings = prepare([*base_command, "-showBuildSettings"], "settings")
         if settings.returncode != 0:
-            sys.stderr.write("Could not determine whether compilation caching is enabled.\n")
-            sys.stderr.write(settings.stdout + settings.stderr)
             exit_code = settings.returncode
         elif re.search(r"^\s*COMPILATION_CACHE_ENABLE_CACHING\s*=\s*YES\s*$", settings.stdout, re.MULTILINE):
             runs["cached_clean"] = []
@@ -198,10 +239,8 @@ def main() -> int:
                     *command_base(args, str(derived_data)),
                     f"COMPILATION_CACHE_CAS_PATH={cache_path}",
                 ]
-                warmup = run_command([*cached_command, "build"])
+                warmup = prepare([*cached_command, "build"], "cached-clean-warmup")
                 if warmup.returncode != 0:
-                    sys.stderr.write("Cached-clean warm-up failed.\n")
-                    sys.stderr.write(warmup.stdout + warmup.stderr)
                     exit_code = warmup.returncode
                 else:
                     for index in range(1, args.repeats + 1):
@@ -215,15 +254,11 @@ def main() -> int:
 
     summary = {phase: stats_for(phase_runs) for phase, phase_runs in runs.items()}
     artifact = {
-        "schema_version": "1.2.0" if "cached_clean" in runs else "1.1.0",
+        "schema_version": "1.3.0",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "exit_code": exit_code,
         "build": {
-            "entrypoint": "workspace" if args.workspace else "project",
-            "path": args.workspace or args.project,
-            "scheme": args.scheme,
-            "configuration": args.configuration,
-            "destination": args.destination or "",
+            **build_identity(args),
             "derived_data_path": args.derived_data_path or "",
             "command": shlex.join(base_command),
         },
@@ -238,11 +273,15 @@ def main() -> int:
         "notes": [f"touch-file: {args.touch_file}"] if args.touch_file else [],
     }
 
+    if preparation_failure:
+        artifact["preparation_failure"] = preparation_failure
     artifact_path = output_dir / f"{artifact_stem}.json"
     artifact_path.write_text(json.dumps(artifact, indent=2) + "\n")
 
     print(f"Saved benchmark artifact: {artifact_path}")
     if exit_code:
+        if preparation_failure:
+            sys.stderr.write(f"{preparation_failure['stage']} failed. See {preparation_failure['raw_log_path']}\n")
         for phase_runs in runs.values():
             for run in phase_runs:
                 if not run["success"]:

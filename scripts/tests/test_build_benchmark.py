@@ -1,4 +1,5 @@
 import json
+import os
 import runpy
 import subprocess
 import sys
@@ -11,6 +12,113 @@ from unittest.mock import patch
 
 
 BENCHMARK = Path(__file__).resolve().parents[2] / "shared/build-optimization/scripts/benchmark_builds.py"
+DIAGNOSTICS = BENCHMARK.with_name("diagnose_compilation.py")
+
+
+class PackageBuildTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(temp.name)
+        self.output = Path("build artifacts")
+        self.manifest = Path("Package.swift")
+        self.manifest.touch()
+
+    def invoke(self, script, run_xcode, *extra, expected=0, scheme="Sample"):
+        args = [str(script), "--package", "--scheme", scheme, "--output-dir", str(self.output), *extra]
+        if script == BENCHMARK:
+            args.extend(["--repeats", "1"])
+        existing = set(self.output.glob("*.json"))
+        with patch.object(sys, "path", [str(script.parent), *sys.path]), patch.object(sys, "argv", args):
+            main = runpy.run_path(str(script))["main"]
+            with patch.dict(main.__globals__, run_command=run_xcode):
+                with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+                    self.assertEqual(main(), expected)
+        self.assertLess(len(err.getvalue()), 500)
+        artifact, = set(self.output.glob("*.json")) - existing
+        self.assertIn(str(artifact), out.getvalue())
+        return json.loads(artifact.read_text())
+
+    def test_package_uses_current_directory_and_safe_unique_artifacts(self):
+        scheme = "../../outside\\path: " + "x" * 300
+
+        def run_xcode(command):
+            if "-version" not in command:
+                self.assertEqual(command[:3], ["xcodebuild", "-scheme", scheme])
+                self.assertNotIn("-project", command)
+                self.assertNotIn("-workspace", command)
+            return subprocess.CompletedProcess(command, 0, "Build Timing Summary\nSwiftCompile (1 task) | 0.1 seconds", "")
+
+        for script in (BENCHMARK, DIAGNOSTICS):
+            for _ in range(2):
+                artifact = self.invoke(script, run_xcode, scheme=scheme)
+                self.assertEqual(artifact["build"]["entrypoint"], "package")
+                self.assertEqual(artifact["build"]["path"], "Package.swift")
+                self.assertEqual(artifact["build"]["scheme"], scheme)
+                self.assertEqual(artifact["exit_code"], 0)
+        self.assertEqual(len(list(self.output.glob("*.json"))), 4)
+        self.assertEqual(len(list(self.output.glob("*.log"))), 8)
+        for path in self.output.iterdir():
+            self.assertRegex(path.name, r"^[A-Za-z0-9_-]+\.(json|log)$")
+
+    def test_package_rejects_missing_manifest_and_competing_entrypoints(self):
+        for script in (BENCHMARK, DIAGNOSTICS):
+            self.manifest.unlink()
+            with self.assertRaises(SystemExit) as failure:
+                self.invoke(script, self.fail)
+            self.assertEqual(failure.exception.code, 2)
+            self.manifest.touch()
+            for name in ("App.xcworkspace", "App.xcodeproj"):
+                Path(name).mkdir()
+                with self.assertRaises(SystemExit) as failure:
+                    self.invoke(script, self.fail)
+                self.assertEqual(failure.exception.code, 2)
+                Path(name).rmdir()
+            for override in ("--workspace=App.xcworkspace", "--project=App.xcodeproj", "--extra-arg=-workspace"):
+                with self.assertRaises(SystemExit):
+                    self.invoke(script, self.fail, override)
+        self.assertFalse(self.output.exists())
+
+    def test_failed_preparation_keeps_full_log_and_stops_before_next_build(self):
+        stderr = "diagnostic\n" * 10000
+        for stage in ("warmup", "clean-prep-1", "settings", "cached-clean-warmup", "clean", "build"):
+            with self.subTest(stage=stage):
+                script = DIAGNOSTICS if stage in {"clean", "build"} else BENCHMARK
+                failed = False
+
+                def run_xcode(command):
+                    nonlocal failed
+                    if "-version" in command:
+                        return subprocess.CompletedProcess(command, 0, "Xcode fixture", "")
+                    self.assertFalse(failed)
+                    if "-showBuildSettings" in command:
+                        current = "settings"
+                    elif "clean" in command:
+                        current = "clean" if script == DIAGNOSTICS else "clean-prep-1"
+                    elif "-showBuildTimingSummary" in command:
+                        current = "build"
+                    elif "-derivedDataPath" in command:
+                        current = "cached-clean-warmup"
+                    else:
+                        current = "warmup"
+                    if current == stage:
+                        failed = True
+                        return subprocess.CompletedProcess(command, 65, "start\n", stderr)
+                    return subprocess.CompletedProcess(command, 0, "COMPILATION_CACHE_ENABLE_CACHING = YES", "")
+
+                artifact = self.invoke(script, run_xcode, expected=65)
+                self.assertEqual(artifact["exit_code"], 65)
+                if script == DIAGNOSTICS:
+                    self.assertFalse(artifact["build_success"])
+                    self.assertEqual(artifact["failed_stage"], stage)
+                    log = artifact["raw_log_path"]
+                else:
+                    self.assertEqual(artifact["preparation_failure"]["stage"], stage)
+                    log = artifact["preparation_failure"]["raw_log_path"]
+                    if stage in {"warmup", "clean-prep-1"}:
+                        self.assertEqual(artifact["summary"]["clean"]["count"], 0)
+                self.assertEqual(Path(log).read_text(), "start\n" + stderr)
 
 
 class BuildBenchmarkTest(unittest.TestCase):

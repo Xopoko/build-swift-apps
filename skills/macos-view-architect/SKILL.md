@@ -1,13 +1,19 @@
 ---
 name: macos-view-architect
-description: Refactor macOS SwiftUI root views while preserving window-scoped state, focused commands, toolbars, and AppKit boundaries.
+description: Split macOS SwiftUI root views while preserving window state, focused commands, toolbars and AppKit boundaries.
 ---
 
 # macOS View Architect
 
-Use [SwiftUI view refactoring](../swiftui-view-architect/SKILL.md) for extraction and state ownership. Apply these macOS checks when splitting a root view:
+Extract independent pieces with explicit values, bindings and actions.
+Keep the window root responsible for its selection, drafts and inspector.
+Use [state and identity](../../shared/swiftui/state-ownership.md) for a
+change in ownership.
 
-- Keep sidebar selection and inspector state with the window that owns them so opening a second window does not change the first.
-- Trace which window or focused view handles each menu command and toolbar action. Verify shortcuts and inactive-window behavior after moving their code.
-- Keep Settings, utility windows, and menu bar extras at their scene boundaries. See [macOS SwiftUI scenes](../macos-swiftui-architect/SKILL.md) when changing how those scenes are presented.
-- Keep AppKit objects with the code that needs them. See [AppKit bridges](../macos-appkit-bridge/SKILL.md) when the responsibility belongs to an AppKit API.
+- Leave Settings, utility windows and menu bar extras at their scene boundaries.
+- Keep toolbar placement and focused values visible to existing command
+  handlers. Keep AppKit delegates and observers tied to the wrapped view.
+- Build and verify the split with two windows when supported. Select different
+  rows in each, switch focus, invoke the shortcut and close one window.
+  Check which selection changed and whether the remaining window still works.
+  Distinguish source checks from interactions actually exercised.

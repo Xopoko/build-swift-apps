@@ -71,9 +71,9 @@ asc localizations list --app "APP_ID" --type app-info --app-info "APP_INFO_ID" -
 
 ## Translation Rules
 
-- Use formal, professional App Store register. Use formal "you" forms where the language distinguishes them.
+- Follow the product voice and the conventions of each target locale.
 - `description`: natural local-market copy, same formatting, <= 4000 chars.
-- `keywords`: do not literally translate; choose native App Store search terms, comma-separated, no app name, <= 100 chars.
+- `keywords`: do not literally translate; choose native App Store search terms, comma-separated, no app name, <= 100 UTF-8 bytes.
 - `whatsNew`: concise release-note translation.
 - `promotionalText`: localized hook, <= 170 chars.
 - `subtitle`: creative adaptation, <= 30 chars.

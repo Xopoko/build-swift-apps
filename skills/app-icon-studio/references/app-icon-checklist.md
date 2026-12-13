@@ -52,8 +52,8 @@ Standard generated slots usually include:
   `76@2x`, `83.5@2x`.
 - Marketing: `1024@1x`.
 
-Xcode may accept simpler modern app icon sets, but a full set is safer for
-existing projects and older deployment targets.
+Match the target's [asset catalog settings](https://developer.apple.com/documentation/xcode/configuring-your-app-icon).
+Preserve existing single-size catalogs and appearance variants.
 
 ## macOS Icon Notes
 
@@ -75,7 +75,7 @@ For manually packaged apps:
 1. Search for existing icon assets:
 
    ```bash
-   rg --files | rg 'AppIcon\.appiconset|Assets\.xcassets|\.icns$|Info\.plist'
+   rg --files | rg '\.icon/|AppIcon\.appiconset|Assets\.xcassets|\.icns$|Info\.plist'
    ```
 
 2. Confirm the configured app icon name:

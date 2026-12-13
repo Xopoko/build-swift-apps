@@ -12,12 +12,14 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps is a pack of agent skills for iOS and macOS. It gives Codex,
-Claude Code, Cursor, and pi workflows for projects that use SwiftUI, AppKit,
-Xcode, Swift Package Manager, or Tuist.
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 63 skills for Swift
+development on Apple platforms. Ask for a result in your own words or name
+a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
 ## What it does
 
+- Fix Swift isolation errors, reproduce actor races and write Swift Testing
+  or XCTest regression tests.
 - Build and run on Simulator, inspect the UI and logs, or run SwiftUI package
   previews with hot reload.
 - Refactor SwiftUI and AppKit code, stabilize UI tests, and investigate CPU,
@@ -30,7 +32,7 @@ Xcode, Swift Package Manager, or Tuist.
 ## Install
 
 Apple toolchain workflows need a Mac with Xcode. From Windows or Linux, run
-those steps on a Mac over SSH or through a configured remote XcodeBuildMCP
+those steps on a Mac over SSH or through a configured remote MobileBuildMCP
 connection. Source review and portable helpers can run wherever their own
 dependencies are available. [Host setup](docs/INSTALL.md#execution-host)
 
@@ -44,19 +46,18 @@ report the installed plugin and any missing dependencies.
 
 ### Codex
 
-On a Mac with `git` and `python3`, run these commands from a terminal.
+With a current Codex CLI, install from a clean checkout or an extracted
+release directory. Run these commands inside the plugin root.
 
 ```bash
-mkdir -p "$HOME/.agents/plugins/plugins"
-git clone https://github.com/Xopoko/build-swift-apps.git \
-  "$HOME/.agents/plugins/plugins/build-swift-apps"
-cd "$HOME/.agents/plugins/plugins/build-swift-apps"
-
-./scripts/install-local-plugin.sh
-./scripts/doctor.sh --profile core --profile mcp
+codex plugin marketplace add "$PWD"
+codex plugin add build-swift-apps@build-swift-apps --json
+./scripts/doctor.sh --profile core --profile mcp --strict
 ```
 
-Start a new Codex chat after installation.
+Open a new chat. Existing `build-swift-apps@local` users can keep their
+[personal marketplace and update in place](docs/INSTALL.md#updating).
+Use one install source to avoid duplicate skills and servers.
 
 ### Claude Code
 
@@ -82,6 +83,30 @@ name the skill in your prompt. In Claude Code, call a skill with
 > Use `xcode-build-strategist` to measure clean and incremental builds.
 > Recommend changes based on the timing data.
 
+For large logs, run the [build summary helper](shared/build-evidence.md)
+from the app's working directory. Set `PLUGIN_ROOT` to this plugin's
+absolute directory.
+
+```bash
+python3 "$PLUGIN_ROOT/shared/build_summary.py" -- swift test --filter SearchTests
+```
+
+The JSON result includes the command exit code, observed test summaries,
+diagnostics and a private raw log path. A filter that matched no tests is
+inconclusive even if the command exited successfully.
+
+When you want a focused SwiftPM test followed by a specific suite, run both
+in one invocation. A skipped, failed or unmatched focus stops the sequence.
+
+```bash
+python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus 'CartTests/testTotal' --suite CartTests
+```
+
+[Guarded test runs](shared/test-plans.md) also support Xcode tests and
+result bundle verification. They use the decision reuse approach from
+[HarnessMM](https://github.com/microsoft/HarnessMinusMinus) locally.
+No model API key or additional service is needed.
+
 The [preview launcher](skills/ios-simulator-browser/SKILL.md#swiftui-preview-workflow)
 runs previews from SwiftUI packages in iOS Simulator.
 
@@ -95,6 +120,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 | Skill | Purpose |
 | --- | --- |
 | `build-swift-apps` | Route broad or ambiguous Swift and Apple-platform work to the right focused skill. |
+| `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and Swift 6 migration issues. |
+| `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
 | `macos-runtime-debugger` | Build, launch, log, and debug local macOS apps and desktop executables. |
 | `macos-swiftpm-runner` | Build, run, and test SwiftPM-first macOS packages and command-line tools. |
 | `macos-test-diagnoser` | Triage failing Xcode or SwiftPM test runs and separate real regressions from setup issues. |
@@ -105,8 +132,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 
 | Skill | Purpose |
 | --- | --- |
-| `ios-simulator-browser` | Preferred user-facing Simulator surface: mirror an iOS app into the Codex browser and render SwiftUI package previews with hot reload. |
-| `ios-simulator-debugger` | Use XcodeBuildMCP to build, run, inspect, and debug iOS simulator apps; hand off to `ios-simulator-browser` for visible proof. |
+| `ios-simulator-browser` | Mirror a Simulator in a browser and hot reload SwiftUI package previews. |
+| `ios-simulator-debugger` | Build, run, inspect and debug Simulator apps with MobileBuildMCP or native Xcode tools. |
 | `ios-rocketsim-operator` | Use RocketSim's bundled agent skill and CLI for visible simulator UI interaction. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
@@ -130,7 +157,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 
 | Skill | Purpose |
 | --- | --- |
-| `xcode-build-strategist` | End-to-end recommend-first build optimization: benchmark, analyze, prioritize, approve, fix, verify. |
+| `xcode-build-strategist` | Identify what delays Xcode builds and measure the impact of requested changes. |
 | `xcode-build-baseline` | Produce repeatable clean and incremental Xcode build baselines with artifacts. |
 | `xcode-compile-profiler` | Find Swift compile and type-checking hotspots with compiler diagnostics. |
 | `xcode-project-auditor` | Audit build settings, schemes, target dependencies, and script phases. |
@@ -144,7 +171,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `macos-signing-inspector` | Diagnose existing macOS app signing, entitlements, sandboxing, hardened runtime, Gatekeeper, and trust-policy issues. |
 | `macos-notarization-packager` | Prepare or diagnose Developer ID distribution artifacts, bundle structure, and notarization readiness. |
 | `appstore-release-director` | Orchestrate an end-to-end iOS App Store release from local repo state through App Store Connect review readiness. |
-| `app-icon-studio` | Create, evaluate, export, and install iOS AppIcon asset catalogs or macOS .icns bundle icons. |
+| `app-icon-studio` | Design and verify Icon Composer assets, AppIcon catalogs and macOS .icns files. |
 | `appstore-screenshot-studio` | Generate, revise, translate, scrape, and crop App Store marketing screenshot panels. |
 
 ### App Store Connect (`asc` CLI)
@@ -211,7 +238,7 @@ On a Mac with Xcode and Node.js, check the development environment as well.
 | --- | --- |
 | [`skills/`](skills/) | Each workflow's `SKILL.md`, with any scripts or references specific to it. |
 | [`shared/`](shared/) and [`commands/`](commands/) | Reusable helpers and short agent entry points. |
-| [`.codex-plugin/`](.codex-plugin/), [`.claude-plugin/`](.claude-plugin/), [`.cursor-plugin/`](.cursor-plugin/), and [`package.json`](package.json) | Agent packaging for Codex, Claude Code, Cursor, and pi. |
+| [`plugin.json`](plugin.json) and [`mcp.json`](mcp.json) | Portable package metadata and local server. Run `python3 scripts/sync-package.py` to refresh compatibility manifests. |
 | [`scripts/`](scripts/) and [`docs/`](docs/) | Installers, checks, tests, and setup guides. |
 
 [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
@@ -220,7 +247,9 @@ On a Mac with Xcode and Node.js, check the development environment as well.
 
 Build, test, and Simulator tools run on the configured host. Installing or
 updating tools may download dependencies. Apple documentation lookups through
-the bundled `apple-docs` MCP server send queries to its hosted endpoint. App
+an optional hosted server send queries to that service. The bundled MCP
+configuration starts only MobileBuildMCP locally. The community article
+search helper sends search terms to Apple Dev Search. App
 Store workflows can send archives and metadata to Apple through the configured
 `asc` CLI. Your agent's settings govern how it handles project context.
 

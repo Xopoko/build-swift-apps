@@ -1,15 +1,13 @@
 ---
 name: xcode-build-baseline
-description: Benchmark Xcode clean, cached-clean, zero-change, and incremental builds with fixed inputs, timing summaries, and `.build-benchmark/` artifacts.
+description: Benchmark clean, cached, no-change and incremental Xcode builds with repeatable timing artifacts.
 ---
 
 # Xcode Build Baseline
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
-
-Bundled commands use `$PLUGIN_ROOT` for the plugin root. Use the host's plugin-root variable when defined; otherwise set it to the absolute path of this plugin before running a helper from the app repository.
-
-Measure before recommending build-time changes. Do not edit project files while benchmarking.
+On the build Mac, set `PLUGIN_ROOT` to this plugin directory. Run from the
+app repository. The helper cleans build products. Use a dedicated DerivedData
+path for benchmarks so other work in the same checkout stays intact.
 
 ## Rules
 
@@ -17,8 +15,8 @@ Measure before recommending build-time changes. Do not edit project files while 
 - Keep the Xcode version fixed. Set `DEVELOPER_DIR` for the benchmark process when the project needs a different Xcode installation.
 - Capture clean and incremental behavior separately.
 - Write timestamped JSON artifacts under `.build-benchmark/`.
-- Report medians and spread, not only the fastest run.
-- For iOS Simulator, resolve an installed iPhone/iOS pair; prefer `OS=latest` only when Xcode accepts it.
+- Report medians and spread.
+- For iOS Simulator set `UDID` to an available device. Record the runtime.
 
 ## Inputs
 
@@ -40,9 +38,16 @@ python3 "$PLUGIN_ROOT/shared/build-optimization/scripts/benchmark_builds.py" \
   --workspace App.xcworkspace \
   --scheme MyApp \
   --configuration Debug \
-  --destination "platform=iOS Simulator,name=<latest available iPhone simulator>,OS=latest" \
+  --destination "platform=iOS Simulator,id=$UDID" \
+  --derived-data-path "$PWD/.build-benchmark/DerivedData" \
   --output-dir .build-benchmark
 ```
+
+Use `--project App.xcodeproj` instead of `--workspace` for a project. For a
+standalone Swift package use `--package` from its root and a scheme reported
+by `xcodebuild -list`. For macOS use `--destination "platform=macOS"`.
+A touched timestamp may leave content-based inputs unchanged. Check the
+actual compile tasks before claiming a source rebuild.
 
 If the helper is unavailable, run equivalent `xcodebuild` commands with `-showBuildTimingSummary` and keep raw output.
 

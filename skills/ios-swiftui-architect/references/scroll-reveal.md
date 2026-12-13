@@ -21,7 +21,7 @@ Derive a normalized `progress` value from the vertical content offset and drive 
 
 Avoid treating the reveal as a separate gesture system unless scroll alone cannot express it.
 
-## Minimal structure
+## Minimal structure (iOS 18+)
 
 ```swift
 private enum DetailSection: Hashable {
@@ -56,7 +56,7 @@ struct DetailSurface: View {
         .onScrollGeometryChange(for: CGFloat.self, of: { scroll in
           scroll.contentOffset.y + scroll.contentInsets.top
         }) { _, offset in
-          revealProgress = (offset / secondaryHeight).clamped(to: 0...1)
+          revealProgress = min(max(offset / secondaryHeight, 0), 1)
         }
         .safeAreaInset(edge: .bottom) {
           ChevronAffordance(progress: revealProgress) {

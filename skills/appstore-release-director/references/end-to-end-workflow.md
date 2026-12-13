@@ -46,12 +46,12 @@ Save logs and generated artifacts there:
 
 ## 3. Build A Release Handoff
 
-If none exists, create `docs/apple-publishing-handoff.md` or a project-appropriate equivalent. Keep it factual and update it during the run.
+Update an existing handoff if requested or required by the project. Otherwise keep a concise private run record. Preserve the authorized endpoint and any exclusions.
 
 Record:
 
 - Project root, scheme, workspace/project path, bundle ID, marketing version, latest uploaded build
-- Team name, Team ID, App Store Connect app Apple ID, ASC issuer ID, ASC key ID, local API key path
+- Team ID and App Store Connect app Apple ID, where appropriate
 - Signing identity common name and SHA-1
 - Distribution certificate ID and expiry
 - Provisioning profile name, UUID, App ID, Team ID, expiry, entitlements
@@ -107,11 +107,11 @@ Metadata can block review even when the IPA is valid. Verify early:
 - Age rating, content rights, pricing, availability
 - Subscription products, prices, localizations, review screenshot
 
-If the project uses a backend to serve legal pages, deploy and verify those URLs before submitting review.
+Verify public legal pages. Deployment is a separate action requiring authorization.
 
 ## 6. Build And Upload
 
-Follow `references/build-upload-submit.md` for concrete commands. The core sequence is:
+Follow [build and upload](build-upload-submit.md) for concrete commands. Stop at the requested stage. The sequence below describes an end-to-end submission.
 
 1. Bump build number.
 2. Regenerate project if needed.
@@ -127,7 +127,7 @@ Follow `references/build-upload-submit.md` for concrete commands. The core seque
 
 ## 7. Close The Loop
 
-At the end, update durable docs before reporting completion:
+Keep the applicable evidence private unless the user requested a shared record.
 
 - Handoff markdown
 - Manifest JSON

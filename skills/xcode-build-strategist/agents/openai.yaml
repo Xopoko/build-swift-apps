@@ -1,5 +1,6 @@
 interface:
   display_name: "Xcode Build Strategist"
-  short_description: "Xcode Build Strategist: run focused tasks"
+  short_description: "Find what delays Xcode builds"
+  default_prompt: "Use $xcode-build-strategist to identify what delays incremental builds and rank fixes."
 policy:
   allow_implicit_invocation: false

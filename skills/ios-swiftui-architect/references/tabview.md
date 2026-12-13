@@ -2,7 +2,7 @@
 
 ## Intent
 
-Use this pattern for a scalable, multi-platform tab architecture with:
+Use this pattern on iOS 18+ for a multi-platform tab architecture with:
 - a single source of truth for tab identity and content,
 - platform-specific tab sets and sidebar sections,
 - dynamic tabs sourced from data,
@@ -83,7 +83,8 @@ struct AppView: View {
 - Use `Tab(value:)` with `selection` binding for state-driven tab selection.
 - Route selection changes through `updateTab` to handle special tabs and scroll-to-top behavior.
 - Use `TabSection` + `.tabPlacement(.sidebarOnly)` for sidebar structure.
-- Use `.tabPlacement(.pinned)` in `AppTab.tabPlacement` for a single pinned tab; this is commonly used for iOS 26 `.searchable` tab content, but can be used for any tab.
+- For a dedicated search destination, consider `Tab(role: .search)` and `.searchable` on iOS 26+. Verify the selected value and the compact layout.
+- On earlier systems without `Tab`, keep `.tabItem` and `.tag` with the same selection type.
 
 ## Dynamic tabs pattern
 
@@ -93,7 +94,6 @@ struct AppView: View {
 
 ## Pitfalls
 
-- Avoid adding ViewModels for tabs; keep state local or in `@Observable` services.
-- Do not nest `@Observable` objects inside other `@Observable` objects.
+- Keep per-tab history separate. Create routers in owned state or event handlers, outside `body` evaluation.
 - Ensure `AppTab.id` values are stable; dynamic cases should hash on stable IDs.
 - Special tabs (compose) should not change selection.

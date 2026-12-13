@@ -1,61 +1,46 @@
 ---
 name: appstore-release-director
-description: iOS App Store release orchestration from a local repo through signing, metadata, privacy, screenshots, upload, TestFlight, review submission/resubmission, blocker triage, and release evidence.
+description: "Coordinate a multi-stage iOS release from source and signing through upload, TestFlight or App Review."
 ---
 
 # App Store Release Director
 
-Broad release orchestration. For focused `asc` work, delegate to `appstore-connect-cli`, `appstore-id-resolver`, `appstore-archive-uploader`, `appstore-release-planner`, `appstore-review-readiness`, `appstore-metadata-sync`, `appstore-metadata-localizer`, `appstore-screenshot-pipeline`, and `appstore-signing-setup`.
+Use this for releases that span multiple stages. For an assessment alone use
+`appstore-release-planner`. For a single operation use its focused skill.
+Read just the reference for the current stage.
 
-## Workflow
+## Establish the endpoint
 
-1. Discover release truth:
-   - git root, workspace/project, scheme, bundle ID, version/build, deployment target, entitlements, generator ownership;
-   - existing handoff/docs: `apple-publishing-handoff.md`, manifest JSON, `release`, `appstore`, `testflight`, `fastlane`, `ExportOptions.plist`.
-2. Verify Apple account/signing:
-   - team, Team ID, API key, identities, Bundle ID resource/capabilities, distribution cert, provisioning profile;
-   - keep `.p8`, `.p12`, profiles, passwords, and decoded plists out of git; prefer `.codex-private/apple/` or a secret store.
-3. Prepare App Store Connect:
-   - app record, platform, bundle, app info, categories, pricing/availability, age rating, privacy/support URLs, screenshots, App Privacy, review details, release option;
-   - for subscriptions, verify products and Terms/EULA link. Standard EULA: `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/`.
-4. Compliance preflight:
-   - production runtime config, legal URLs return a successful GET response after redirects, encryption/export compliance, privacy/tracking claims match code/SDKs.
-5. Build/test/archive/export/upload:
-   - choose unique build number from live ASC state;
-   - run required tests/smoke checks;
-   - archive for `generic/platform=iOS`, export App Store IPA, validate, upload, wait for processing.
-6. Link build and submit/readiness:
-   - attach processed build, resolve metadata-only issues before new binaries, cancel/complete old submissions if blocking.
-7. Finish evidence:
-   - handoff/manifest: version/build, archive/IPA paths, SHA-256, delivery UUID, ASC build state, review submission ID, legal URLs, screenshots, remaining risks.
+Identify the requested stopping point and exclusions. Use
+[ASC operations](../../shared/asc/operations.md) for live changes. A request
+to prepare a release can end with local evidence and a list of blockers.
+Retain existing approvals when resuming and reconcile live state before
+repeating work.
 
-## References
+## Work from the first unresolved stage
 
-Load only the current stage:
+1. [Discover the project and any prior handoff](references/end-to-end-workflow.md).
+   Find the owning manifest, workspace or project, scheme, platform, bundle
+   ID, version, build and source revision. Preserve user edits.
+2. [Check signing](references/signing-and-provisioning.md) for every signed
+   target. Reuse valid identities and profiles. Keep secrets outside git.
+3. [Inspect ASC](references/app-store-connect-api.md) for the account, app,
+   editable version, build numbers and existing submissions. Check
+   [metadata and compliance](references/metadata-compliance.md) against the
+   actual app, SDKs and current Apple requirements. Leave unknown privacy,
+   rights, business and encryption answers for the owner.
+4. [Test, archive and export](references/build-upload-submit.md). For manual
+   signing use `python3 scripts/make_export_options.py --help` relative to this
+   skill. Use `python3 scripts/appstore_preflight.py --help` to compare the
+   archive with the IPA, record its checksum and optionally check public URLs.
+   Apple upload validation is a separate check.
+5. For an authorized upload use `appstore-archive-uploader`. Track processing
+   by build ID with `appstore-build-monitor`. Use `appstore-testflight-coordinator`
+   for beta distribution and `appstore-review-readiness` for review actions.
+   [Diagnose failures](references/troubleshooting.md) before repeating a step.
 
-- `references/end-to-end-workflow.md`
-- `references/signing-and-provisioning.md`
-- `references/app-store-connect-api.md`
-- `references/metadata-compliance.md`
-- `references/build-upload-submit.md`
-- `references/troubleshooting.md`
+## Close or hand off
 
-Helpers:
-
-- `scripts/make_export_options.py`
-- `scripts/appstore_preflight.py`
-
-Run helper scripts with `python3` and inspect `--help`.
-
-## Rules
-
-- Operate from live repo/ASC/App Review state, not memory.
-- Never commit Apple secrets/profiles unless explicitly requested and the repo is intended for them.
-- Do not overwrite user changes or release docs without reading them.
-- Apple requirements change; verify current screenshots, privacy, subscriptions, and review behavior.
-- For legal text, draft only practical copy and state which business/legal facts need owner confirmation.
-- If blocked by Apple web-only UI, permissions, legal answers, or 2FA, stop with evidence and the smallest required user action.
-
-## Final Report
-
-Report build/version, validation/upload status and delivery UUID, ASC build/review status, legal/privacy/screenshot/subscription/encryption state, files/artifacts changed, tests run, and anything not verified.
+Report app, version/build, verified stages, checks run, archive/IPA location
+and hash, delivery/build/submission IDs where available, unresolved blockers
+and next check. Preserve the requested stopping point. Keep raw logs private.

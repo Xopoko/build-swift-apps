@@ -1,11 +1,9 @@
 ---
 name: ios-rocketsim-operator
-description: "RocketSim iOS Simulator UI: inspect and control accessibility state, gestures, typing, hardware buttons, and CLI automation."
+description: Automate Simulator UI inspection, gestures and keyboard input through RocketSim's bundled CLI.
 ---
 
 # iOS RocketSim Operator
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
 Use the installed RocketSim app as the versioned Simulator automation layer. Always resolve the matching app bundle, bundled skill, and CLI before interacting with a simulator.
 
@@ -55,8 +53,11 @@ Before any CLI call:
 pgrep -x RocketSim >/dev/null && echo "Running" || echo "Not running"
 ```
 
-If RocketSim is not running, ask the user to launch it. If it is running from a different bundle than `APP_PATH`, restart discovery and prefer the running bundle.
+If the requested UI automation requires it, launch the validated app on the Mac and recheck the process. If it is running from a different bundle than `APP_PATH`, restart discovery and prefer the running bundle.
 
 ## Handoff
 
-Read the bundled `Agent-Skill/SKILL.md` and follow it. Wherever it refers to `rocketsim`, use the resolved absolute CLI path. Do not use ad hoc simulator automation until discovery, validation, and the running-app check pass.
+Consult the bundled skill for this version's command syntax. Use the resolved
+absolute CLI path and the chosen simulator UDID. Verify effects with a fresh
+UI snapshot. If the bundle or CLI cannot be used, say which RocketSim check
+failed. For ordinary simulator tasks, use `ios-simulator-debugger`.

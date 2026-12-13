@@ -1,19 +1,17 @@
 ---
 name: ios-ettrace-profiler
-description: "iOS ETTrace Simulator profiles: capture and interpret symbolicated startup, scrolling, navigation, rendering, CPU hotspots, and before/after evidence."
+description: Capture symbolicated iOS Simulator CPU traces with ETTrace for launch, scrolling and navigation.
 ---
 
 # iOS ETTrace Profiler
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
 Capture one focused, symbolicated ETTrace profile from an iOS simulator app. Pair with `ios-simulator-debugger` for build/install/launch/UI/log work.
 
 ## Workflow
 
 1. Define one flow with clear start/stop points; avoid broad "use the app for a while" traces.
-2. Build the exact simulator app.
-3. Temporarily link `ETTrace.xcframework` into the app target, then remove it unless the user wants to keep it.
+2. Use a disposable Debug configuration on the Mac. Link the matching simulator `ETTrace.xcframework` to the app target only when instrumentation is in scope.
+3. Build and install that instrumented app. After capture, undo only the temporary instrumentation you introduced.
 4. Collect UUID-matched app and first-party framework dSYMs.
 5. Capture launch or runtime trace with a TTY.
 6. Preserve fresh processed `output_<thread>.json` files immediately.
@@ -23,12 +21,11 @@ Capture one focused, symbolicated ETTrace profile from an iOS simulator app. Pai
 
 ```bash
 RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-ios-ettrace.XXXXXX")"
-brew install emergetools/homebrew-tap/ettrace
+command -v ettrace
 ```
 
 The host runner is `ettrace`; the app must link an iOS Simulator
-`ETTrace.xcframework`. Expect the current ETTrace v1.1.x processed JSON shape
-with top-level `nodes`.
+`ETTrace.xcframework`. Check for top-level `nodes` in the processed JSON before using the analyzer.
 
 Prefer a repo-vendored simulator xcframework. Otherwise build one into `RUN_DIR` from `EmergeTools/ETTrace` using the runner-matching tag. Link the app target, not tests/resources/launcher targets. Confirm launch logs include `Starting ETTrace`. Profile one instrumented simulator app at a time because simulator mode uses a fixed localhost port.
 
@@ -51,7 +48,7 @@ Add `--require-framework <Name>` for app-owned dynamic frameworks. Use `--requir
 
 ## Capture
 
-Run with a TTY and answer prompts with `write_stdin`.
+Run in an interactive terminal on the Mac.
 
 ```bash
 cd "$RUN_DIR"

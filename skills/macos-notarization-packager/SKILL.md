@@ -1,51 +1,28 @@
 ---
 name: macos-notarization-packager
-description: "macOS distribution artifacts: inspect Developer ID archives, app bundles, hardened runtime, nested signing, and notarization readiness; exclude local signing-only diagnosis and direct `asc notarization` execution."
+description: Inspect macOS Developer ID archives, nested code, hardened runtime and packaging for notarization readiness.
 ---
 
-# macOS Notarization Packager
+# macOS Developer ID packaging
 
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
+Identify the distribution channel and actual exported artifact. Use
+[signature diagnosis](../macos-signing-inspector/SKILL.md) for a local
+trust problem. A project setting alone cannot establish what shipped.
 
-## Quick Start
+1. Inspect the app's executable, frameworks, helpers, extensions and nested
+   apps. Verify each failing component and its entitlements on the Mac.
+   Check the signing identity, secure timestamp and hardened runtime for
+   the code that needs it. Investigate development-only entitlements.
+2. Run `codesign --verify --deep --strict --verbose=2 "$APP"` to verify
+   the bundle. If rebuilding, sign nested code before the outer bundle.
+   Preserve the app's designated requirements and required capabilities.
+3. For an installer, check the separate installer identity and payload.
+   See [packaging commands](../macos-signing-inspector/references/binary-tools.md).
+   Test the exported copy, including resource lookup and launch.
+4. Only for a requested notarization operation, use
+   [notary commands](../appstore-notary-runner/SKILL.md). Preserve the
+   submission ID and inspect the server log for rejection details.
 
-Use this skill when the work is about shipping the app rather than merely
-running it locally: archives, exported app bundles, notarization readiness,
-hardened runtime, or distribution validation.
-
-Use `macos-signing-inspector` for local signing/trust diagnosis on an existing artifact. Use `appstore-notary-runner` when the artifact is ready and the task is to run `asc notarization` submit/status/log/staple commands. For raw `pkgbuild`/`productbuild`/`notarytool` command forms, see `../macos-signing-inspector/references/binary-tools.md`.
-
-## Workflow
-
-1. Confirm the distribution goal.
-   - Local archive validation
-   - Signed distributable app
-   - Notarization troubleshooting
-
-2. Inspect the artifact.
-   - Validate app bundle structure.
-   - Check nested frameworks, helper tools, and entitlements.
-
-3. Inspect signing and runtime prerequisites.
-   - Hardened runtime
-   - Signing identity
-   - Nested code signatures
-   - Required entitlements
-
-4. Explain notarization readiness or failure.
-   - Separate packaging issues from trust-policy symptoms.
-   - Point to the minimum follow-up validation commands.
-
-## Guardrails
-
-- Do not present notarization as required for ordinary local debug runs.
-- Call out when you lack the actual exported artifact and are inferring from project settings.
-- Keep advice concrete and verifiable.
-
-## Output Expectations
-
-Provide:
-- what artifact or settings were inspected
-- whether the app looks distribution-ready
-- the top missing prerequisite or failure mode
-- the next validation or repair step
+Report the exact product, checks and first failed prerequisite. Distinguish
+local readiness, service acceptance, ticket validation and the result of
+a clean-machine launch. Avoid modifying or uploading a bundle during an audit.

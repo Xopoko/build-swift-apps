@@ -3,7 +3,7 @@ set -euo pipefail
 
 plugin_name="build-swift-apps"
 repo_url="https://github.com/Xopoko/build-swift-apps.git"
-marketplace_name="local"
+marketplace_name=""
 marketplace_file="$HOME/.agents/plugins/marketplace.json"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 plugin_dir="$HOME/.agents/plugins/plugins/build-swift-apps"
@@ -157,6 +157,7 @@ else
 fi
 
 echo "Updating marketplace entry in $marketplace_file"
+marketplace_name="$(
 MARKETPLACE_FILE="$marketplace_file" \
 MARKETPLACE_NAME="$marketplace_name" \
 SOURCE_PATH="./${plugin_dir#"$marketplace_prefix"}" \
@@ -169,7 +170,7 @@ import os
 from pathlib import Path
 
 marketplace_file = Path(os.environ["MARKETPLACE_FILE"])
-marketplace_name = os.environ["MARKETPLACE_NAME"]
+requested_name = os.environ["MARKETPLACE_NAME"]
 source_path = os.environ["SOURCE_PATH"]
 plugin_name = os.environ["PLUGIN_NAME"]
 
@@ -178,6 +179,12 @@ if marketplace_file.exists():
 else:
     data = {}
 
+existing_name = data.get("name")
+if requested_name and existing_name and requested_name != existing_name:
+    raise SystemExit(f"Marketplace already named {existing_name!r}. Choose its name or a separate file.")
+marketplace_name = requested_name or existing_name or "local"
+if not all(c.isalnum() or c in "-_." for c in marketplace_name):
+    raise SystemExit("Invalid marketplace name")
 data["name"] = marketplace_name
 data.setdefault("interface", {}).setdefault("displayName", "Local Plugins")
 plugins = data.setdefault("plugins", [])
@@ -195,19 +202,22 @@ entry = {
     "category": "Coding",
 }
 
-for index, existing in enumerate(plugins):
+for existing in plugins:
     if existing.get("name") == plugin_name:
-        plugins[index] = entry
+        # Preserve local policy and any custom labels when refreshing a path.
+        existing["source"] = entry["source"]
         break
 else:
     plugins.append(entry)
 
 marketplace_file.parent.mkdir(parents=True, exist_ok=True)
 marketplace_file.write_text(json.dumps(data, indent=2) + "\n")
-print(f"{plugin_name}@{marketplace_name} -> {source_path}")
+print(marketplace_name)
 PY
+)"
 
 plugin_id="$plugin_name@$marketplace_name"
+echo "$plugin_id -> $plugin_dir"
 if [[ "$skip_codex" == true ]]; then
   echo "Skipped Codex registration."
 elif command -v codex >/dev/null 2>&1; then
@@ -220,7 +230,7 @@ elif command -v codex >/dev/null 2>&1; then
     echo "Start a new Codex thread before using newly installed skills."
   else
     echo "Codex CLI has no 'plugin add' command; enabling $plugin_id in config as a legacy fallback"
-    CODEX_CONFIG_FILE="$HOME/.codex/config.toml" \
+    CODEX_CONFIG_FILE="${CODEX_HOME:-$HOME/.codex}/config.toml" \
     PLUGIN_ID="$plugin_id" \
     python3 - <<'PY'
 from __future__ import annotations
@@ -241,7 +251,13 @@ pattern = re.compile(
 )
 
 if pattern.search(text):
-    text = pattern.sub(section + "\n", text)
+    def enable(match):
+        current = match[0]
+        if re.search(r"(?m)^enabled\s*=", current):
+            return re.sub(r"(?m)^(enabled\s*=\s*)(?:false|true)\b", r"\g<1>true", current)
+        return current.replace("\n", "\nenabled = true\n", 1)
+
+    text = pattern.sub(enable, text)
 else:
     if text and not text.endswith("\n"):
         text += "\n"

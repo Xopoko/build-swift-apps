@@ -1,11 +1,9 @@
 ---
 name: tuist-generation-doctor
-description: Diagnose Tuist generation, build, and launch failures when `tuist generate`, generated Xcode workspaces, or apps fail or diverge from the source project.
+description: Diagnose Tuist generation errors and build or launch regressions in generated workspaces.
 ---
 
 # Tuist Generation Doctor
-
-Before invoking Apple-only binaries, confirm the execution context is macOS. From Windows or Linux, run those steps in a Mac SSH project or through an already configured remote transport; do not retry missing Apple binaries locally.
 
 Use this skill to determine whether a Tuist-generated workspace problem is a
 project configuration issue, a dependency wiring issue, or a Tuist bug.
@@ -18,8 +16,8 @@ project configuration issue, a dependency wiring issue, or a Tuist bug.
    - runtime: app builds but crashes or behaves incorrectly
 2. Capture the exact command, Tuist version, Xcode version, platform, scheme,
    and relevant manifest snippets.
-3. Reproduce on the local project first. If the issue is broad or suspicious,
-   retry with the latest Tuist release through `mise`.
+3. Reproduce on the project Mac using the repository wrapper or pinned version.
+   Check the installed help before adapting commands. Keep lockfiles intact.
 4. Reduce to a minimal reproduction before filing or fixing a Tuist-level bug.
 
 ## Commands

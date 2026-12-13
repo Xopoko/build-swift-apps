@@ -1,6 +1,6 @@
 ---
 name: appstore-id-resolver
-description: "App Store Connect IDs: resolve apps, builds, versions, groups, testers, and review submissions from names with deterministic `asc` lookups."
+description: "Map names and bundle IDs to App Store Connect app, version, build, TestFlight or review IDs."
 ---
 
 # App Store ID Resolver
@@ -11,10 +11,7 @@ Use this skill to map names to IDs needed by other commands.
 - By bundle ID or name:
   - `asc apps list --bundle-id "com.example.app"`
   - `asc apps list --name "My App"`
-- Fetch everything:
-  - `asc apps --paginate`
-- Set default:
-  - `ASC_APP_ID=...`
+- If necessary use `asc apps list --paginate`. Prefer explicit IDs in follow-up commands.
 
 ## Build ID
 - Latest build:
@@ -46,4 +43,4 @@ Use this skill to map names to IDs needed by other commands.
 
 ## Guardrails
 - Prefer `--paginate` on list commands to avoid missing IDs.
-- Use `--sort` where available to make results deterministic.
+- Match team, bundle ID, platform, version and build as applicable. Never pick the first fuzzy match. Return the mapping, query and unresolved candidates without disclosing tester data.

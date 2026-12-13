@@ -14,37 +14,45 @@ asc subscriptions list --group-id "GROUP_ID" --output table
 asc iap list --app "APP_ID" --output table
 ```
 
-## List Existing Localizations
-
-List before creating anything:
+## Select the intended editable version
 
 ```bash
-asc subscriptions localizations list --subscription-id "SUB_ID" --paginate --output table
-asc subscriptions groups localizations list --group-id "GROUP_ID" --paginate --output table
-asc iap localizations list --iap-id "IAP_ID" --paginate --output table
+asc subscriptions versions list --subscription-id "SUB_ID" --paginate
+asc subscriptions groups versions list --group-id "GROUP_ID" --paginate
+asc iap versions list --iap-id "IAP_ID" --paginate
+```
+
+Match the target product, draft and state. A read by product ID can select
+the live version if no draft exists. Use the resource's explicit version ID
+for a consistent comparison. Check installed help for older CLI versions.
+
+## List Existing Localizations
+
+```bash
+asc subscriptions versions localizations list --version-id "SUB_VERSION_ID" --paginate --output table
+asc subscriptions groups versions localizations list --version-id "GROUP_VERSION_ID" --paginate --output table
+asc iap versions localizations list --version-id "IAP_VERSION_ID" --paginate --output table
 ```
 
 ## Create Missing Locales
 
-```bash
-asc subscriptions localizations create --subscription-id "SUB_ID" --locale "LOCALE" --name "Display Name"
-asc subscriptions groups localizations create --group-id "GROUP_ID" --locale "LOCALE" --name "Group Display Name"
-asc iap localizations create --iap-id "IAP_ID" --locale "LOCALE" --name "Display Name"
-```
-
-Optional fields:
+Choose just the authorized change for the selected version.
 
 ```bash
-asc subscriptions groups localizations create --group-id "GROUP_ID" --locale "LOCALE" --name "Group Display Name" --custom-app-name "My App"
-asc iap localizations create --iap-id "IAP_ID" --locale "LOCALE" --name "Unlock All Features" --description "One-time purchase..."
+asc subscriptions versions localizations create --version-id "SUB_VERSION_ID" --locale "LOCALE" --name "Display Name"
+asc subscriptions groups versions localizations create --version-id "GROUP_VERSION_ID" --locale "LOCALE" --name "Group Display Name"
+asc iap versions localizations create --version-id "IAP_VERSION_ID" --locale "LOCALE" --name "Display Name"
 ```
+
+For a subscription group, add `--custom-app-name` if supplied. For an IAP
+or subscription, use `--description` when requested.
 
 ## Update Existing Locales
 
 ```bash
-asc subscriptions localizations update --id "LOC_ID" --name "New Name"
-asc subscriptions groups localizations update --id "LOC_ID" --name "New Group Name"
-asc iap localizations update --localization-id "LOC_ID" --name "New Name"
+asc subscriptions versions localizations update --id "LOC_ID" --name "New Name"
+asc subscriptions groups versions localizations update --id "LOC_ID" --name "New Group Name"
+asc iap versions localizations update --localization-id "LOC_ID" --name "New Name"
 ```
 
 For full-app coverage: list groups, localize each group, list each group's
@@ -54,7 +62,7 @@ subscriptions, localize each subscription, then localize IAPs.
 
 - Never create before listing; duplicate locale creates fail.
 - Skip locales that already exist unless the user asked to update.
-- If the user gives one display name, use it for all locales; if they provide per-locale names, honor them.
+- Reuse a single name across locales only if it is intended to stay invariant.
 - Pass `--description` only when supplied.
 - Use table output for verification, JSON for automation.
 - Process many products sequentially by group for readable output.

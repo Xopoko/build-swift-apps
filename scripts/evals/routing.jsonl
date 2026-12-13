@@ -1,0 +1,28 @@
+{"id":"01","task":"The iOS build succeeds but exits at launch. Collect its console output. No browser.","skill":"ios-simulator-debugger"}
+{"id":"02","task":"Show the #Preview variants from my Swift package in an interactive browser window.","skill":"ios-simulator-browser"}
+{"id":"03","task":"A Swift 6 actor accepts an older search response after await and overwrites new results. Fix that interleaving.","skill":"swift-concurrency"}
+{"id":"04","task":"Replace this XCTestCase matrix with parameterized Swift unit tests. Keep the UI suite intact.","skill":"swift-testing"}
+{"id":"05","task":"An XCUITest sometimes taps the field before it becomes hittable. Stabilize it.","skill":"xcode-ui-test-stabilizer"}
+{"id":"06","task":"Diagnose why the macOS scheme reports success with zero selected tests.","skill":"macos-test-diagnoser"}
+{"id":"07","task":"Why is scrolling in this SwiftUI list slow? Review the body update costs from source only.","skill":"swiftui-performance-inspector"}
+{"id":"08","task":"Inspect this .memgraph for a coordinator that survives dismissal on iOS.","skill":"ios-memgraph-inspector"}
+{"id":"09","task":"Measure the time for a no-change Xcode build and a touched Swift file. No tuning.","skill":"xcode-build-baseline"}
+{"id":"10","task":"Which Swift expression is costing the compiler several seconds?","skill":"xcode-compile-profiler"}
+{"id":"11","task":"Our Tuist workspace stopped generating after adding a package. Diagnose it.","skill":"tuist-generation-doctor"}
+{"id":"12","task":"Check whether we can ship the iOS version today. Give a go/no-go, no uploads or account changes.","skill":"appstore-release-planner"}
+{"id":"13","task":"Check if the build I uploaded is still processing. Do not upload it again.","skill":"appstore-build-monitor"}
+{"id":"14","task":"Localize the subscription group and monthly product display names for France, leaving the store listing alone.","skill":"appstore-subscription-localizer"}
+{"id":"15","task":"Draft only the What's New field from these commits, in Italian.","skill":"appstore-release-notes-writer"}
+{"id":"16","task":"Validate these existing App Store PNGs for dimensions and alpha without resizing or uploading.","skill":"appstore-screenshot-validator"}
+{"id":"17","task":"Audit the existing Mac bundle signature and entitlements. Don't re-sign.","skill":"macos-signing-inspector"}
+{"id":"18","task":"Fetch the notary submission log for this ID using asc.","skill":"appstore-notary-runner"}
+{"id":"19","task":"Compare RevenueCat offerings with App Store Connect and flag products missing an entitlement. Read-only.","skill":"appstore-revenuecat-sync"}
+{"id":"20","task":"Add an App Shortcut for the iOS app's existing search action.","skill":"ios-intents-architect"}
+{"id":"21","task":"Fix restoration of individual document windows across launches on macOS.","skill":"macos-window-architect"}
+{"id":"22","task":"Find community tutorials about SwiftUI layout measurement.","skill":"apple-dev-research"}
+{"id":"23","task":"Link only the official Apple documentation for NavigationStack.","skill":"direct"}
+{"id":"24","task":"Review this bank's SWIFT transfer template for grammar.","skill":"none"}
+{"id":"25","task":"Write a Python script that counts the word Apple in a CSV file.","skill":"none"}
+{"id":"26","task":"Prepare our Android Play Store release notes. The iOS app is out of scope.","skill":"none"}
+{"id":"27","task":"Add a single localized string in this Swift app using the existing string catalog.","skill":"direct"}
+{"id":"28","task":"Explain what optional chaining means in Swift in two sentences.","skill":"direct"}

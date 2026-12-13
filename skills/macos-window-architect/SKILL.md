@@ -1,86 +1,25 @@
 ---
 name: macos-window-architect
-description: "macOS 15+ SwiftUI windows: customize toolbar/title chrome, drag regions, materials, minimize/restoration, placement, launch behavior, and borderless styles; prefer SwiftUI before NSWindow."
+description: Fix macOS SwiftUI window identity, opening, restoration, placement, title bars, drag regions and borderless windows.
 ---
 
 # macOS Window Architect
 
-Use SwiftUI scene/window modifiers first; switch to `macos-appkit-bridge` only when SwiftUI cannot express the behavior.
+Trace the scene declaration, opening call and saved state. Reproduce the
+specific lifecycle transition before changing window behavior.
 
-## Workflow
+- Use a unique `Window` ID for one instance. Use a `WindowGroup` for
+  independent windows. For a data-driven group, open with a stable value
+  and handle a missing or deleted record.
+- Distinguish initial launch, explicit opening, reopening and restoration.
+  Preserve existing restoration and minimize behavior unless the task calls
+  for changing them. Check default placement separately from zoom.
+- Keep a meaningful title for menus and accessibility. If hiding the title
+  bar removes dragging, provide a non-control drag area and keep close and
+  keyboard actions reachable. See [macOS 15+ examples](references/window-modifiers.md).
+- For panel or responder behavior that requires AppKit, see
+  [window and panel integration](../macos-appkit-bridge/references/window-panels.md).
 
-1. Classify the window role: main navigation, inspector/detail, About/support, media, welcome, or borderless custom surface.
-2. Adjust toolbar/title/background for that role.
-3. If toolbar chrome is hidden, add a reliable drag region.
-4. Set minimize, restoration, resize, launch, default placement, and ideal zoom behavior.
-5. Build/launch with `macos-runtime-debugger`.
-
-## Patterns
-
-- Hidden title but meaningful logical title:
-  ```swift
-  WindowGroup("Destination Video") {
-    CatalogView()
-      .toolbar(removing: .title)
-      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-  }
-  ```
-- Utility/About material window:
-  ```swift
-  Window("About", id: "about") {
-    AboutView()
-      .toolbar(removing: .title)
-      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-      .containerBackground(.thickMaterial, for: .window)
-  }
-  .windowMinimizeBehavior(.disabled)
-  .restorationBehavior(.disabled)
-  ```
-- Placement from content/display:
-  ```swift
-  WindowGroup("Player", for: Video.self) { $video in
-    PlayerView(video: video)
-  }
-  .defaultWindowPlacement { content, context in
-    WindowPlacement(size: clampToDisplay(content.sizeThatFits(.unspecified),
-                                         displayBounds: context.defaultDisplay.visibleRect))
-  }
-  .windowIdealPlacement { content, context in
-    let size = zoomToFit(content.sizeThatFits(.unspecified),
-                         displayBounds: context.defaultDisplay.visibleRect)
-    return WindowPlacement(centeredPosition(for: size, in: context.defaultDisplay.visibleRect), size: size)
-  }
-  ```
-- Drag region after hidden toolbar:
-  ```swift
-  Color.clear
-    .frame(height: 48)
-    .contentShape(Rectangle())
-    .gesture(WindowDragGesture())
-    .allowsWindowActivationEvents(true)
-  ```
-- Borderless/welcome:
-  ```swift
-  Window("Welcome", id: "welcome") { WelcomeView() }
-    .windowStyle(.plain)
-    .defaultLaunchBehavior(.presented)
-  ```
-
-## Rules
-
-- Use `.toolbar(removing: .title)` for visual title removal, not semantic title removal.
-- Use `.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` for top-edge content; `.toolbarVisibility(.hidden, for: .windowToolbar)` only when the toolbar disappears entirely.
-- Add `WindowDragGesture()` on a non-control overlay when toolbar drag affordance is lost.
-- Use `.containerBackground(.thickMaterial, for: .window)` for utility/About glass-like backdrops instead of hardcoded translucency.
-- Disable minimize/restoration only for windows where reopening/minimizing is undesirable; keep primary document/navigation restoration by default.
-- Use `content.sizeThatFits(.unspecified)` plus `context.defaultDisplay.visibleRect`; consider external, small, and rotated displays.
-- Borderless `.windowStyle(.plain)` windows need obvious move/close affordances.
-
-## Guardrails
-
-- Do not hide toolbar/title chrome without preserving drag and accessibility.
-- Do not disable restoration on main windows unless explicitly requested.
-- Do not hardcode one monitor size.
-- Do not mutate `NSWindow` before checking SwiftUI modifiers: `.windowMinimizeBehavior`, `.restorationBehavior`, `.defaultWindowPlacement`, `.windowIdealPlacement`, `.windowStyle`, `.defaultLaunchBehavior`.
-
-Use `macos-swiftui-architect` for broader scene architecture, `macos-liquid-glass-designer` for visual material adoption, and `macos-appkit-bridge` for true `NSWindow`/`NSPanel` needs.
+Build and launch the app. Reopen the same window twice and test the
+relevant resize, drag or relaunch path. Report the observed number of
+windows, focus or restored state and any unverified display setup.

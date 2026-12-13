@@ -1,0 +1,20 @@
+{
+  "name": "build-swift-apps",
+  "interface": {
+    "displayName": "Build Swift Apps"
+  },
+  "plugins": [
+    {
+      "name": "build-swift-apps",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Coding"
+    }
+  ]
+}

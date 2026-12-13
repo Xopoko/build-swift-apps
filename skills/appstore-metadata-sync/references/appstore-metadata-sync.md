@@ -2,6 +2,8 @@
 
 ## Canonical Workflow
 
+The pull examples assume an empty destination. With existing edits, pull elsewhere and compare. Validate the requested version only. The write examples below require authorization.
+
 ```bash
 asc metadata pull --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 ```
@@ -33,7 +35,13 @@ asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metad
 asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 ```
 
-`asc metadata apply` is equivalent when the user wants that command shape.
+Inspect the installed [metadata behavior](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/website/src/content/docs/commands/metadata.mdx)
+before a write. In particular, omitted fields preserve remote values, while
+supported fields set to JSON `null` can clear them. Inspect `default.json`
+fallbacks for unexpected locale changes. With `--allow-deletes`, a missing
+localization in a managed directory can mean deletion, even when that
+directory is empty. Do not enable deletes or confirm clears without exact
+scope and an approved dry-run diff.
 
 ## Keywords
 
@@ -79,6 +87,6 @@ asc migrate validate --fastlane-dir "./fastlane"
 asc migrate import --app "APP_ID" --version-id "VERSION_ID" --fastlane-dir "./fastlane" --dry-run
 ```
 
-Limits: name/subtitle 30, keywords 100, description/What's New 4000,
+Limits: name/subtitle 30, keywords 100 UTF-8 bytes, description/What's New 4000,
 promotional text 170. Use table output for human verification and JSON for
 automation.

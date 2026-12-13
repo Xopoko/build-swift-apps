@@ -41,7 +41,7 @@ Context: Apple guidance on diagnosing SwiftUI performance with Instruments and a
 ## Remediation patterns
 
 - Move expensive work out of `body` and cache results.
-- Use `Observable()` macro to scope dependencies to properties actually read.
+- Use the `@Observable` macro to scope dependencies to properties actually read.
 - Avoid broad dependencies that fan out updates to many views.
 - Reduce layout churn; isolate state-dependent subtrees from layout readers.
 - Avoid storing closures that capture parent state; precompute child views.

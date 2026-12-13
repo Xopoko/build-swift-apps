@@ -91,7 +91,9 @@ If the API cannot set or verify all privacy answers, use App Store Connect web U
 
 ## Encryption
 
-If the app does not use non-exempt or proprietary encryption, set:
+Review [Apple's declaration guidance](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)
+with the app owner, including linked libraries. Only when confirmed accurate,
+the declaration can be set to
 
 ```text
 ITSAppUsesNonExemptEncryption = false
@@ -133,7 +135,7 @@ Write review notes that reduce reviewer friction:
 
 If hosting legal pages on the app backend:
 
-- Deploy pages before submitting review.
+- Confirm that the public pages are deployed. Obtain separate authorization to deploy changes.
 - Verify `/privacy`, `/terms`, and `/support` return 2xx without authentication.
 - Prefer HTTPS.
 - Keep content app-specific and current.

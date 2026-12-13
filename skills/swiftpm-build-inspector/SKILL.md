@@ -1,11 +1,9 @@
 ---
 name: swiftpm-build-inspector
-description: Diagnose SwiftPM graph overhead across dependencies, plugins, module variants, branch pins, macros, binary targets, and slow CI or local Xcode builds.
+description: Investigate SwiftPM build overhead from package graphs, pins, plugins, macros and duplicate modules.
 ---
 
 # SwiftPM Build Inspector
-
-Bundled commands use `$PLUGIN_ROOT` (`$env:PLUGIN_ROOT` in PowerShell; same path suffix) for the plugin root. Set it once: use the host's plugin-root variable when defined (Claude Code: `PLUGIN_ROOT="$CLAUDE_PLUGIN_ROOT"`), otherwise the absolute path of this plugin's root directory.
 
 Gather evidence before recommending package changes. Do not edit manifests/dependencies without explicit approval.
 
@@ -18,9 +16,14 @@ Gather evidence before recommending package changes. Do not edit manifests/depen
 - dependency layering, imports, cycles, oversized modules
 - timing summaries/logs showing package work
 
-Before recommending a local package, prove it is in the project graph: check `XCLocalSwiftPackageReference` and `XCSwiftPackageProductDependency` in `project.pbxproj`. Ignore on-disk packages that are not linked.
+Trace a package from the selected target to the observed build task. Use
+`swift package describe --type json` for SwiftPM targets, resolved manifests
+for transitive edges and project references for direct Xcode dependencies.
+A checkout or pin alone does not establish a dependency of that target.
 
-For branch-pinned dependencies:
+For an Xcode project, set `PLUGIN_ROOT` to this plugin directory. The helper
+contacts Git remotes to check branch pins. Inspect the URLs before using it
+and stay with local evidence for offline reviews.
 
 ```bash
 python3 "$PLUGIN_ROOT/skills/swiftpm-build-inspector/scripts/check_spm_pins.py" --project App.xcodeproj
@@ -35,7 +38,7 @@ Check whether a listed tag is a compatible SwiftPM version before recommending i
 - clean-environment checkout/fetch cost
 - config drift causing duplicate module variants
 - dependency direction violations and cycles; extract shared contracts into protocol/interface modules
-- oversized modules (~200+ files)
+- edits causing verified broad recompilation
 - umbrella modules with `@_exported import`
 - test targets depending on the app target instead of the module under test
 - Swift macro or `swift-syntax` cascades

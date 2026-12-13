@@ -16,9 +16,12 @@ Use this reference when package dependencies or package plugins are suspected bu
 
 ## Package Reference Verification
 
-- Before including any local package in a build-time recommendation, confirm it appears in the project's `XCLocalSwiftPackageReference` section of `project.pbxproj`.
-- A package existing under `Vendor/` or as a directory in the repo does not mean it is linked. Only referenced packages affect build time.
-- For remote packages, confirm the `XCRemoteSwiftPackageReference` entry exists and at least one `XCSwiftPackageProductDependency` links its product to a target.
+For Xcode-managed packages, follow `XCLocalSwiftPackageReference` or
+`XCRemoteSwiftPackageReference` and `XCSwiftPackageProductDependency` to
+the consuming target. For a package-first graph, inspect the target and
+product declarations in `Package.swift` and check transitive edges via
+`swift package show-dependencies --format json` when resolution is appropriate.
+Include conditional dependencies, active traits and platform filters.
 
 ## Version Pin Feasibility
 
@@ -38,11 +41,13 @@ Use this reference when package dependencies or package plugins are suspected bu
 - Compare macros, language mode, and configuration-sensitive options across dependents.
 - Prefer configuration alignment when it reduces repeated module builds safely.
 
-## Layered Architecture Validation
+## Module boundaries
 
-- Enforce a clear dependency direction: Common/Core --> Services/Domain --> Features/UI. Dependencies must flow in one direction only (inward/downward).
-- Features should never depend on each other directly. If two features share types, move those types to a lower-layer module.
-- Validate that `Package.swift` target dependency lists match the intended layer hierarchy.
+Use the project's dependency direction and target graph. Prioritize cycles
+that prevent compilation and dependencies that demonstrably enlarge the
+rebuild after a common edit. A large file count alone is weak evidence.
+Splitting a target can add module emission, linking or resource work.
+Compare a representative incremental build as well as a clean build.
 
 ## Circular Dependency Detection
 
@@ -51,12 +56,6 @@ Use this reference when package dependencies or package plugins are suspected bu
   dependency cycles remain invalid.
 - Circular module dependencies should always be refactored: extract the shared contract (protocols, DTOs) into a separate module that both sides depend on.
 - Check for hidden cycles through transitive dependencies by tracing the full dependency graph.
-
-## Module Sizing Guidance
-
-- Modules larger than roughly 200 files increase incremental build scope unnecessarily -- a single file change recompiles more than needed.
-- Recommend splitting oversized modules by feature area or responsibility.
-- Each module should have a clear, single-purpose responsibility. If a module's name requires "And" or "Utils" to describe, it likely needs splitting.
 
 ## Transitive Dependency Minimization
 
@@ -98,10 +97,8 @@ Use this reference when package dependencies or package plugins are suspected bu
 - cache hit sensitivity
 - redundant package resolution work
 
-## Recommendation Prioritization
+## Prioritization
 
-Qualify every estimated impact with wall-clock framing. High-priority items should be those likely to reduce the developer's actual wait time, not just cumulative task totals. If the impact on wait time is uncertain, say so.
-
-- High: package plugins or graph structure repeatedly inflating incremental builds, circular dependencies, umbrella re-exports causing cascading rebuilds, Swift macro cascading that causes near-full rebuilds from trivial changes.
-- Medium: configuration drift that causes duplicate module variants, oversized modules, missing interface/implementation separation, multi-platform build multiplication, `swift-syntax` building universally without prebuilt binary.
-- Low: clean-environment checkout costs that barely affect local iteration, minor transitive dependency cleanup.
+Rank measured delays against the requested workflow. A fetch that dominates
+a clean CI machine might cost nothing during local iteration. Report the
+observed cache state and separate concurrent work from elapsed time.
