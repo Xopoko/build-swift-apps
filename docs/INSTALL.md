@@ -192,12 +192,13 @@ Profiles:
 | `app-store` | App Store Connect, notarization, packaging, signing | Installs/checks the public `asc` CLI and checks Xcode notarization tools. |
 | `screenshots` | Simulator capture and Swift image processing | Checks Xcode, Swift and `sips`. Koubou is optional for frames. |
 | `simulator` | Simulator and Device Hub | Checks Xcode. Apple MCP and the local input skill are optional. |
+| `apple-skills` | Seven on-demand Apple guides for Codex | Explicit only. Compare exports and update managed copies. |
 | `device-interaction` | Interactive Simulator checks in Codex | Explicit only. Exports Apple's skill from the selected Xcode. |
 | `performance` | Instruments, memory graphs and build performance | Checks Xcode, Python and available profiling tools. |
 | `browser` | Browser mirroring and SwiftUI package hot reload | Installs Node.js with Homebrew when missing. Requires Node 20+, npm and npx. |
 | `asc-capture` | Existing `asc` Simulator plans using AXe | Explicit only. Installs or checks the two CLIs. |
 | `ettrace` | Instrumented ETTrace sampling | Installs or checks the host runner. App integration is separate. |
-| `all` | Standard profiles | Excludes `device-interaction` and `asc-capture`. |
+| `all` | Standard profiles | Excludes `apple-skills`, `device-interaction` and `asc-capture`. |
 
 ## Skip Or Select Tools
 
@@ -294,6 +295,39 @@ The skills check the available tools at runtime. Some Xcode workflows
 require extra Apple skills. See [device input](../shared/xcode-runtime.md#device-input)
 and [translation prerequisites](../shared/xcode-mcp.md#documentation-and-app-localization).
 The plugin never registers an MCP server or changes permissions on its own.
+
+### Apple specialists
+
+On a Mac with Python 3.9+ and Xcode supporting `xcrun agent skills export`,
+use the [selection guide](../shared/apple-skills.md) to choose between
+resizing, SwiftUI, App Intents, release-specific guides, Instruments and
+test migration. These specialists are independent of MCP access.
+
+```bash
+./scripts/install-deps.sh --profile apple-skills --dry-run
+./scripts/install-deps.sh --profile apple-skills --yes
+./scripts/doctor.sh --profile apple-skills --strict
+```
+
+For a subset, run `python3 scripts/apple_skills.py check --skill app-resizability`.
+Repeat `--skill` as needed. Use `install` in place of `check` to apply the
+selection. Repeat after changing Xcode. The explicit seven-skill profile
+expects every listed guide. Use the subset command on older versions.
+The separate `device-interaction` profile below keeps its install-only
+behavior. To enroll an identical existing copy for future version checks,
+use `python3 scripts/apple_skills.py install --skill device-interaction`.
+
+The helper exports into a temporary directory, validates the requested
+skills, and compares file digests with receipts in `$CODEX_HOME/build-swift-apps`.
+By default Codex home is `~/.codex`. The seven guides get a separate
+`agents/openai.yaml` for explicit invocation. No Apple content is bundled.
+An existing different copy without a matching receipt, including a locally
+edited reference, is preserved and reported. Inspect conflicts before
+merging manually. An interrupted update can leave a `.recovery` directory
+beside receipts. Inspect it before retrying. Check returns 1 for content
+differences or missing skills, 2 for invalid inputs or export errors.
+A matching copy without a current receipt is labeled `record`.
+Refresh the client's skill list and check the names in a new session.
 
 ### Apple device-interaction
 

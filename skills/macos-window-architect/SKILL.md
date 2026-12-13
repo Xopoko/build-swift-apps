@@ -24,6 +24,12 @@ For an [Xcode run](../../shared/xcode-runtime.md#launch-and-debugger)
 check the PID and launch reference before comparing restoration events.
 A second launch can change the very state under investigation.
 
+For multiwindow bugs open two different records, edit one and switch focus.
+Check command routing, sheets and menu-bar extras against the owning scene.
+Move between Spaces, enter and leave fullscreen, close the auxiliary window,
+then reopen. Verify independent drafts, placement and keyboard focus with
+[window-specific evidence](../macos-runtime-debugger/SKILL.md#verify-a-mac-interaction).
+
 In the running app, reopen the same window twice and test the
 relevant resize, drag or relaunch path. Report the observed number of
 windows, focus or restored state and any unverified display setup.

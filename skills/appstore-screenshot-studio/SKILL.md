@@ -1,13 +1,13 @@
 ---
 name: appstore-screenshot-studio
-description: "Design, translate or crop App Store marketing panels from real app captures in .appstore-screenshots."
+description: "Compose and version localized App Store panels, detect stale screenshots, regenerate one panel or render contact sheets."
 ---
 
 # App Store Screenshot Studio
 
 On the Mac set `STUDIO` to `scripts/studio.swift` in this skill. It uses
-Foundation, Core Graphics and Image I/O from the selected Xcode. Use a
-fresh directory for each set of panels.
+Foundation, CryptoKit, Core Text, Core Graphics and Image I/O from Xcode.
+Use one private workspace per app and preserve it across revisions.
 
 Use real app captures and concise localized captions. Confirm the supported device families against [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) before choosing a canvas.
 
@@ -20,7 +20,16 @@ remove alpha, use `xcrun swift "$STUDIO" flatten --input "$PNG" --output-dir "$O
 for an opaque sRGB PNG on white with unchanged pixel dimensions. Verify
 the output and edges. Skip the marketing workflow for a single conversion.
 
-## Workflow
+## Versioned sets
+
+For new work scaffold once with `xcrun swift "$STUDIO" scaffold`.
+Use [the composition plan](references/sets.md) for a new locale or revision.
+The native `compose` command writes content hashes, style, captions and
+output paths to the manifest and generates a contact sheet. Use `status`
+before updating one panel. Keep the approved visual direction unless asked
+to change it. Review marketing claims against the running app.
+
+## Composite import
 
 1. Resolve context: repo, README, onboarding, paywall, root screens, existing screenshots/listings, and brand rules. If given an App Store URL, run `xcrun swift "$STUDIO" scrape --url "$APP_STORE_URL"` to save public metadata under `.appstore-screenshots/scraped/`. Append `--dry-run` to inspect the lookup URL offline. Ask only for missing facts that change direction: app name, devices, locales, panel count.
 2. Initialize:
@@ -42,15 +51,15 @@ the output and edges. Skip the marketing workflow for a single conversion.
      --output-dir .appstore-screenshots/panels/iphone/en
    ```
 
-6. Validate dimensions, file count and small thumbnails. Record reviewed outputs from crop JSON in `manifest.json` yourself. For an authorized upload, use `appstore-screenshot-validator`.
+6. Validate dimensions, file count and small thumbnails. Use final crops as artwork in the [composition plan](references/sets.md) to track revisions. For an authorized upload, use `appstore-screenshot-validator`.
 
 ## Workspace
 
 - `.appstore-screenshots/config.json`: app, App Store URL, devices, locales, panel count, colors, benefits.
-- `.appstore-screenshots/manifest.json`: generated/cropped inventory.
+- `.appstore-screenshots/manifest.json`: revision history and any legacy inventory.
 - `.appstore-screenshots/scraped/`: optional public App Store metadata.
 - `.appstore-screenshots/composites/`: source composites.
-- `.appstore-screenshots/panels/`: upload-ready panels.
+- `.appstore-screenshots/panels/`: versioned panels for review.
 
 ## Presets
 

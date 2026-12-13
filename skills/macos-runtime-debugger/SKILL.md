@@ -27,6 +27,21 @@ custom launch flags or a CLI reproduction, follow the steps below.
    its window or menu bar item and [exercise the interaction](../../shared/swiftui/verification.md).
    An accepted launch request alone leaves startup unverified.
 
+## Verify a Mac interaction
+
+Use the project's XCUITest or an available authorized accessibility
+inspector. Match the bundle, PID and exact window before input. Inspect
+role, title, enabled state and identifier. A sheet, popover or menu may
+be a separate accessibility surface. Open it through its actual owner,
+refresh the tree, act once and verify the resulting value or focus.
+Refresh references after layout changes. Avoid clicking stale coordinates
+or changing Accessibility and Screen Recording permissions automatically.
+A window on another Space can be present without being visible. Keep
+captures scoped to the app and record a short reproduction without
+including unrelated desktop content.
+
+## Launch problems
+
 For a missing or incompatible library, compare the shipped executable and
 embedded frameworks with the [Mach-O checks](../macos-signing-inspector/references/binary-tools.md).
 For early exits, inspect the crash report and unified logs filtered by

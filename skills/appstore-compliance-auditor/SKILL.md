@@ -32,7 +32,8 @@ sources and explicitly leave shipping behavior unverified.
   tests or excluded code. Confirm the compiled path and owner before filing
   an issue. The scanner omits symlinks, dependencies in skipped directories,
   binaries and localized strings.
-- For a full audit follow [the applicable user journeys](references/journeys.md).
+- For a full audit [rank reproducible UX findings](../../shared/swiftui/ux-review.md)
+  and follow [the applicable user journeys](references/journeys.md).
   Use the selected build or identify the exact differences in a Simulator
   build. Keep production data and accounts intact.
 - Compare public claims, review instructions and the

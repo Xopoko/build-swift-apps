@@ -5,7 +5,7 @@ Choose one skill under the plugin's `skills/` directory.
 | Outcome | Skill |
 | --- | --- |
 | Investigate slow builds across the project | `xcode-build-strategist` |
-| Measure build times, including no-op and incremental | `xcode-build-baseline` |
+| Measure builds or compare existing timing artifacts | `xcode-build-baseline` |
 | Attribute slow compilation or type checking to code | `xcode-compile-profiler` |
 | Audit schemes, build settings, scripts and invalidations | `xcode-project-auditor` |
 | Diagnose Swift Build regressions, package graph, plugin or dependency overhead | `swiftpm-build-inspector` |

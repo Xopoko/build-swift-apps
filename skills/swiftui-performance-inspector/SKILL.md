@@ -21,6 +21,8 @@ with Instruments. Preview latency is a separate workload.
 | Long platform or other updates | Inspect representable updates, text measurement and layout |
 | Hang or hitch with little SwiftUI activity | Inspect main-thread stacks, waits and competing work |
 
+For recording or reading traces consult [Apple's xctrace skill](../../shared/apple-skills.md)
+when installed. Match the trace to the interaction, PID, device and time window.
 Use [capture guidance](references/profiling-intake.md) for missing evidence,
 [Instruments lanes](references/understanding-improving-swiftui-performance.md)
 for interpretation, [hangs](references/understanding-hangs-in-your-app.md) for

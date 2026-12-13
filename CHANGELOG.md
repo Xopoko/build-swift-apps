@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0
+
+- Add StoreKit purchases and Apple Foundation Models workflows with
+  SDK-checked examples. The package now includes 65 skills.
+- Install seven optional Apple specialists from active Xcode on request.
+  Check content and Xcode version before updating and preserve local edits.
+- Verify Simulator controls, temporary appearance changes, iPhone Duo
+  displays, video capture, adaptive layouts and Mac accessibility actions.
+- Compose localized screenshot sets in Swift with per-panel history,
+  input and output checksums, targeted revisions and contact sheets.
+- Compare benchmark measurements offline and flag incompatible inputs.
+  Expand testing, persistence, Figma handoff and UX review guidance.
+
 ## 0.12.0
 
 - Audit packaged privacy manifests, compare app and export plists, and

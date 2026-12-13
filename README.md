@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 63 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 65 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -27,7 +27,13 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
   or XCTest regression tests.
 - Check taps, typing and scrolling with Apple's
   [device-interaction skill](docs/INSTALL.md#apple-device-interaction).
-  Inspect Simulator logs, run UI tests or render SwiftUI previews.
+- Load [seven optional Xcode specialists](docs/INSTALL.md#apple-specialists)
+  for SwiftUI, resizing, App Intents, Instruments and test migration.
+  Apple skills stay outside the package.
+- Inspect Simulator logs, record a specific display, run UI tests or
+  render SwiftUI previews. Check live resizing on iPhone Duo.
+- Implement and test StoreKit purchases and on-device Foundation Models
+  features, including fallback behavior.
 - Refactor SwiftUI and AppKit code, stabilize UI tests, and investigate CPU,
   memory, or rendering problems.
 - Measure clean and incremental builds before changing Xcode settings or the
@@ -178,6 +184,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 
 | Skill | Purpose |
 | --- | --- |
+| `storekit-purchases` | Build and test StoreKit purchases, subscription access, refunds and restore. |
+| `apple-foundation-models` | Implement guided local generation, streaming and tool calling with availability fallbacks. |
 | `ios-swiftui-architect` | Build iOS SwiftUI screens with navigation, layout, state, forms, sheets, and media patterns. |
 | `macos-swiftui-architect` | Build macOS SwiftUI scenes, commands, toolbars, settings, split views, and menu bar extras. |
 | `swiftui-view-architect` | Split SwiftUI views and Mac window roots while keeping state and focus intact. |
@@ -205,7 +213,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `macos-notarization-packager` | Prepare or diagnose Developer ID distribution artifacts, bundle structure, and notarization readiness. |
 | `appstore-release-director` | Orchestrate an end-to-end iOS App Store release from local repo state through App Store Connect review readiness. |
 | `app-icon-studio` | Design and verify Icon Composer assets, AppIcon catalogs and macOS .icns files. |
-| `appstore-screenshot-studio` | Generate, revise, translate, scrape, and crop App Store marketing screenshot panels. |
+| `appstore-screenshot-studio` | Compose and version localized panels, track changed captures and render contact sheets. |
 
 ### App Store Connect
 

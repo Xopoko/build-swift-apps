@@ -5,6 +5,9 @@ description: Write Swift unit and integration tests, migrate XCTest cases to Swi
 
 # Swift Testing and XCTest
 
+For migration and test modernization consult the installed
+[Apple testing guide](../../shared/apple-skills.md) for the active toolchain.
+
 Identify the observable contract, test target, runner and nearest test.
 Swift 6 toolchains bundle Swift Testing. Use it for new unit suites when
 supported. Retain XCTest for UI automation and performance metrics.
@@ -29,6 +32,20 @@ before relying on interoperability.
 - When migrating, preserve setup, cleanup, expected failures, assertion
   strength and test-plan membership. Check discovery before removing an old
   test, particularly with explicit Xcode selectors or CI filters.
+
+## Controlled dependencies
+
+- Inject only what varies. A closure can supply time or a single async
+  request. Use a small protocol for related operations and put the real
+  file system, network or model behind that boundary. Keep production
+  defaults at the composition root.
+- Script success, rejection, cancellation and delayed completion. Record
+  calls in a test-owned actor when tasks overlap. Use continuations or a
+  controlled stream to deliver results out of order. Avoid shared mutable
+  mock registries and network access in unit tests.
+- Pair a fake store with a round trip in a unique temporary directory.
+  Reopen from disk after a failed write and compare observable state.
+  For payments use [local StoreKit tests](../storekit-purchases/references/testing.md).
 
 ## Prove execution
 

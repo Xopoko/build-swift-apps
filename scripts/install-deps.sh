@@ -28,10 +28,11 @@ Profiles:
   performance  Instruments, memory graphs and build performance
   simulator    Xcode Simulator
   browser      Node/npm/npx for browser mirrors and package hot reload
+  apple-skills  Seven on-demand Codex specialists from Xcode (explicit only)
   device-interaction  Apple Simulator input skill for Codex (explicit only)
   asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles except device-interaction and asc-capture
+  all          All profiles except apple-skills, device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile. Can be repeated.
@@ -76,7 +77,7 @@ add_profile() {
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|device-interaction|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -137,6 +138,11 @@ request_profile_tools() {
       ;;
     screenshots)
       request_tool xcode
+      ;;
+    apple-skills)
+      request_tool xcode
+      request_tool python3
+      request_tool apple-skills
       ;;
     device-interaction)
       request_tool xcode
@@ -393,6 +399,13 @@ install_tool() {
     node) install_node ;;
     tuist) install_tuist ;;
     asc) install_asc ;;
+    apple-skills)
+      if [[ "$dry_run" == true ]]; then
+        echo "Would compare seven Codex specialists with the selected Xcode and preserve local edits."
+      elif confirm "Install or refresh seven Codex specialists from the selected Xcode?"; then
+        python3 -B "$repo_root/scripts/apple_skills.py" install
+      fi
+      ;;
     device-interaction) install_device_interaction ;;
     axe) install_axe ;;
     ettrace) install_ettrace ;;

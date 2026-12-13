@@ -118,3 +118,21 @@
 {"id":"118","task":"Verify that our App Store screenshots cover iPad for this exported IPA.","skill":"appstore-screenshot-validator"}
 {"id":"119","task":"Check if this build is ready to submit based on the provided compliance audit and ASC status.","skill":"appstore-release-planner"}
 {"id":"120","task":"Inspect the Apple Ads keyword campaign report without adding new keywords.","skill":"appstore-ads-operator"}
+{"id":"121","task":"Implement a StoreKit subscription paywall and restore access after a refund or renewal.","skill":"storekit-purchases"}
+{"id":"122","task":"Test a pending Ask to Buy approval with our local .storekit configuration.","skill":"storekit-purchases"}
+{"id":"123","task":"Diagnose repeated delivery of a consumable after an interrupted finish().","skill":"storekit-purchases"}
+{"id":"124","task":"Generate a typed title from an on-device model with a fallback when Apple Intelligence is disabled.","skill":"apple-foundation-models"}
+{"id":"125","task":"Fix duplicate text in a streaming LanguageModelSession and check locale support.","skill":"apple-foundation-models"}
+{"id":"126","task":"Expose our existing action to Siri with an App Intent. No text generation.","skill":"ios-intents-architect"}
+{"id":"127","task":"Compare saved clean and zero-change benchmark JSON files without rebuilding.","skill":"xcode-build-baseline"}
+{"id":"128","task":"Check navigation and drafts as the iPhone Duo window changes size.","skill":"ios-swiftui-architect"}
+{"id":"129","task":"Review the onboarding flow for friction when a permission is denied. Do not edit code.","skill":"ios-swiftui-architect"}
+{"id":"130","task":"Select the right display to record a short Simulator demo on iPhone Duo.","skill":"ios-simulator-debugger"}
+{"id":"131","task":"Run a dark, large-text Simulator check and restore the original settings after failure.","skill":"ios-simulator-debugger"}
+{"id":"132","task":"Translate this Figma frame into our existing SwiftUI components and typography.","skill":"swiftui-view-architect"}
+{"id":"133","task":"Fix an AppKit sheet appearing over the wrong window after switching Spaces.","skill":"macos-window-architect"}
+{"id":"134","task":"Regenerate panel three for German and check stale sources in the marketing manifest.","skill":"appstore-screenshot-studio"}
+{"id":"135","task":"Check which optional Apple specialists match the selected Xcode. Do not install anything.","skill":"direct"}
+{"id":"136","task":"Change only subscription display names in the App Store Connect catalog.","skill":"appstore-subscription-localizer"}
+{"id":"137","task":"Fix stale disk writes in our reentrant actor cache.","skill":"swift-concurrency"}
+{"id":"138","task":"Replace the unit test's live network request with a deterministic fake and verify cancellation.","skill":"swift-testing"}

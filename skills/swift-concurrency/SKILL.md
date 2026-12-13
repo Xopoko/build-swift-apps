@@ -47,3 +47,18 @@ request completing last or cancellation during registration with controlled
 inputs. Report the ownership change, verification and untested paths.
 
 [Swift migration guide](https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/)
+
+## Actor-backed persistence
+
+Isolate the authoritative cache and mutation ordering in one owner.
+Build the proposed value separately. Publish it only after durable commit
+or model pending state and rollback explicitly. Atomic file replacement
+protects one file from partial writes. It cannot order concurrent tasks,
+serialize app extensions or roll back several files.
+
+If writing can suspend, serialize writes through one writer or use
+versioned storage with conflict detection. A generation check after an
+await can protect UI state while an older disk write still wins. Keep
+blocking I/O off the UI actor. Test cancellation before and after commit,
+disk failure, corrupt input and concurrent writes by reopening the store.
+Preserve unreadable data for recovery.

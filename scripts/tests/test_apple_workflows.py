@@ -139,3 +139,47 @@ for (index, path) in CommandLine.arguments.dropFirst().enumerated() {
 }
 """)
         self.invoke("xcrun", "swift", "check.swift", *outputs)
+
+        workspace = config.parent
+        for n in (1, 2):
+            panel_fixture(workspace / f"sources/{n}.png")
+        plan = dict(device="iphone", locale="de-DE",
+                    style=dict(background="#EEEEEE", foreground="#112233", titleSize=88),
+                    panels=[dict(source=f"sources/{n}.png", caption=f"Panel {n}") for n in (1, 2)])
+        path = self.root / "plan.json"
+
+        def studio(action, *extra, success=True):
+            path.write_text(json.dumps(plan))
+            output = self.invoke("./studio", action, "--input", path, *extra, success=success)
+            return json.loads(output) if success else None
+
+        first = studio("compose")
+        self.assertTrue((workspace / first["sheet"]).is_file())
+        self.assertEqual(studio("status")["stale"], [])
+        plan["panels"][1]["caption"] = "Anderer Titel"
+        self.assertEqual(studio("status")["stale"], [2])
+        studio("compose", "--panel", "1", success=False)
+        second = studio("compose", "--panel", "2")
+        self.assertNotEqual(first["id"], second["id"])
+        self.assertEqual(first["assets"][0]["outputHash"], second["assets"][0]["outputHash"])
+        self.assertNotEqual(first["assets"][1]["outputHash"], second["assets"][1]["outputHash"])
+        (workspace / "sources/1.png").write_bytes(saved.read_bytes())
+        self.assertEqual(studio("status")["stale"], [1])
+        plan["panels"][0]["source"] = "../three.png"
+        studio("compose", success=False)
+        plan["panels"][0]["source"] = "sources/1.png"
+        plan["panels"][0]["caption"] = "Very long title " * 200
+        studio("compose", success=False)
+        self.assertEqual(len(json.loads((workspace / "manifest.json").read_text())["revisions"]), 2)
+        self.assertTrue((workspace / first["assets"][0]["output"]).exists())
+        plan["panels"][0]["caption"] = "Example"
+        plan["panels"][0]["artwork"] = first["assets"][0]["output"]
+        plan["locale"] = "en-US"
+        imported = studio("compose")
+        self.assertIsNotNone(imported["assets"][0]["artworkHash"])
+        self.assertFalse(studio("status")["stale"])
+        plan["panels"][0]["caption"] = "Changed copy"
+        studio("compose", "--panel", "1", success=False)
+        plan["panels"][0]["caption"] = "Example"
+        (workspace / imported["assets"][1]["output"]).unlink()
+        self.assertEqual(studio("status")["stale"], [2])

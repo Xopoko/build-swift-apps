@@ -28,3 +28,22 @@ container from that directory. Check for competing project files first.
 Record `Package.resolved`, [toolchain](../../swift-toolchain.md), scheme and destination for comparisons.
 Inspect `preparation_failure` and its log if a preparation step failed.
 Keep raw logs and machine-specific artifact fields local.
+
+## Compare artifacts
+
+Run from the plugin root. Use two completed schema 1.4 benchmarks with
+explicit destinations and equivalent cache preparation.
+
+```bash
+python3 shared/build-optimization/scripts/compare_builds.py "$BEFORE" "$AFTER"
+```
+
+Save the Markdown privately or add `--json`. Exit 2 means invalid or
+incomparable samples. The helper recalculates medians and ranges from raw
+durations and checks phase types, command options, touch input, host,
+working directory, OS and Xcode. Dedicated DerivedData paths can differ.
+Review the source diff, dependency pins, cache hits, machine load and actual
+compiled files separately. Matching fields cannot establish identical
+conditions. Missing timing rows limit attribution. Overlapping ranges or
+few samples warrant repetition before claiming a speedup. Report the
+change, observed effect by phase and one competing explanation.

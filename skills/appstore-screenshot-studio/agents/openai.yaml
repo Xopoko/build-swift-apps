@@ -1,6 +1,6 @@
 interface:
   display_name: "App Store Screenshot Studio"
-  short_description: "Design and localize marketing panels"
+  short_description: "Version localized panels and preview changes"
   default_prompt: "Use $appstore-screenshot-studio to plan and compose store panels from these app screenshots."
 policy:
   allow_implicit_invocation: false

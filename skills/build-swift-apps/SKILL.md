@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist, App Store Connect, App Review privacy checks, store analytics or In-App Events.
+description: Create Xcode projects and ship Swift apps. Use for Swift 6 upgrades, concurrency, tests, SwiftUI, AppKit, iOS Simulator, macOS, remote Mac builds, Xcode MCP, SwiftPM, Tuist, App Store Connect, App Review privacy checks, store analytics, In-App Events, StoreKit purchases or Apple Foundation Models.
 ---
 
 # Build Swift Apps
@@ -32,6 +32,11 @@ Preserve scope across handoffs. A plan, audit or dry run authorizes no live
 changes. Report what actually ran and what remains unverified. For a visible
 bug [replay the failing interaction](../../shared/swiftui/verification.md) on the new build.
 
+Use [optional Apple specialists](../../shared/apple-skills.md) for a
+specific SDK question or migration. Keep the existing workflow when
+unavailable. For installation or refresh use the
+[profile guide](../../docs/INSTALL.md#apple-specialists).
+
 ## Swift and UI
 
 - Create an app project, edit targets, switch to JSON or retire a generator:
@@ -39,6 +44,11 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 - Toolchain mismatch, Swift version upgrade or language mode: `swift-migration`.
 - Actor isolation, Sendable, cancellation or races: `swift-concurrency`.
 - Unit tests and XCTest migration: `swift-testing`. UI automation: `xcode-ui-test-stabilizer`.
+- On-device generation, LanguageModelSession or model tools: `apple-foundation-models`.
+- In-app StoreKit code, restore, entitlement bugs and local purchase tests:
+  `storekit-purchases`. For product catalog changes use the store routes.
+- iPhone Duo adaptation or iOS UX review: `ios-swiftui-architect`.
+  Figma and SwiftUI mapping: `swiftui-view-architect`.
 - Screens and scenes: `ios-swiftui-architect` or `macos-swiftui-architect`.
   Refactor an existing view or Mac window root with `swiftui-view-architect`.
 - Window lifecycle: `macos-window-architect`. AppKit interop: `macos-appkit-bridge`.
@@ -47,7 +57,7 @@ bug [replay the failing interaction](../../shared/swiftui/verification.md) on th
 
 ## Run and diagnose
 
-- iOS build, launch, logs or UI inspection: `ios-simulator-debugger`.
+- iOS build, launch, logs, Simulator settings, recording or UI inspection: `ios-simulator-debugger`.
   SwiftUI previews or a browser mirror: `ios-simulator-browser`.
   For live taps, typing, scrolling or hierarchy inspection use the
   [Apple device-interaction workflow](../../shared/xcode-runtime.md#device-input)

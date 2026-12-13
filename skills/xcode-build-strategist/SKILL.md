@@ -29,6 +29,9 @@ exceed total elapsed time when tasks overlap.
 | Unexpected script execution, planning, signing or serial targets | [Audit project](../xcode-project-auditor/SKILL.md) |
 | Repeated package builds, plugins, macros or module variants | [Inspect SwiftPM](../swiftpm-build-inspector/SKILL.md) |
 
+For two saved samples use the [comparison report](../../shared/build-optimization/references/benchmark-artifacts.md#compare-artifacts).
+Separate measured wall-time deltas from task attribution and proposed savings.
+
 Choose the investigation supported by the evidence. Report the bottleneck,
 risk, artifact path and the measurement that would disprove the proposed
 fix. Label likely savings as estimates. For a review or plan, stop there.

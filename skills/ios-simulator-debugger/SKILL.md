@@ -1,6 +1,6 @@
 ---
 name: ios-simulator-debugger
-description: Build, run and debug iOS Simulator apps. Verify taps, typing, scrolling and UI state with Apple device-interaction or inspect logs and screenshots.
+description: Build, run and debug iOS Simulator apps. Test permissions, push, location, media, Dynamic Type, Duo displays and video. Verify UI input with Apple device-interaction.
 ---
 
 # iOS Simulator Debugger
@@ -8,6 +8,11 @@ description: Build, run and debug iOS Simulator apps. Verify taps, typing, scrol
 Match the requested Simulator UDID, bundle and build on the Mac that owns
 the session. Use [UI tests](../xcode-ui-test-stabilizer/SKILL.md) for repeatable
 regressions and [Instruments](../../shared/cpu-profiling.md) for profiling.
+
+For push, location, media, permissions, status bar, appearance, Dynamic
+Type, display selection, recording or disposable devices, use
+[Simulator environment checks](references/environment.md). For changing
+window sizes and poses use the [adaptive matrix](../../shared/swiftui/adaptive.md).
 
 ## Build and launch
 
@@ -20,7 +25,7 @@ Choose one path for the requested outcome.
 - **Build or debug.** For an [Xcode workspace](../../shared/xcode-mcp.md#workspace)
   use `BuildProject` for a build alone or [`RunProject`](../../shared/xcode-runtime.md#launch-and-debugger)
   for a launch with logs or LLDB. Keep an existing session for inspection.
-- **Capture only.** Use `simctl io` on the booted UDID. Verify that the
+- **Capture only.** Use `simctl io` on the booted UDID. For multiple displays select the intended screen explicitly. Verify that the
   intended screen is ready. A blank launch frame can be transient.
 - **Custom launch or missing bridge.** Use the CLI below. On a remote
   Mac keep commands, device selection and captures on that host.

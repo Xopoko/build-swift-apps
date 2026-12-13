@@ -21,14 +21,14 @@ def snippet(path, declaration):
 
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("xcrun"), "Apple SDKs required")
 class SwiftExampleTests(unittest.TestCase):
-    def typecheck(self, sdk, platform_version, code, flags=()):
+    def typecheck(self, sdk, platform_version, code, flags=(), mode="6"):
         def query(flag):
             return subprocess.check_output(["xcrun", "--sdk", sdk, flag], text=True).strip()
 
         if int(query("--show-sdk-version").split(".")[0]) < 26:
             self.skipTest("Examples require SDK 26 or newer")
         result = subprocess.run(
-            ["swiftc", "-typecheck", "-parse-as-library", "-swift-version", "6", *flags,
+            ["swiftc", "-typecheck", "-parse-as-library", "-swift-version", mode, *flags,
              "-sdk", query("--show-sdk-path"), "-target", platform.machine() + "-" + platform_version, "-"],
             input=code, capture_output=True, text=True,
         )
@@ -61,6 +61,21 @@ enum AppTab { case inbox, projects, settings }
         code += snippet(intents, "class AppIntentRouter")
         code += snippet(intents, "enum SectionIntentValue")
         self.typecheck("iphonesimulator", "apple-ios26.0-simulator", code)
+
+    def test_storekit_and_foundation_models(self):
+        code = snippet("skills/storekit-purchases/references/delivery.md", "func deliver(")
+        code += snippet("skills/storekit-purchases/references/testing.md", "func withTestPurchase(")
+        code += snippet("skills/apple-foundation-models/references/session.md", "struct SuggestedLabel")
+        platform_dir = Path(subprocess.check_output(
+            ["xcrun", "--sdk", "iphonesimulator", "--show-sdk-platform-path"], text=True).strip())
+        developer = platform_dir / "Developer"
+        sdk = Path(subprocess.check_output(
+            ["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"], text=True).strip())
+        for mode in ("5", "6"):
+            self.typecheck("iphonesimulator", "apple-ios26.0-simulator", code,
+                           ("-F", str(sdk / "Developer/Library/Frameworks"),
+                            "-F", str(developer / "Library/Frameworks"), "-I", str(developer / "usr/lib")),
+                           mode=mode)
 
     def test_incoming_links(self):
         parser = snippet("skills/ios-swiftui-architect/references/deeplinks.md", "func bookID")

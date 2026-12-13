@@ -31,6 +31,8 @@ between stages. Check remote state before retrying an ambiguous write.
 - Capture screenshots: `appstore-screenshot-pipeline`. Design or translate
   marketing panels: `appstore-screenshot-studio`. Check existing files:
   `appstore-screenshot-validator`.
+- App-side purchasing, transaction delivery or restore: `storekit-purchases`.
+  For catalog mappings keep the store workflows below.
 - Localize IAP or subscription names: `appstore-subscription-localizer`.
   Prices or availability: `appstore-pricing-planner`. RevenueCat mappings:
   `appstore-revenuecat-sync`.

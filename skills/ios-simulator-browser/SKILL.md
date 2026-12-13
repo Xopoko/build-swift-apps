@@ -21,6 +21,13 @@ For a single screenshot, headless inspection or launch logs use
 mirror use an Apple silicon Mac with Xcode, a compatible Node runtime and an
 available browser. A remote Mac needs a working route to its loopback URL.
 
+For recording, multi-display devices or iPhone Duo use
+[native screen selection](../ios-simulator-debugger/references/environment.md#display-and-video)
+and test poses in Device Hub first. If an interactive mirror is requested,
+check the installed helper's version and supported display controls.
+After a transition match the active display, app and input coordinates
+again. A static mirror cannot verify folding behavior.
+
 ## Browser Workflow
 
 Use the selected simulator UDID from the launch or `xcrun simctl list devices`.

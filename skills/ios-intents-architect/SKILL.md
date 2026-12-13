@@ -5,6 +5,11 @@ description: Expose iOS App Intents, entities and App Shortcuts to Siri, Shortcu
 
 # iOS Intents Architect
 
+For execution, entity queries and discovery use the
+[Apple App Intents specialist](../../shared/apple-skills.md) when installed.
+For SDK 27 schemas or migration use the matching release guide. Verify
+availability in the actual extension target before adopting an API.
+
 Start from an action the user wants outside the app. Find its domain service,
 target membership, deployment minimum and caller. An extension and the main
 app may run in different processes.

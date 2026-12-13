@@ -5,6 +5,10 @@ description: Design macOS SwiftUI scenes, commands, settings, menu bar extras, s
 
 # macOS SwiftUI Architect
 
+For new platform APIs or layout behavior consult the
+[Apple SwiftUI specialists](../../shared/apple-skills.md). Verify
+[resizing](../../shared/swiftui/adaptive.md) on the running app.
+
 Inspect the app's scenes, deployment target and existing command handlers.
 Choose the surface by how users enter it and which state it owns.
 

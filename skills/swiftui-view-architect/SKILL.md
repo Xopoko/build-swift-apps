@@ -1,9 +1,15 @@
 ---
 name: swiftui-view-architect
-description: Refactor SwiftUI views and macOS window roots while preserving state, focus, commands and behavior.
+description: Translate Figma designs and refactor SwiftUI views and macOS window roots while preserving state, focus, commands and behavior.
 ---
 
 # SwiftUI View Architect
+
+For a [Figma handoff](references/design.md) map the design system and
+verify the requested direction. For API modernization use the installed
+[Apple SwiftUI guide](../../shared/apple-skills.md), inspect deprecations
+in the target SDK and preserve deployment fallbacks. Compile changed
+examples and compare visible behavior before retiring an older API.
 
 - Trace the parent inputs, state lifetimes and actions before extraction.
   Pick a concrete behavior to preserve, such as a draft surviving a list update.

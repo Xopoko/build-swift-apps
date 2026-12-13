@@ -27,6 +27,7 @@ Swift compilation can ignore per-file flags.
   changes against consumers. Preserve intentional pins and review lockfile diffs.
 
 Build and test the affected targets on the Mac, then rerun the original
-benchmark against the same inputs. Report medians and spread, absolute and
+benchmark against the same inputs. Use the [comparison helper](../../shared/build-optimization/references/benchmark-artifacts.md#compare-artifacts).
+Report medians and spread, absolute and
 relative changes, tradeoffs across build types and artifact paths. Call out
 noise, regressions and any change that only reduced parallel workload.

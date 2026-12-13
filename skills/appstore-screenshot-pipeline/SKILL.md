@@ -9,6 +9,10 @@ Capture on the Mac that owns the simulator. Keep capture separate from
 publication. Follow [ASC operations](../../shared/asc/operations.md) for any
 external change. Use `appstore-screenshot-studio` for marketing composition.
 
+For deterministic status bars, Dynamic Type and multi-display captures
+follow [Simulator environment checks](../ios-simulator-debugger/references/environment.md).
+Keep a verified raw capture per screen for [versioned panels](../appstore-screenshot-studio/SKILL.md#versioned-sets).
+
 ## Capture
 
 For interactive staging use Apple's [`device-interaction` workflow](../../shared/xcode-runtime.md#device-input).

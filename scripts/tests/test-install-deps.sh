@@ -51,11 +51,13 @@ run_case all-profiles --all --dry-run
 for tool in node asc ettrace; do
   grep -Fx "== $tool ==" "$fixture_root/all-profiles.out" >/dev/null
 done
-if grep -E '^== (ipsw|gh|axe|device-interaction) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
+if grep -E '^== (ipsw|gh|axe|apple-skills|device-interaction) ==$' "$fixture_root/all-profiles.out" >/dev/null; then
   echo "Requested a tool without a corresponding workflow" >&2
   exit 1
 fi
 
+run_case apple-preview --profile apple-skills --dry-run
+grep -Fx "== apple-skills ==" "$fixture_root/apple-preview.out" >/dev/null
 run_case explicit-asc --profile asc-capture --dry-run
 grep -Fx "== axe ==" "$fixture_root/explicit-asc.out" >/dev/null
 

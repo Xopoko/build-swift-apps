@@ -1,0 +1,6 @@
+interface:
+  display_name: "StoreKit Purchases"
+  short_description: "Implement purchases and verify entitlement changes"
+  default_prompt: "Use $storekit-purchases to test subscription renewal and restore in a local test session."
+policy:
+  allow_implicit_invocation: false

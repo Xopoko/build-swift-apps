@@ -20,7 +20,9 @@ Use ASCII by default.
   workspace and keep session handles and private logs out of examples.
   Route interactive Simulator checks through `ios-simulator-debugger` and
   [Apple device input](shared/xcode-runtime.md#device-input). Keep Apple's
-  skill external. Preserve the CLI and UI-test paths without delegation.
+  skills external. Test [Apple skill setup](docs/INSTALL.md#apple-specialists)
+  only with isolated Codex homes and synthetic exports in CI. Preserve
+  local edits and the CLI and UI-test paths without delegation.
 - Keep remote build checks opt-in. Test `remote-mac-runner` with synthetic
   checkouts and a local transport stub. Keep host names, session exports and
   build artifacts out of fixtures and packages.

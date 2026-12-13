@@ -5,6 +5,9 @@ choose a repeatable action and a representative build with matching symbols.
 Prefer a device when the question concerns user-visible performance.
 Keep captures local. They can contain app data and signposts.
 
+For Instruments CLI work consult the installed [Apple xctrace guide](apple-skills.md)
+as needed. Confirm available schemas against the actual trace.
+
 On a Mac with Xcode, verify the template with `xcrun xctrace list templates`.
 For a running app, match the PID to the selected device and build before
 attaching. Set `DEVICE` to a device listed by `xcrun xctrace list devices`.

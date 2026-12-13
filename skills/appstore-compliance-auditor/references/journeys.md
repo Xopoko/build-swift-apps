@@ -13,7 +13,7 @@ messages or real data transfers unless authorized.
   creation locate the in-app deletion path and distinguish deactivation.
   Record whether only the confirmation screen or actual completion was tested.
 - **Purchases.** Compare live product IDs, prices, trial, renewal and terms
-  with the localized paywall. Exercise restore and cancellation guidance
+  with the localized paywall. Exercise [restore](../../storekit-purchases/references/testing.md) and cancellation guidance
   with sandbox fixtures. Check current payment rules by storefront, product
   and entitlement before judging external links.
 - **AI and sensitive data.** Map each upload to its recipient. Check clear

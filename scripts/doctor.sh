@@ -25,10 +25,11 @@ Profiles:
   performance  Instruments, memory graphs and build performance
   simulator    Simulator and optional Apple device input
   browser      Node/npm/npx for browser mirrors and package hot reload
+  apple-skills  Seven on-demand Codex specialists from Xcode (explicit only)
   device-interaction  Apple Simulator input skill for Codex (explicit only)
   asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles except device-interaction and asc-capture
+  all          All profiles except apple-skills, device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile to check. Can be repeated.
@@ -67,7 +68,7 @@ add_profile() {
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|device-interaction|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -311,6 +312,14 @@ check_profile() {
       check_xcode_runtime
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_command dwarfdump optional "Install Xcode or Command Line Tools."
+      ;;
+    apple-skills)
+      check_xcode_runtime
+      if swift_plugin_has_python && python3 -B "$(dirname "${BASH_SOURCE[0]}")/apple_skills.py" check; then
+        result_ok apple-skills "Local specialists match the selected Xcode export."
+      else
+        result_missing required apple-skills "Check Python 3.9+, Xcode export and local changes. See docs/INSTALL.md."
+      fi
       ;;
     simulator|device-interaction)
       check_xcode_runtime

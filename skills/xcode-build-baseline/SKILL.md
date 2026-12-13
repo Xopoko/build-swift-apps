@@ -1,6 +1,6 @@
 ---
 name: xcode-build-baseline
-description: Benchmark clean, cached, no-change and incremental Xcode builds with repeatable timing artifacts.
+description: Benchmark clean, cached, no-change and incremental Xcode builds or compare saved measurements.
 ---
 
 # Xcode Build Baseline
@@ -13,6 +13,9 @@ An Xcode scheme exercises a different workflow.
 If the baseline is for an IDE workflow, record the
 [active scheme and destination](../../shared/xcode-mcp.md#workspace)
 before measuring. Avoid a warm-up `BuildProject` before a cold sample.
+
+For existing before and after JSON inputs, [generate a comparison](../../shared/build-optimization/references/benchmark-artifacts.md#compare-artifacts)
+first. Do not start a build for a report-only request.
 
 ## Measure
 
