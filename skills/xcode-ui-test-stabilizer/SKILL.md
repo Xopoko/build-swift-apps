@@ -23,9 +23,10 @@ A successful manual tap leaves the test unverified.
    the control to become actionable, perform the input and
    [verify the outcome](../../shared/swiftui/verification.md) within a bounded timeout.
    Keep a screenshot or activity trace on failure.
-4. Repeat under the original conditions. Preserve failed attempts and
-   verify the requested tests ran. Report the command, run count, failures,
-   changed behavior and unresolved flakiness.
+4. Repeat under the original conditions. Report results per scenario and
+   destination. Carry interrupted checks and unconfirmed settings forward
+   even if a different suite passes. A launch override alone only proves
+   behavior under that override.
 
 Use the [UI test playbook](references/ui-e2e-playbook.md) for wait patterns.
 For a new Xcode run with a known selector, [verify the result bundle](../../shared/test-plans.md)

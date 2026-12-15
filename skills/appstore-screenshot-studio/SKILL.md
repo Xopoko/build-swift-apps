@@ -11,7 +11,8 @@ Use one private workspace per app and preserve it across revisions.
 
 Use real app captures and concise localized captions. Confirm the supported device families against [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) before choosing a canvas.
 
-Pair simulator capture/upload work with `appstore-screenshot-pipeline`, `appstore-screenshot-validator`, and `appstore-review-readiness`.
+For missing captures use [the capture pipeline](../appstore-screenshot-pipeline/SKILL.md).
+For final file checks use [screenshot validation](../appstore-screenshot-validator/SKILL.md).
 
 ## Single screenshot
 
@@ -31,8 +32,12 @@ to change it. Review marketing claims against the running app.
 
 ## Composite import
 
-1. Resolve context: repo, README, onboarding, paywall, root screens, existing screenshots/listings, and brand rules. If given an App Store URL, run `xcrun swift "$STUDIO" scrape --url "$APP_STORE_URL"` to save public metadata under `.appstore-screenshots/scraped/`. Append `--dry-run` to inspect the lookup URL offline. Ask only for missing facts that change direction: app name, devices, locales, panel count.
-2. Initialize:
+1. Match the app, locales, display sizes, panel count and brand rules to
+   the request and existing captures. For optional public listing context
+   preview `xcrun swift "$STUDIO" scrape --url "$APP_STORE_URL" --dry-run`.
+   The lookup uses the app ID and ignores the URL's storefront. Remove
+   `--dry-run` only when a default-storefront lookup is useful.
+2. Initialize a new workspace if needed.
 
    ```bash
    xcrun swift "$STUDIO" scaffold --output-dir .appstore-screenshots
@@ -40,9 +45,11 @@ to change it. Review marketing claims against the running app.
 
    Work from `.appstore-screenshots/config.json`. Keep composites in `.appstore-screenshots/composites/` and final panels in a fresh directory under `.appstore-screenshots/panels/`. Existing panels are preserved.
 
-3. Plan 3-5 install-focused benefits. Put the clearest value in panel 1. Keep captions readable in search results, concrete, truthful, localizable, and useful as standalone panels.
-4. Generate or assemble visuals. Use real app screenshots when accuracy matters; use image generation only for marketing composites. Keep important text/device edges crop-safe. Do not fake store badges, download buttons, nonexistent features, or misleading UI.
-5. Crop:
+3. Lead with a concrete benefit. Keep each caption legible in search results.
+4. Show the real app in use and identify featured content requiring a
+   purchase. Check overlays and crop boundaries against
+   [App Review Guidelines 2.3.2 and 2.3.3](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
+5. For a three-panel composite, crop into a fresh directory.
 
    ```bash
    xcrun swift "$STUDIO" crop \
@@ -67,8 +74,14 @@ to change it. Review marketing claims against the running app.
 | --- | --- | --- | --- |
 | iPhone large display | `3870x2796` | `1290x2796` | `iphone` |
 | iPad | `6144x2732` | `2048x2732` | `ipad` |
+| iPhone Duo outer display | `4194x2034` | `1398x2034` | `duo-outer` |
+| iPhone Duo inner display | `6021x2853` | `2007x2853` | `duo-inner` |
 
-These are sample canvases. They may not cover all required sizes. The helper splits a PNG into three panels from left to right, center-crops to fill and flattens transparency onto white in sRGB. For other sizes or layouts use the app asset pipeline. Inspect edge clipping and alpha before delivery.
+Use the key as `device` in a plan or `--device` for `crop`. These are portrait
+examples. Capture the actual [Duo display](../ios-simulator-debugger/references/environment.md#display-and-video)
+for each plan. Both Duo sizes share the same ASC slot. Check the combined
+count and order before uploading. Only `crop` splits a PNG into three panels
+from left to right, center-crops to fill and flattens onto white in sRGB.
 
 ## Quality Bar
 

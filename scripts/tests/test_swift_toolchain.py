@@ -83,10 +83,56 @@ class SettingsTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform in ("darwin", "linux") and shutil.which("swift"), "Swift required")
 class MixedLanguageModeTests(unittest.TestCase):
-    def test_deferred_confirmation_needs_an_in_scope_wait(self):
+    @classmethod
+    def setUpClass(cls):
         info = PROBE["compiler"](["swiftc"])
-        if not re.search(r"Swift version (?:[6-9]|[1-9]\d+)\.", info.get("compiler", ""), re.I):
-            self.skipTest("Swift 6 compiler required")
+        match = re.search(r"Swift version (\d+)", info.get("compiler", ""), re.I)
+        if not match:
+            raise AssertionError(info)
+        if int(match[1]) < 6:
+            raise unittest.SkipTest("Swift 6 compiler required")
+
+    def test_off_actor_delivery_to_sendable_adapter(self):
+        guide = ROOT / "skills/swift-concurrency/references/legacy-callbacks.md"
+        library, client = re.findall(r"^```swift\n(.*?)^```", guide.read_text(encoding="utf-8"), re.M | re.S)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Legacy.swift").write_text(library, encoding="utf-8")
+            (root / "Client.swift").write_text(client + """
+@main struct Check {
+    @MainActor static func main() async { print(await loadValue()) }
+}
+""", encoding="utf-8")
+            subprocess.run(["swiftc", "-swift-version", "5", "-strict-concurrency=minimal", "-parse-as-library",
+                            "-emit-module", "-module-name", "Legacy", "-c", "Legacy.swift", "-o", "Legacy.o"],
+                           cwd=root, check=True, timeout=90)
+            for mode in ("5", "6"):
+                with self.subTest(mode=mode):
+                    subprocess.run(["swiftc", "-swift-version", mode, "-strict-concurrency=complete",
+                                    "-parse-as-library", "-I", ".", "Client.swift", "Legacy.o", "-o", "check"],
+                                   cwd=root, check=True, timeout=90)
+                    self.assertEqual(subprocess.check_output([root / "check"], cwd=root, timeout=15), b"42\n")
+
+    def test_unchanged_client_exposes_added_overload(self):
+        guide = ROOT / "skills/swiftpm-build-inspector/references/spm-analysis-checks.md"
+        original, added = re.findall(r"^public func decode.*$", guide.read_text(encoding="utf-8"), re.M)
+        client = "import Codec\ndecode(nil)\n"
+        with tempfile.TemporaryDirectory() as temp:
+            for mode in ("5", "6"):
+                for overload in ("", added, added.replace("_ value", "text value")):
+                    with self.subTest(mode=mode, overload=overload):
+                        swift = ["swiftc", "-swift-version", mode]
+                        subprocess.run([*swift, "-emit-module", "-module-name", "Codec", "-"],
+                                       input=original + "\n" + overload, text=True, cwd=temp, check=True, timeout=90)
+                        result = subprocess.run([*swift, "-typecheck", "-I", ".", "-"], input=client, text=True,
+                                                cwd=temp, capture_output=True, timeout=90)
+                        if overload == added:
+                            self.assertNotEqual(result.returncode, 0)
+                            self.assertIn("ambiguous use of 'decode'", result.stderr)
+                        else:
+                            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_deferred_confirmation_needs_an_in_scope_wait(self):
         guide = ROOT / "skills/swift-testing/references/swift-testing-versions.md"
         example, = re.findall(r"^```swift\n(.*?)^```", guide.read_text(encoding="utf-8"), re.M | re.S)
         # A main-actor task cannot deliver until the synchronous scheduling
@@ -123,12 +169,6 @@ let package = Package(name: "Probe", platforms: [.macOS(.v14)],
                             self.assertIn("0 times", log)
 
     def test_manifest_and_effective_modes(self):
-        info = PROBE["compiler"](["swiftc"])
-        self.assertIn("compiler", info)
-        match = re.search(r"Swift version (\d+)", info["compiler"], re.I)
-        self.assertIsNotNone(match, info)
-        if int(match[1]) < 6:
-            self.skipTest("Swift 6 compiler required")
         manifest, = re.findall(r"^```swift\n(.*?)^```", GUIDE.read_text(encoding="utf-8"), re.M | re.S)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

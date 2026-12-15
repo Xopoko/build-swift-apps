@@ -16,7 +16,10 @@ on failure so a stale workspace or app cannot hide it.
   before invoking `tuist install`. Review unexpected lockfile changes.
 - **Generation.** Inspect target names, dependency cycles, paths and
   overlapping source, resource or buildable folder entries. If a target
-  is missing, compare the focused graph with full generation. When
+  is missing, check the generation configuration and destination filter
+  first. On versions with `--destination`, a simulator-only graph can differ
+  from a device build even with the same query. Compare the focused graph
+  with full generation under matching options. When
   binary substitution is suspect, compare the same query with
   `--cache-profile none` if [supported](https://tuist.dev/en/docs/cli/generate/run).
   Hold other inputs fixed and restore the requested profile afterwards.

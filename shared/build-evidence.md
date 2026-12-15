@@ -75,5 +75,14 @@ xcrun xcresulttool get test-results test-details --test-id "$test_id" --path "$b
 xcrun xcresulttool export attachments --test-id "$test_id" --path "$bundle" --output-path "$results/attachments"
 ```
 
+Wait for the owning run to finish, even when inspecting a failure. Verify
+the attachment export succeeded and its files exist before opening a manifest.
+
+For [XCTest performance](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests)
+compare `xcrun xcresulttool get test-results metrics --path "$bundle"` for
+both runs. Match test, metric, units, device, configuration and workload.
+A passing test can have measurements without a baseline. Total suite time
+cannot establish the change in one operation.
+
 Older toolchains may only expose `xcresulttool get --format json --path "$bundle"`.
 Check local help for `--legacy` if a full object graph is necessary.

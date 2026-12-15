@@ -105,8 +105,10 @@ Check [Apple's submission rules](https://developer.apple.com/help/app-store-conn
 for each type separately. For consumables, non-consumables, auto-renewable
 subscriptions and non-renewing subscriptions, include a new app version
 in the same draft as the first item of each type. Subsequent standalone
-items require an approved item of that type and an approved app version. Include a new subscription group with at least one
-of its subscriptions. Check group approval for each new subscription.
+items require an approved item of that type and an approved app version.
+Include an unapproved subscription group in the same submission as at
+least one of its subscriptions. For an Apple Watch version check Apple's
+restriction on including digital goods in that submission.
 
 Inspect `asc review items-add --help` for `inAppPurchaseVersions`,
 `subscriptionVersions` and `subscriptionGroupVersions`. Use the editable
@@ -128,8 +130,30 @@ Distinguish a metadata fix, a binary change and a missing explanation.
 Draft a concise reply addressing each point with the change, tested
 version, exact navigation and remaining limitations. Supply demo access
 only through the approved private channel. If disputing an observation,
-give reproducible counterevidence and the relevant rule. Sending a reply,
-appealing and resubmitting each need their own scope.
+give reproducible counterevidence and the relevant rule. Stop with the draft
+when asked for wording. Sending, appealing and resubmitting each need
+their own scope.
+
+### Verify a same-build correction
+
+For a [metadata rejection](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages)
+the same build can be resubmitted. Pin the submission and item IDs. Compare
+`asc versions view --version-id "$VERSION_ID" --include build` with the
+rejected build ID before and after the correction.
+
+1. **Review notes.** Read back `asc review details-for-version --version-id "$VERSION_ID"`
+   privately. Check the saved notes and any version attachments via
+   `asc review attachments-list --review-detail "$DETAIL_ID" --paginate`.
+2. **Reply attachments.** Open the exact App Review conversation. Check the
+   selected files and completed uploads in the reply itself. Version
+   attachments alone cannot establish what the reviewer received in a message.
+3. **Reply.** Send only if requested, before resubmission. Reopen the
+   conversation and verify the outgoing text and attachments appear as
+   sent. Report a saved draft or uncertain delivery separately.
+4. **Resubmission.** Check [unresolved items](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues/).
+   "Add for Review" stages corrections. Before an authorized resubmission
+   verify all items, release settings and the unchanged build ID. Re-read
+   the submission and item states to confirm entry into review.
 
 ## Monitor and recover
 

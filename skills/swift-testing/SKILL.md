@@ -1,6 +1,6 @@
 ---
 name: swift-testing
-description: Write Swift unit and integration tests, migrate XCTest cases to Swift Testing, or make async and parameterized tests deterministic.
+description: Write Swift unit tests, migrate XCTest, diagnose async or parameterized tests and verify selected cases or metrics in Xcode results.
 ---
 
 # Swift Testing and XCTest
@@ -9,12 +9,9 @@ Use [Apple's migration guide](../../shared/apple-skills.md) for XCTest
 conversions when installed. Match each conversion to the active toolchain
 and the original test's completion semantics.
 
-Identify the observable contract, test target, runner and nearest test.
-Swift 6 toolchains bundle Swift Testing. Use it for new unit suites when
-supported. Retain XCTest for UI automation and performance metrics.
-Both frameworks can share a target. Prefer native assertions. For shared
-assertion helpers, check [Swift 6.x behavior](references/swift-testing-versions.md)
-before relying on interoperability.
+Swift Testing and XCTest can share a target. Keep XCTest for UI automation
+and [performance measurements](../../shared/build-evidence.md#result-bundles).
+For shared assertions check [framework interoperability](references/swift-testing-versions.md).
 
 ## Design the smallest discriminating case
 
@@ -24,6 +21,9 @@ before relying on interoperability.
   for a prerequisite, and `@Test(arguments:)` for the same invariant across
   inputs. Two collections produce every combination. Use `zip` for paired
   arguments and verify lengths when truncation would hide a case.
+- If a macro expansion reports an immutable `$0` for a mutating call,
+  evaluate the call once into a local value, then assert its result and
+  the observable state change.
 - Tests can run concurrently. Give each test its own dependencies, paths,
   defaults and clock. Serializing a suite leaves unrelated suites free to run.
 - Await completion or drive the operation through a controlled callback,
@@ -62,11 +62,11 @@ existing scheme, test plan and destination with `-only-testing:<identifier>`.
 A zero exit can accompany an empty filter, cancellation or a warning.
 SwiftPM can print separate summaries per product and framework.
 
-When both scopes are chosen, set `PLUGIN_ROOT` to the plugin root and run
-`python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus REGEX --suite SUITE_REGEX`.
-Stop on inconclusive evidence. For [Xcode with bundle verification](../../shared/test-plans.md)
-or [single commands](../../shared/build-evidence.md), preserve the requested
-scope. Report executed cases, counts, failures and skipped coverage.
+For [selected Xcode tests](../../shared/test-plans.md#selected-tests) verify
+each requested identifier in the executed tree. One matching test can hide
+another unmatched selector. For a fixed SwiftPM focus and suite use the
+[guarded plan](../../shared/test-plans.md#swiftpm). For noisy single runs
+use the [summary helper](../../shared/build-evidence.md#one-command).
 
 See [Apple's migration notes](https://developer.apple.com/documentation/testing/migratingfromxctest)
 for framework-specific differences.

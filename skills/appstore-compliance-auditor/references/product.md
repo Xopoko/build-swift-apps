@@ -12,12 +12,14 @@
    Reconcile SDK versions, data purposes, linking and tracking against the
    privacy policy, observed transfers, backend retention and App Privacy answers.
 3. Inspect each [privacy manifest](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)
-   in its owning bundle. Check [structure](https://developer.apple.com/documentation/technotes/tn3181-debugging-an-invalid-privacy-manifest)
+   in its owning bundle. Check [structure](https://developer.apple.com/documentation/technotes/tn3181-debugging-invalid-privacy-manifest)
    and [tracking domains](https://developer.apple.com/documentation/technotes/tn3182-adding-privacy-tracking-keys-to-your-privacy-manifest).
    For [required reason APIs](https://developer.apple.com/documentation/technotes/tn3183-adding-required-reason-api-entries-to-your-privacy-manifest)
    trace each call to its purpose and current allowed reason in the correct
    target or SDK. The offline checks cover selected types, presence and
-   consistency. Verify enum values, domain syntax and reason codes separately.
+   consistency. An explicit empty required reason API array and tracking
+   domains containing paths or queries fail the check. Verify enum values,
+   remaining domain syntax and reason codes separately.
    Never choose a reason from an API name alone.
 4. For each protected resource compare actual access and denial paths with
    the final Info.plist and localized InfoPlist.strings. Test the displayed

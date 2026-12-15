@@ -67,7 +67,8 @@ node "$PLUGIN_ROOT/skills/ios-simulator-browser/scripts/swiftui-preview-browser.
   /absolute/path/to/Package.swift --package-target "<target>" --device "$SIM"
 ```
 
-Pass `--preview-filter '<regex>'` for selected names or identifiers. After
-the launcher reports ready, mirror the same simulator. For a hot reload check,
-confirm the watcher reported a reload in the same process and verify the
-changed frame. Stop the watcher when the preview session ends.
+Pass `--preview-filter '<regex>'` for selected names or identifiers. The
+ready message confirms the host is running. Check that the intended preview
+has appeared in the mirror before capturing it. For a hot reload, confirm
+the watcher reported a reload in the same process and [compare the same
+variant](../../shared/swiftui/verification.md). Stop the watcher when done.

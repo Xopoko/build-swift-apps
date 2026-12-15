@@ -57,8 +57,11 @@ For repeatable locale batches follow the steps below.
 Only for a requested existing plan, check `asc screenshots run --help`,
 the configured provider, side effects and any upload settings. Some
 Simulator plans require AXe via the [explicit asc-capture profile](../../docs/INSTALL.md#store-screenshot-generation).
-Use the project's plan runner in that case. Do not run two drivers on the
-same device. For a native migration reproduce the plan's states in
+Use a disposable simulator for plans with location or status bar overrides.
+Location can persist after the run, while status bar cleanup can clear
+earlier overrides. Keep failure captures private because they can show
+other apps. Do not run two drivers on the same device.
+For a native migration reproduce the plan's states in
 XCUITest or Apple device-interaction and compare the resulting captures.
 
 ## Optional framing and review

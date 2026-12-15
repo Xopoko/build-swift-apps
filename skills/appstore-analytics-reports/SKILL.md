@@ -23,9 +23,9 @@ work="$(mktemp -d)" || exit 1
 asc analytics requests --app "$APP_ID" --paginate --output json
 asc analytics view --request-id "$REQUEST" --granularity DAILY --paginate --output json
 asc analytics view --request-id "$REQUEST" --instance-id "$INSTANCE" \
-  --include-segments --output json > "$work/details.json"
+  --include-segments --paginate --output json > "$work/details.json"
 asc analytics download --request-id "$REQUEST" --instance-id "$INSTANCE" \
-  --all-segments --output-dir "$work/files" > "$work/receipt.json"
+  --all-segments --output-dir "$work/files" --output-format json > "$work/receipt.json"
 ```
 
 Check each exit status before continuing. Choose an active request. If
@@ -43,7 +43,7 @@ Example structure with illustrative values only
 
 ```json
 {"instance":"INSTANCE_ID","segments":[
-  {"id":"SEGMENT_ID","file":"part.tsv.gz","sizeInBytes":420,"checksum":"0123456789abcdef0123456789abcdef"}
+  {"id":"SEGMENT_ID","file":"part.txt.gz","sizeInBytes":420,"checksum":"0123456789abcdef0123456789abcdef"}
 ]}
 ```
 
@@ -58,8 +58,11 @@ exploration partial and avoid conclusions about totals.
 
 - Check the [report definitions](https://developer.apple.com/documentation/analytics-reports)
   and [corrections](https://developer.apple.com/documentation/analytics-reports/data-completeness-corrections).
-  Filter by activity date. Processing dates select deliveries. Reconcile
-  replacements and overlapping snapshots before aggregation.
+  For each report, granularity and activity `Date`, use the full batch
+  from the newest `processingDate` containing that date. It replaces
+  earlier rows for the same date. Check all its segments first and flag
+  dates still within the report's completeness window. Avoid counting
+  overlapping snapshots twice.
 - Separate first-time downloads, redownloads and installations. For conversion
   state the agreed numerator and eligible denominator, match their dimensions
   and divide comparable totals. Avoid averaging rates or adding unique counts

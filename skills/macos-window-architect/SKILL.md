@@ -1,6 +1,6 @@
 ---
 name: macos-window-architect
-description: Fix macOS SwiftUI window identity, opening, restoration, placement, title bars, drag regions and borderless windows.
+description: Fix macOS window identity, sheet ownership, Spaces, opening, restoration, placement, title bars, drag regions and borderless windows.
 ---
 
 # macOS Window Architect

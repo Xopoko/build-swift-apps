@@ -5,25 +5,24 @@ description: "Localize subscription group, subscription and in-app purchase (IAP
 
 # App Store Subscription Localizer
 
-Use for subscription/IAP display names and descriptions, not general App Store metadata (`appstore-metadata-localizer` owns that).
+Draft or translate from supplied copy without credentials. Keep product IDs
+and internal reference names unchanged. Return the proposed display text,
+character counts and unresolved fields by product and locale. Check
+[IAP field limits](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information)
+(2-30 characters for the display name, at most 45 for the description) and
+[subscription and group rules](https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/auto-renewable-subscription-information)
+separately. For listing copy use `appstore-metadata-localizer`.
 
 Use `appstore-pricing-planner` for price points, availability, or schedules. Use `appstore-revenuecat-sync` when the work also maps ASC products to RevenueCat offerings or entitlements.
 
-## Preconditions
+## Live comparison or update
 
-- `asc auth login` or `ASC_*` env vars.
-- `APP_ID`, group/subscription/IAP IDs resolved.
-- Products already exist.
-
-## Workflow
+Follow [ASC operations](../../shared/asc/operations.md). Use the
+[version-scoped commands](references/appstore-subscription-localizer.md)
+with the selected account and existing products.
 
 1. Resolve the product or group, its editable version ID and any existing localization IDs. Product, subscription group, IAP and App Store versions each have separate IDs. If no editable version exists, report that prerequisite before any write.
-2. List existing localizations before creating anything; duplicate locale creates fail.
+2. List existing localizations before creating anything. Compare actual fields even if the CLI skips a duplicate.
 3. Skip locales that already exist unless the user asked to update.
-4. Preserve product IDs and brand names. Honor supplied per-locale copy. Translate display names from the source when requested. Review the diff by product and locale.
-5. Pass `--description` only when supplied, usually for IAP localizations.
-6. Write only the authorized locales and fields. Record failures by product and locale. Verify the resulting values with the matching list command before retrying.
-
-## References
-
-- `references/appstore-subscription-localizer.md` for supported locales and detailed resolve, list, create, update, and batch rules.
+4. Review the diff by product and locale. Stop here for a comparison.
+5. Write only authorized locales and fields. Record failures by product and locale. Verify the resulting values with the matching list command before retrying.

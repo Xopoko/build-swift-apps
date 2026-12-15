@@ -33,7 +33,9 @@ asc workflow run --dry-run beta BUILD_ID:123 GROUP_ID:abc
 For a reviewed, authorized run, remove `--dry-run` and preserve the parameters.
 On failure inspect the saved run and live effects first. Resume only if the
 next step can safely be repeated, using `asc workflow run release --resume "RUN_ID"`.
-Saved parameters and outputs are reused. Do not pass new parameters.
+Use the original workflow name and repeat any `--file` and `--env-file`
+flags. Saved parameters and outputs are reused. Environment file contents
+are not saved. Check for drift and omit new parameters.
 
 ## File Contract
 
@@ -41,7 +43,9 @@ Saved parameters and outputs are reused. Do not pass new parameters.
 - JSONC comments supported.
 - Top-level hooks: `before_all`, `after_all`, `error`.
 - Workflow keys: `description`, `private`, `env`, `steps`.
-- Step forms: string shorthand, `run`, `workflow`, `name`, `if`, `with`, `outputs`.
+- Inspect each `run` or nested `workflow`, including conditions and outputs.
+  Use `retry` only on repeatable run steps. A `timeout` can leave an
+  upload or submission in progress. Check live state before a retry.
 - Runtime params accept `KEY:VALUE` and `KEY=VALUE`; repeated keys are last-write-wins.
 - Env precedence: `definition.env < workflow.env < CLI params`; for sub-workflows: `sub env < caller env/params < step with`.
 - Conditional truthy values: `1`, `true`, `yes`, `y`, `on`.
@@ -50,7 +54,8 @@ Outputs:
 
 - `run` steps that declare `outputs` must emit JSON stdout, have unique reference-safe `name`, and should call `asc ... --output json`.
 - Reference as `${steps.step_name.OUTPUT_NAME}`.
-- Do not map secrets into persisted outputs.
+- Keep secrets out of saved parameters and outputs. Check the local runs
+  directory beside the workflow file before committing changes.
 
 ## Read-only example
 

@@ -26,13 +26,18 @@ Copyright is not localized:
 asc versions update --version-id "VERSION_ID" --copyright "2026 Your Legal Entity"
 ```
 
-Validate and apply:
+Validate locally. Add `--subscription-app` for a Terms link heuristic.
+Both `--app` and `--check-urls` add network checks.
 
 ```bash
 asc metadata validate --dir "./metadata" --version "1.2.3" --output table
-asc metadata validate --dir "./metadata" --version "1.2.3" --subscription-app --output table
-asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata" --dry-run --output table
-asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
+```
+
+Preview a live sync. Keep the same target and remove `--dry-run` only
+for an authorized, unchanged diff.
+
+```bash
+asc metadata push --app "APP_ID" --app-info "APP_INFO_ID" --version "1.2.3" --platform IOS --dir "./metadata" --dry-run --output table
 ```
 
 Inspect the installed [metadata behavior](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/website/src/content/docs/commands/metadata.mdx)
@@ -58,19 +63,18 @@ asc metadata keywords sync --app "APP_ID" --version "1.2.3" --platform IOS --dir
 
 ## Quick Edits
 
-Always pass `--version-id` or `--version` plus `--platform` for version fields:
+Preview version changes with `--version-id` or `--version` plus `--platform`.
 
 ```bash
-asc apps info edit --app "APP_ID" --version-id "VERSION_ID" --locale "en-US" --whats-new "Bug fixes"
-asc apps info edit --app "APP_ID" --version "1.2.3" --platform IOS --locale "en-US" --description "..."
-asc apps info edit --app "APP_ID" --version "1.2.3" --platform IOS --locale "en-US" --keywords "keyword1,keyword2"
+asc apps info edit --app "APP_ID" --version-id "VERSION_ID" --locale "en-US" --whats-new "Bug fixes" --dry-run
+asc apps info edit --app "APP_ID" --version "1.2.3" --platform IOS --locale "en-US" --keywords "keyword1,keyword2" --dry-run
 ```
 
-For app-info setup:
+For an authorized app-info edit use `--locale`. Changing `--primary-locale`
+can also change the app's primary language.
 
 ```bash
-asc app-setup info set --app "APP_ID" --primary-locale "en-US" --privacy-policy-url "https://example.com/privacy"
-asc app-setup info set --app "APP_ID" --locale "en-US" --name "Your App" --subtitle "Your subtitle"
+asc app-setup info set --app "APP_ID" --app-info "APP_INFO_ID" --locale "en-US" --privacy-policy-url "https://example.com/privacy"
 ```
 
 ## Alternate Formats

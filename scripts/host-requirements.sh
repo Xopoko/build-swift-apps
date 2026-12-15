@@ -18,9 +18,10 @@ swift_plugin_swift_version() {
   fi
 }
 
-swift_plugin_has_test_summary() {
+swift_plugin_has_test_results() {
   command -v xcrun >/dev/null 2>&1 &&
-    xcrun xcresulttool help get test-results summary >/dev/null 2>&1
+    xcrun xcresulttool help get test-results summary >/dev/null 2>&1 &&
+    xcrun xcresulttool help get test-results tests >/dev/null 2>&1
 }
 
 swift_plugin_has_node() {

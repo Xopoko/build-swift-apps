@@ -62,6 +62,7 @@ Use the actual device types selected from the size list. For example:
 ```bash
 asc screenshots validate --path "./screenshots/iphone" --device-type "IPHONE_69" --output table
 asc screenshots validate --path "./screenshots/ipad" --device-type "IPAD_PRO_3GEN_129" --output table
+asc screenshots validate --path "./screenshots/duo" --device-type "IPHONE_DUO" --output table
 ```
 
 For an authorized upload, set `device_type` to the verified slot and preview

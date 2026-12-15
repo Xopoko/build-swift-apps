@@ -65,14 +65,43 @@ Use `--all` in place of `--only ID` for the whole plan. The default runs
 Inspect any `runtimeWarnings` before treating a passing bundle as clean.
 The helper returns inconclusive evidence when these warnings are present.
 
+### Selected tests
+
+Repeat `--only` for a known set. Preserve the full Swift Testing method
+signature. If a specific argument must run, use its unique, non-sensitive
+`Arguments` label from a previous result for the same test. For example:
+
+```bash
+python3 "$PLUGIN_ROOT/shared/test_plan.py" xcode --scheme Shop \
+  --destination 'platform=macOS' --only ShopTests/Cart/testTotal \
+  --only 'ShopTests/Limits/check(value:)' \
+  --expect-argument 'ShopTests/Limits/check(value:)=2'
+```
+
+After a passing summary the helper reads the executed test tree for the
+same bundle. A target or suite selector requires a passed descendant.
+Each method needs its own match. Each expected label must occur once
+under its method. This checks presence, not complete parameter coverage.
+For a complete matrix supply every expected label or inspect the results
+manually. Multiple devices or plan configurations require separate review.
+`--all` keeps the summary check without claiming individual coverage.
+
+For CLI discovery use the same scheme and plan with
+[`-enumerate-tests`](https://developer.apple.com/documentation/xcode-release-notes/xcode-15-release-notes)
+without selectors. A filtered inventory can disagree with execution. In
+Xcode 27.2 (27B52), Apple Swift 6.4.2, macOS SDK 27.2 on arm64 macOS
+27.2.1, `test-without-building` listed a selected parameterized method as
+disabled during filtered enumeration, then ran all three arguments.
+Check the executed nodes before dropping a test or changing the plan.
+
 ## Reading the result
 
 Append `--dry-run` to preview the command arguments and conditions. Each
 real invocation creates a fresh private directory. The JSON `trace` points
 to the plan, step results and raw log paths. On failure, the first diagnostic
 is shown inline when available. SwiftPM counts combine [reported runs](build-evidence.md)
-per framework. Xcode counts come from the bundle. Confirm the selected cases
-and parameter coverage independently when they matter.
+per framework. Xcode counts come from the bundle. `verified_selectors`
+counts confirmed selectors, which can include a suite or a whole target.
 
 Exit 0 confirms both the run and its evidence. A failed command keeps its
 exit code. With successful commands, exit 1 indicates a failed bundle and

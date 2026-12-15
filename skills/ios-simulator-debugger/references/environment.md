@@ -16,7 +16,7 @@ UDID="$(xcrun simctl create "$TEST_NAME" "$DEVICE_TYPE" "$RUNTIME")" || exit 1
 xcrun simctl bootstatus "$UDID" -b
 ```
 
-Keep the returned ID for cleanup even after failures. Check the terminal
+Keep the returned ID for [cleanup](#cleanup) even after failures. Check the terminal
 message as well as the exit code. On data migration failure, retry booting
 the disposable device once and check readiness again. Verify install and
 launch independently. Report any remaining migration issue. After installation
@@ -67,8 +67,9 @@ Use `xcrun simctl io "$UDID" enumerate` to locate the active framebuffer
 and its UUID. With ambiguous displays select the intended screen explicitly.
 For a selector error use the names or IDs reported by simctl. Power alone can be ambiguous. A second powered display can return a black frame while the first shows the app.
 Re-enumerate after [Duo transitions](../../../shared/swiftui/adaptive.md).
-Check dimensions and visible content. For a single default display omit
-`--display`.
+For a single default display omit `--display`. Before taking a screenshot,
+[verify the scene and comparison state](../../../shared/swiftui/verification.md).
+Inspect the saved frame's dimensions and visible content.
 
 ```bash
 xcrun simctl io "$UDID" screenshot --display="$DISPLAY_ID" "$PNG"
@@ -81,6 +82,12 @@ and frames around the transition. A Simulator movie still needs editing
 and validation against [App Preview requirements](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/)
 before any authorized upload.
 
-After collecting evidence close owned interaction sessions, restore settings,
-then `xcrun simctl shutdown "$UDID"` and `xcrun simctl delete "$UDID"`
-only for the device created for this test. Never use global erase or cleanup.
+## Cleanup
+
+Close owned sessions and restore changed settings. For a device created
+or cloned by this test, look up its exact returned UDID in
+`xcrun simctl list devices -j`. If a successful listing omits it, stop.
+If booted, run `xcrun simctl shutdown "$UDID"`. Recheck state after
+a transition or shutdown error. Once in `Shutdown`, including a device
+already off, run `xcrun simctl delete "$UDID"` directly and verify absence.
+Report unresolved failures. Never erase or delete other devices.

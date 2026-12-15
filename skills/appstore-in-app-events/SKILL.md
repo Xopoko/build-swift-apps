@@ -15,8 +15,10 @@ Check [Apple's current event requirements](https://developer.apple.com/app-store
 for eligibility, supported platforms, timing, media and limits. Pin app,
 platform, event type, purpose, priority, territories and primary locale.
 Convert each local date including daylight-saving changes to an explicit
-timestamp. Confirm publication starts at or before event start and that the
-end is later. Review overlaps and availability in each territory.
+timestamp. Check [territory schedules](https://developer.apple.com/help/app-store-connect/offer-in-app-events/offer-in-app-events)
+for a duration of 15 minutes to 31 days, promotion up to 14 days early
+and a maximum 48-hour spread across regional starts. Review overlaps
+and availability in each territory.
 
 ```bash
 asc app-events list --app "$APP_ID" --paginate

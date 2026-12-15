@@ -5,17 +5,24 @@ description: "Edit, validate or sync App Store metadata JSON and migrate legacy 
 
 # App Store Metadata Sync
 
-Prefer canonical `asc metadata` JSON for app-info and version fields. Use `.strings` or fastlane flows only when specifically needed.
+Keep the project's existing source format. Use canonical `asc metadata`
+JSON for new listings or a requested migration.
 
 Use `appstore-metadata-localizer` when the main work is translation/adaptation across locales. Use `appstore-release-notes-writer` for What's New copy. Use `appstore-subscription-localizer` for subscription, group, or IAP display-name localizations.
 
 ## Workflow
 
 1. Inspect the requested version and existing edits first. For a live comparison pull into a separate empty directory. Preserve uncommitted local metadata.
-2. Resolve `APP_INFO_ID` when multiple app-info records exist.
-3. Edit the owning JSON fields: app-info fields for name/subtitle/privacy text and version fields for description, keywords, marketing URL, promotional text, support URL, and What's New.
-4. Validate locally and run `push --dry-run`. Inspect all fields and locale changes, including fallback or deletion. Apply only authorized differences and read back the targeted records. Follow [ASC operations](../../shared/asc/operations.md).
-5. Use alternate `.strings` or fastlane migration flows only for legacy repos or explicit user requests.
+2. Edit only the requested fields. App-info owns name, subtitle and privacy
+   text. Version metadata owns description, keywords, marketing URL,
+   promotional text, support URL and What's New.
+3. Validate JSON offline with `asc metadata validate --dir "./metadata" --version "1.2.3"`
+   for the actual version. Check [keyword bytes](../appstore-aso-auditor/references/aso_rules.md)
+   independently. Stop here for a local edit or check.
+4. For a live sync follow [ASC operations](../../shared/asc/operations.md).
+   Resolve `APP_INFO_ID` when multiple records exist. Use the same selection
+   for pull, `push --dry-run` and apply. Inspect fallback and deletion effects.
+   Apply only authorized differences and read back the targeted records.
 
 ## References
 

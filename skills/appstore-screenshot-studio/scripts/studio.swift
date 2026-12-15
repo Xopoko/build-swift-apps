@@ -5,7 +5,10 @@ import ImageIO
 import CryptoKit
 import CoreText
 
-let presets = ["iphone": (1290, 2796), "ipad": (2048, 2732)]
+let presets = [
+    "iphone": (1290, 2796), "ipad": (2048, 2732),
+    "duo-outer": (1398, 2034), "duo-inner": (2007, 2853)
+]
 
 let usage = """
 Usage: xcrun swift studio.swift COMMAND [--output-dir DIR]
@@ -14,7 +17,7 @@ Usage: xcrun swift studio.swift COMMAND [--output-dir DIR]
   status --input PLAN.json
   scrape --url APP_STORE_URL [--dry-run]
   flatten --input SCREEN.png
-  crop --input COMPOSITE.png [--device iphone|ipad] [--prefix NAME]
+  crop --input COMPOSITE.png [--device \(presets.keys.sorted().joined(separator: "|"))] [--prefix NAME]
 """
 
 struct Failure: Error, CustomStringConvertible {
@@ -116,7 +119,7 @@ func flatten(_ file: URL, _ directory: URL) throws -> [String: Any] {
 func crop(_ file: URL, _ directory: URL, _ device: String, _ prefix: String) throws -> [String: Any] {
     guard let (width, height) = presets[device],
           !prefix.isEmpty, !prefix.contains("/"), !prefix.contains("\\") else {
-        throw Failure("Choose iphone or ipad and a plain filename prefix")
+        throw Failure("Choose a supported device and a plain filename prefix")
     }
     let image = try readPNG(file)
     guard image.width >= 3 else { throw Failure("Expected a three-panel PNG") }

@@ -15,7 +15,8 @@ Native Apple CLI utilities for Mach-O binary inspection and for the raw
 - `otool -hv <binary>` — Mach header, file type, and flags.
 - `nm -gU <binary>` — exported (defined external) symbols; `nm -u <binary>`
   for undefined symbols the binary expects at load time.
-- `llvm-nm --demangle <binary>` — symbol listing with Swift/C++ demangling.
+- `xcrun nm -gU "$BINARY" | xcrun swift-demangle` for exported Swift symbols.
+  Use `xcrun llvm-nm --demangle "$BINARY"` for C++.
 - `llvm-objdump --macho --all-headers <binary>` — LLVM view of headers and
   load commands; `llvm-objdump -d <binary>` to disassemble.
 - `ar -t <lib.a>` — list members of a static archive; `libtool -static -o

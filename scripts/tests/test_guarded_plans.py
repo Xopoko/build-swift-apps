@@ -27,6 +27,13 @@ COUNTS = dict(result="Passed", totalTestCount=1, passedTests=1, failedTests=0,
               skippedTests=0, expectedFailures=0)
 
 
+def bundle(target, identifier, *labels):
+    case = dict(nodeType="Test Case", name="Display title", nodeIdentifier=identifier,
+                result="Passed", children=[dict(nodeType="Arguments", name=label, result="Passed")
+                                           for label in labels])
+    return dict(nodeType="Unit test bundle", name=target, children=[case])
+
+
 class TestPlanTests(unittest.TestCase):
     def invoke(self, args, outputs, expected=0, make_bundle=True):
         temp = tempfile.TemporaryDirectory(prefix="swift tests ")
@@ -156,13 +163,50 @@ class TestPlanTests(unittest.TestCase):
 
     def test_xcode_frozen_build_settings_and_bundle(self):
         args = XCODE + ["--split-build", "--test-plan", "Smoke", "--derived-data", "Custom DD"]
-        calls, result = self.invoke(args, [(0, BUILD), (0, TEST), (0, json.dumps(COUNTS))])
-        build, test, read = calls
+        tree = {"testNodes": [bundle("ShopTests", "Cart/testTotal")]}
+        calls, result = self.invoke(args, [(0, BUILD), (0, TEST), (0, json.dumps(COUNTS)), (0, json.dumps(tree))])
+        build, test, read, selection = calls
+        self.assertEqual(selection[-1], read[-1])
+        self.assertEqual(result["verified_selectors"], 1)
         self.assertEqual(build[:-1], test[:-3])
         self.assertIn("Smoke", build)
         self.assertIn("-only-testing:ShopTests/Cart/testTotal", build)
         self.assertEqual(test[-2], read[-1])
         self.assertEqual(result["status"], "tests-complete")
+
+    def test_partial_selection_cannot_hide_behind_a_green_summary(self):
+        method = "ShopTests/Pricing/check(value:)"
+        args = XCODE + ["--only", method, "--expect-argument", method + "=2"]
+        first = bundle("ShopTests", "Cart/testTotal")
+        second = bundle("ShopTests", "Pricing/check(value:)", "1", "2")
+        reports = [(0, "** TEST SUCCEEDED **"), (0, json.dumps(dict(COUNTS, totalTestCount=2, passedTests=2)))]
+        for other in (bundle("Elsewhere", "Pricing/check(value:)", "2"),
+                      bundle("ShopTests", "Pricing/check(other:)", "2"),
+                      bundle("ShopTests", "Pricing/check(value:)", "private label")):
+            _, result = self.invoke(args, reports + [(0, json.dumps({"testNodes": [first, other]}))], 3)
+            self.assertEqual(result["stopped_at"], "selection")
+            self.assertNotIn("private label", json.dumps(result))
+        tree = {"testNodes": [first, second]}
+        calls, result = self.invoke(args, reports + [(0, json.dumps(tree))])
+        self.assertEqual(result["verified_selectors"], 2)
+        self.assertIn("-only-testing:" + method, calls[0])
+        self.assertNotIn(method + "=2", calls[0])
+        second["children"][0]["children"][1]["result"] = "Skipped"
+        self.invoke(args, reports + [(0, json.dumps(tree))], 3)
+
+    def test_scoped_selection_requires_unambiguous_execution_evidence(self):
+        args = XCODE[:-1] + ["ShopTests/Cart"]
+        reports = [(0, "** TEST SUCCEEDED **"), (0, json.dumps(COUNTS))]
+        tree = {"testNodes": [bundle("ShopTests", "Cart/testTotal")]}
+        self.invoke(args, reports + [(0, json.dumps(tree))])
+        for invalid in (dict(tree, devices=[{}, {}]), {"testNodes": "invalid"},
+                        {"testNodes": [dict(tree["testNodes"][0], result="Failed")]},
+                        {"testNodes": [bundle("ShopTests", "CartExtra/testTotal")]}):
+            self.invoke(args, reports + [(0, json.dumps(invalid))], 3)
+        _, failed = self.invoke(args, reports + [(127, '{"name":"error: private label"')], 127)
+        self.assertNotIn("private label", json.dumps(failed))
+        calls, _ = self.invoke(XCODE[:-2] + ["--all"], reports)
+        self.assertEqual(calls[-1][4], "summary")
 
     def test_xcode_wrong_action_missing_bundle_or_conflict_stops(self):
         args = XCODE + ["--split-build"]
@@ -188,11 +232,12 @@ class TestPlanTests(unittest.TestCase):
 
     def test_unknown_scope_rejected_and_preview_never_runs(self):
         for args in (SWIFT[:-2], SWIFT + ["--all"], SWIFT[:-1] + ["checkout"],
-                     SWIFT + ["--focus=another"], XCODE + ["--only", "ShopTests/Other"],
+                     SWIFT + ["--focus=another"], XCODE + ["--only", XCODE[-1]],
+                     XCODE + ["--expect-argument", "OtherTests/run()=3"], XCODE + ["--only", "@list"],
                      XCODE[:-2], XCODE + ["--project", "Shop.xcodeproj"], XCODE[:-1] + ["  "]):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 flow.parse_args(args)
         with patch.object(flow, "run_command") as launch, contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(flow.main(XCODE + ["--dry-run"]), 0)
             launch.assert_not_called()
-            self.assertEqual(len(json.loads(output.getvalue())), 2)
+            self.assertEqual(len(json.loads(output.getvalue())), 3)

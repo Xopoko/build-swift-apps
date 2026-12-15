@@ -17,66 +17,41 @@ the signed product separately.
 
 ## Preconditions
 
-Auth is configured (`asc auth login` or `ASC_*` env vars), bundle id/platform are known, and certificate creation has a CSR or will use `--generate-csr`.
+For local inspection use the available product and profiles. For portal
+changes verify the account and platform. For certificate creation choose
+an existing CSR or `--generate-csr`. Set `PRIVATE_SIGNING_DIR` to a private
+working directory before any file operation. Use only the requested steps.
 
 ## Workflow
 
 1. Bundle ID:
-   - `asc bundle-ids list --paginate`
+   - `asc bundle-ids list --identifier "com.example.app" --paginate`
+   - Match the exact identifier. Extensions can also appear. Use the
+     matching resource ID for `--bundle` below.
    - `asc bundle-ids create --identifier "com.example.app" --name "Example" --platform IOS`
 2. Capabilities:
    - `asc bundle-ids capabilities list --bundle "BUNDLE_ID"`
    - `asc bundle-ids capabilities add --bundle "BUNDLE_ID" --capability ICLOUD`
-   - use `--settings '[{"key":"ICLOUD_VERSION","options":[{"key":"XCODE_13","enabled":true}]}]'` when required
+   - Check allowed setting and option keys for the actual capability.
+     The CLI can pass unknown values through `--settings`. Read back
+     the result before generating a profile.
 3. Certificate:
    - `asc certificates list --paginate`
-   - `asc certificates create --certificate-type DISTRIBUTION --csr "$PRIVATE_SIGNING_DIR/cert.csr"`
-   - `asc certificates create --certificate-type DISTRIBUTION --generate-csr --key-out "$PRIVATE_SIGNING_DIR/dist.key" --csr-out "$PRIVATE_SIGNING_DIR/dist.csr"`
+   - `asc certificates create --certificate-type DISTRIBUTION --csr "${PRIVATE_SIGNING_DIR:?}/cert.csr"`
+   - `asc certificates create --certificate-type DISTRIBUTION --generate-csr --key-out "${PRIVATE_SIGNING_DIR:?}/dist.key" --csr-out "${PRIVATE_SIGNING_DIR:?}/dist.csr"`
 4. Profile:
    - `asc profiles create --name "AppStore Profile" --profile-type IOS_APP_STORE --bundle "BUNDLE_ID" --certificate "CERT_ID"`
-   - development/ad-hoc also pass `--device "DEVICE_ID"`
+   - For development or Ad Hoc, match each UDID to its enabled device
+     resource and pass its ID with `--device "DEVICE_ID"`.
 5. Download, inspect, install:
-   - `asc profiles download --id "PROFILE_ID" --output "$PRIVATE_SIGNING_DIR/AppStore.mobileprovision"`
+   - `asc profiles download --id "PROFILE_ID" --output "${PRIVATE_SIGNING_DIR:?}/AppStore.mobileprovision"`
    - `asc profiles inspect --path "$PRIVATE_SIGNING_DIR/AppStore.mobileprovision" --output table`
    - `asc profiles inspect --path "$PRIVATE_SIGNING_DIR/AppStore.mobileprovision" --entitlements --output markdown`
    - `asc profiles local install --path "$PRIVATE_SIGNING_DIR/AppStore.mobileprovision"`
    - `asc profiles local list --output table`
 
-## Rotation
-
-Before revoking or deleting, verify that all dependent apps and CI jobs can
-sign with the replacement. Require approval for each affected ID. The
-following commands are alternatives. Verify the resulting state.
-
-- `asc certificates revoke --id "CERT_ID" --confirm`
-- `asc profiles delete --id "PROFILE_ID" --confirm`
-- `asc profiles local clean --expired --dry-run`
-- `asc profiles local clean --expired --confirm`
-
-## Encrypted Sync
-
-Inspect `asc signing sync push --help` and the
-[signing sync guide](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/website/src/content/docs/commands/signing.mdx).
-Confirm the private destination and exact identity before sending signing
-material. Use protected files or secret injection. Never put passwords on
-the command line. Choose one direction.
-
-```bash
-asc signing sync push \
-  --bundle-id "com.example.app" \
-  --profile-type IOS_APP_STORE \
-  --repo "git@github.com:team/certs.git" \
-  --password-file "$SYNC_PASSWORD_FILE" \
-  --identity "$DISTRIBUTION_P12" \
-  --identity-password-file "$P12_PASSWORD_FILE"
-
-asc signing sync pull \
-  --repo "git@github.com:team/certs.git" \
-  --password-file "$SYNC_PASSWORD_FILE" \
-  --output-dir "$PRIVATE_SIGNING_DIR"
-```
-
-For CI check support for `ASC_SIGNING_SYNC_PASSWORD`. Treat keychain import and profile installation as separate operations. Verify each target and report the certificate fingerprint, profile expiry and any unresolved entitlement mismatch.
+See [rotation and encrypted sync](references/rotation-and-sync.md) only for
+requested certificate replacement, cleanup or transfer of signing material.
 
 ## Ad Hoc device coverage
 
@@ -92,4 +67,5 @@ Report counts and gaps without identifiers.
 
 ## Notes
 
-Check `--help` for enum values. Use `--paginate` for large accounts. `--certificate` accepts comma-separated IDs. Device management uses `asc devices` with UDID. Local profile commands operate on disk, not ASC API resources.
+Check `--help` for enum values. `--certificate` accepts comma-separated IDs.
+Local profile commands operate on disk.

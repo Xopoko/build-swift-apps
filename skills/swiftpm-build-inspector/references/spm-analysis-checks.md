@@ -1,5 +1,37 @@
 # SwiftPM build checks
 
+## Check library source compatibility
+
+In a trusted package, set `BASELINE` to the supported release tag or commit
+available locally. Check [SwiftPM's comparison command](https://docs.swift.org/latest/documentation/packagemanagerdocs/packagediagnoseapibreakingchange/)
+on the selected toolchain. The comparison builds code from both revisions.
+
+```bash
+swift package diagnose-api-breaking-changes --help
+swift package diagnose-api-breaking-changes "$BASELINE"
+```
+
+Confirm the expected library modules were compared. Use `--products` or
+`--targets` to narrow the check deliberately. Record any allowlist. A failed
+baseline build leaves compatibility unknown.
+
+Build the **same client source** against the release first, then the
+candidate. Change only the library revision, use separate scratch paths
+and match the client's compiler, language mode, SDK, traits and other pins.
+Run its tests too. An API comparison can miss overload resolution changes.
+For example, start with the first declaration and then add the second.
+
+```swift
+public func decode(_ value: Int?) {}
+public func decode(_ value: String?) {}
+```
+
+An existing client that imports the library and calls `decode(nil)`
+now fails with an ambiguous call, even though the original API remains.
+Try a distinct argument label on the new overload and rebuild that same
+client. Casting `nil` in the client would conceal the source break.
+Report runtime behavior and binary compatibility only if tested separately.
+
 ## Separate build engines
 
 SwiftPM 6.3 previewed Swift Build. In SwiftPM 6.4 it became the default.

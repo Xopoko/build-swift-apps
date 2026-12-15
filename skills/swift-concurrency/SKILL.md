@@ -19,6 +19,9 @@ For a runtime race, reproduce the interleaving with a focused test.
 - **Migration.** Work one module at a time. In Swift 5 mode, enable complete
   checking to surface warnings before switching modes. Swift 6 mode enforces
   complete checking. Rebuild consumers when a public signature changes.
+- **Runtime isolation failure.** If a Swift 6 client builds but traps
+  when a [legacy callback](references/legacy-callbacks.md) fires, inspect
+  the delivery executor and the isolation inferred at registration.
 - **Sending risks a data race.** Check aliases, captures and later uses.
   Share a Sendable snapshot, keep mutation with one synchronized owner or
   transfer a disconnected value using `sending` if the sender can give it up.

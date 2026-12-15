@@ -14,17 +14,21 @@ Use `appstore-metadata-sync` for canonical JSON field edits that are not transla
 
 ## Workflow
 
-1. Confirm current `asc localizations` flags, then resolve app, version, and app-info IDs deterministically.
-2. Download source and existing localizations; if download is unavailable, inspect with `asc localizations list`.
-3. Translate one target locale at a time from the source locale. Preserve formatting and meaning; do not translate from memory.
-4. Adapt keywords for native App Store search behavior instead of literal translation.
-5. For `.strings`, use `asc localizations upload --dry-run` for the matching version or app-info record. It checks the file syntax, supported fields, and field limits. For canonical JSON, use `asc metadata validate` and follow `appstore-metadata-sync` for push.
-6. If the CLI or required authentication is unavailable, translate from supplied source files and report which locales could be translated and what still needs validation or upload.
-7. Review the diff before applying approved changes, then verify with the matching `asc localizations list` command.
+1. Identify the source locale, target locales and existing translations.
+   For a requested live comparison [resolve the IDs](../appstore-connect-cli/references/resolve-ids.md)
+   and download the selected records or inspect `asc localizations list`.
+2. Translate from the actual source. Preserve formatting and adapt search
+   terms to each locale. Check [field limits](../appstore-aso-auditor/references/aso_rules.md)
+   independently, especially the UTF-8 keyword budget.
+3. Return the drafts or local diff and any coverage gaps. For canonical
+   JSON follow [metadata validation](../appstore-metadata-sync/SKILL.md).
+4. For a requested `.strings` upload, use `asc localizations upload --dry-run`
+   for the matching version or app-info record. Compare with the live values,
+   apply only the authorized diff and verify with `asc localizations list`.
 
 ## Translation Rules
 
-Match existing localized voice and preserve brand names, URLs and product claims. Check UTF-8 byte length for keywords. Omit What's New on a first release.
+Match existing localized voice and preserve brand names, URLs and product claims. Omit What's New on a first release.
 
 ## References
 

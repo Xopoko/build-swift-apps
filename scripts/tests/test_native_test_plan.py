@@ -113,20 +113,33 @@ struct ModernTests {
                 self.assertEqual(receipts[0]["status"], "unknown")
 
     def test_xcode_split_build_test_and_result_bundle(self):
-        if not shutil.which("xcodebuild") or not shutil.which("xcrun") or subprocess.run(
-            ["xcrun", "xcresulttool", "help", "get", "test-results", "summary"],
-            capture_output=True, timeout=15,
-        ).returncode:
-            self.skipTest("Xcode with test result summaries required")
+        if not shutil.which("xcodebuild") or not shutil.which("xcrun"):
+            self.skipTest("Xcode required")
+        for kind in ("summary", "tests"):
+            if subprocess.run(["xcrun", "xcresulttool", "help", "get", "test-results", kind],
+                              capture_output=True, timeout=15).returncode:
+                self.skipTest(f"xcresulttool get test-results {kind} required")
+        selected = ["--only", "SampleTests/LegacyTests/testOne"]
+        if self.swift >= (6, 0):
+            (self.package / "Tests/SampleTests/Modern.swift").write_text("""import Testing
+
+struct Checks {
+    @Test("Boundary", arguments: [1, 2]) func lower(value: Int) { #expect(value > 0) }
+}
+""", encoding="utf-8")
+            method = "SampleTests/Checks/lower(value:)"
+            selected += ["--only", method, "--expect-argument", method + "=2"]
         steps, receipts = self.invoke(
             "xcode", "--scheme", "Sample", "--destination", "platform=macOS",
-            "--only", "SampleTests/LegacyTests/testOne", "--derived-data", str(self.root / "DD"),
+            *selected, "--derived-data", str(self.root / "DD"),
             "--split-build",
         )
-        self.assertEqual(len(steps), 3)
+        self.assertEqual(len(steps), 4)
         self.assertIn("build-for-testing", steps[0]["argv"])
         self.assertIn("test-without-building", steps[1]["argv"])
         self.assertIn("xcresulttool", steps[2]["argv"])
-        summary = json.loads(Path(receipts[-1]["log"]).read_text(encoding="utf-8"))
-        self.assertEqual(summary["passedTests"], 1)
+        expected = selected.count("--only")
+        self.assertEqual(receipts[-1]["verified"], expected)
+        summary = json.loads(Path(receipts[2]["log"]).read_text(encoding="utf-8"))
+        self.assertEqual(summary["passedTests"], expected)
         self.assertEqual(summary["failedTests"], 0)

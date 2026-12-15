@@ -13,15 +13,16 @@ for current requirements.
 | What's New | 4,000 characters for updates, absent on first release |
 | Promotional text | 170 characters |
 
-Use `len(value.encode("utf-8"))` in Python to check keyword bytes. The word
-`cafe` is four bytes. A word with four two-byte letters takes eight bytes.
-Do not truncate by bytes or split a grapheme. Verify the proposed value in
-the target locale.
+Check `len(value.encode("utf-8"))` in Python on the decoded keyword string.
+A field of 51 two-byte letters exceeds the limit even when CLI validation
+passes. Keep whole graphemes. Check each comma-separated term against
+Apple's greater-than-two-character rule and exclude names of other apps
+and companies.
 
 ## Editorial signals
 
-- Flag redundant terms, spaces after commas, invalid separators, irrelevant
-  company or competitor names and repeated terms already in the app name.
+- Flag redundant terms, spaces after commas, invalid separators and repeated
+  terms already in the app or company name.
   Show what would be lost and how much space a revision saves.
 - Check whether a shorter subtitle is already clear. Filling every byte is
   optional. Use accurate local terms and assess description coverage as

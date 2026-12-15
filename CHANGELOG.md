@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.3
+
+- Verify selected Xcode tests against executed cases in the result bundle.
+  Repeat `--only` for multiple selectors and use `--expect-argument` for
+  specific parameter labels. Incomplete selections return status `unknown`.
+- Exercise Swift 5 callback delivery to a Swift 6 client and source
+  compatibility after a Swift package adds an overload. Clarify Xcode
+  project format support, build comparisons and Foundation Models sessions.
+- Compare UI changes in matching states and check document moves and undo.
+  Keep project creation, signing maintenance and distribution examples
+  available on demand.
+- Validate more privacy manifest errors, add both iPhone Duo screenshot
+  sizes and separate local release checks, review replies and submissions.
+
 ## 0.13.2
 
 - Shorten App Intents, SwiftUI refactoring and performance, and Simulator

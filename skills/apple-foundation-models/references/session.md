@@ -29,6 +29,13 @@ func suggestLabel(note: String, locale: Locale) async throws -> SuggestedLabel? 
 }
 ```
 
+- **Overlapping requests.** Use `session.isResponding` to disable repeated
+  UI submissions. Serialize all entry points through one owner. An actor
+  method can reenter while awaiting a response. After cancelling, wait for
+  the previous request to finish before reusing the session. Test two rapid
+  submissions. On iOS and macOS 27 check
+  [`LanguageModelSession.Error.concurrentRequests`](https://developer.apple.com/documentation/foundationmodels/languagemodelsession/error/concurrentrequests).
+  The older `GenerationError.concurrentRequests(_:)` carries a context.
 - **Streaming.** Iterate `session.streamResponse(to:)` with `for try await`.
   Each snapshot can replace the prior content. Appending every snapshot
   duplicates text. For guided output render only available partial fields.

@@ -1,142 +1,23 @@
-# Common code smells and remediation patterns
+# SwiftUI performance review
 
-## Intent
+Start with the affected path and the data it renders. For row identity,
+view structure, environment and observation rules see the relevant
+[Apple SwiftUI specialist](../../../shared/apple-skills.md). Without a
+recording, describe the suspected cost and how to measure it.
 
-Use this reference during code-first review to map visible SwiftUI patterns to likely runtime costs and safer remediation guidance.
+| Suspected cause | What to check |
+| --- | --- |
+| Repeated sorting or filtering | Count work per update. Moving it into a computed property can repeat it on every access. Cache only across unchanged data and sort or filter inputs. |
+| Formatting in a view body | Check formatter construction in the call tree. Try a value-style format and verify locale, unit and precision changes. |
+| Main-actor image work | Find the decode or resize in the stack. Downsample to the displayed size and verify where the work runs. |
+| Frequent updates across unrelated rows | Trace which observation or environment reads trigger updates. Narrow inputs and verify both an edited row and an untouched row. |
+| Lost state during a refresh | Check for changing IDs and conditional replacement of a subtree. Verify [state and focus](../../../shared/swiftui/verification.md) after reordering. |
+| Layout feedback | Check whether a size change writes state that triggers another layout. Publish only the value the view needs. |
 
-## High-priority smells
+For CPU work inspect the [callee's isolation](../../swift-concurrency/references/isolation.md).
+An inherited main-actor task or caller-isolated async function can still
+block rendering. Use `equatable()` only if equality covers every relevant
+input and costs less than the work skipped.
 
-### Expensive formatters in `body`
-
-```swift
-var body: some View {
-    let measure = MeasurementFormatter()
-    Text(measure.string(from: .init(value: meters, unit: UnitLength.meters)))
-}
-```
-
-Prefer a value-style format where available. If a custom formatter is required,
-keep its mutable state isolated and invalidate cached results for locale,
-unit or precision changes.
-
-```swift
-Text(Measurement(value: meters, unit: UnitLength.meters),
-     format: .measurement(width: .abbreviated))
-```
-
-### Heavy computed properties
-
-```swift
-var filtered: [Item] {
-    items.filter { $0.isEnabled }
-}
-```
-
-Prefer deriving this once per meaningful input change in a model/helper, or store derived view-owned state only when the view truly owns the transformation lifecycle.
-
-### Sorting or filtering inside `body`
-
-```swift
-List {
-    ForEach(items.sorted(by: sortRule)) { item in
-        Row(item)
-    }
-}
-```
-
-Sort when the input collection or ordering changes. Moving the same sort to
-a computed property still repeats it for every body evaluation.
-
-### Inline filtering inside `ForEach`
-
-```swift
-ForEach(items.filter { $0.isEnabled }) { item in
-    Row(item)
-}
-```
-
-Prefer a prefiltered collection with stable identity.
-
-### Unstable identity
-
-```swift
-ForEach(items, id: \.self) { item in
-    Row(item)
-}
-```
-
-Use `id: \.self` only for unique, stable values. Mutable or duplicate values need stable domain identifiers, especially when rows can move.
-
-### Top-level conditional view swapping
-
-```swift
-var content: some View {
-    if isEditing {
-        editingView
-    } else {
-        readOnlyView
-    }
-}
-```
-
-Prefer one stable base view and localize conditions to sections or modifiers. This reduces root identity churn and makes diffing cheaper.
-
-### Image decoding on the main thread
-
-```swift
-Image(uiImage: UIImage(data: data)!)
-```
-
-Prefer decode and downsample work off the main thread, then store the processed image.
-
-## Observation fan-out
-
-### Broad `@Observable` reads on iOS 17+
-
-```swift
-@Observable final class Model {
-    var items: [Item] = []
-}
-
-var body: some View {
-    Row(isFavorite: model.items.contains(item))
-}
-```
-
-If many views read the same broad collection or root model, small changes can fan out into wide invalidation. Prefer narrower derived inputs, smaller observable surfaces, or per-item state closer to the leaf views.
-
-### Broad `ObservableObject` reads on iOS 16 and earlier
-
-```swift
-final class Model: ObservableObject {
-    @Published var items: [Item] = []
-}
-```
-
-The same warning applies to legacy observation. Avoid having many descendants observe a large shared object when they only need one derived field.
-
-## Remediation notes
-
-### `@State` is not a generic cache
-
-Use `@State` for view-owned state and derived values that intentionally belong to the view lifecycle. Do not move arbitrary expensive computation into `@State` unless you also define when and why it updates.
-
-Precompute in the model or store, or cache a value with an explicit
-invalidation key. For measured CPU work, check the
-[callee's isolation](../../swift-concurrency/references/isolation.md).
-An inherited main-actor task or a caller-isolated async function can
-still block rendering. Confirm the new execution context in a trace.
-
-### `equatable()` is conditional guidance
-
-Use `equatable()` only when:
-- equality is cheaper than recomputing the subtree, and
-- the view inputs are value-semantic and stable enough for meaningful equality checks
-
-Do not apply `equatable()` as a blanket fix for all redraws.
-
-## Triage
-
-Prioritize findings that overlap the measured interaction and explain the
-largest cost. Verify that narrowing observation still updates the visible
-state, and check cache invalidation when inputs or the locale change.
+Repeat the original action and [compare the relevant tracks](understanding-improving-swiftui-performance.md).
+Check for stale results after a data or environment change.

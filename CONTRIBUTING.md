@@ -75,6 +75,20 @@ These observations motivate checks for the installed version.
 
 ## Change a skill
 
+Keep the scope specific to Swift and Apple development. Identify a missed
+capability and the outcome it changes. Check current Apple or Swift sources,
+the active SDK and any overlapping Xcode skill. Prefer a short reference
+or a deterministic check when an existing route already owns the outcome.
+Keep alternative workflows open where the choice is project-specific.
+
+For a version-sensitive claim, reproduce the behavior on an isolated example
+and include a counterexample or limitation. Record the environment. For
+behavioral comparisons, try the same tasks without the plugin, with the
+current package and with the proposed change. Include a case where the
+advice would be unnecessary. Check the output independently, including
+wrong actions, missed cases and cost. Separate discovery from explicit
+invocation. Recheck the benefit after toolchain or model changes.
+
 Keep each skill focused on one job. Link to shared material in
 [`shared/`](shared/) and keep examples reusable. When adding, renaming, or removing
 a skill, update the catalog and affected agent manifests together. For a new

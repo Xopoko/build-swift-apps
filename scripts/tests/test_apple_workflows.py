@@ -78,7 +78,7 @@ class AppleWorkflows(unittest.TestCase):
     def test_project_guide_and_real_branch_format(self):
         if subprocess.run(["xcrun", "xcodeproj", "help", "init"], capture_output=True).returncode:
             self.skipTest("Requires Xcode's project creation CLI")
-        guide = (SKILLS / "xcode-project-editor/SKILL.md").read_text(encoding="utf-8")
+        guide = (SKILLS / "xcode-project-editor/references/creation.md").read_text(encoding="utf-8")
         commands = guide.split("```bash\n")[1].split("```")[0]
         self.assertIn("** BUILD SUCCEEDED **", self.invoke(
             "/bin/bash", "-c", commands.strip() + " -derivedDataPath ./Build CODE_SIGNING_ALLOWED=NO"))
@@ -183,3 +183,12 @@ for (index, path) in CommandLine.arguments.dropFirst().enumerated() {
         plan["panels"][0]["caption"] = "Example"
         (workspace / imported["assets"][1]["output"]).unlink()
         self.assertEqual(studio("status")["stale"], [2])
+
+        plan["panels"] = [dict(source="sources/1.png", caption="Inbox")]
+        for device, size in (("duo-outer", (1398, 2034)), ("duo-inner", (2007, 2853))):
+            plan["device"] = device
+            self.assertEqual(studio("status")["stale"], [1])
+            output = workspace / studio("compose")["assets"][0]["output"]
+            self.assertEqual(struct.unpack(">IIBB", output.read_bytes()[16:26]), (*size, 8, 2))
+        plan["device"] = "duo-outer"
+        self.assertFalse(studio("status")["stale"])

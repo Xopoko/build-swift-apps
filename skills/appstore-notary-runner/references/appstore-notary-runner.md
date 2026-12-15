@@ -52,12 +52,19 @@ artifact="$out/YourAppExport/YourApp.zip"
 ditto -c -k --keepParent "$app" "$artifact"
 ```
 
-For DMG distribution, build the final disk image before submission:
+For DMG distribution, stage the intact bundle in a fresh directory. When
+`diskutil image create from --help` is available, use the following path.
 
 ```bash
 artifact="$out/YourApp.dmg"
-hdiutil create -volname "YourApp" -srcfolder "$app" -format UDZO "$artifact"
+stage="$(mktemp -d)" || exit 1
+ditto "$app" "$stage/YourApp.app" &&
+  diskutil image create from --format UDZO --volumeName "YourApp" "$stage" "$artifact"
 ```
+
+On older systems replace the last command with
+`hdiutil create -volname "YourApp" -srcfolder "$stage" -format UDZO "$artifact"`.
+Check that the image contains the app at its root before signing and submitting.
 
 For an unsigned flat installer, use a separate Developer ID Installer certificate:
 

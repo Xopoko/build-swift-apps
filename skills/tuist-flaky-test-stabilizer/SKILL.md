@@ -11,7 +11,8 @@ Without access, use supplied results or local runs.
 
 ## Compare runs
 
-Resolve `CASE_ID` from the Tuist case URL, UUID or module-qualified name.
+Set `CASE_ID` to the UUID or `Module/Suite/TestCase` (`Module/TestCase`
+for a case without a suite). Extract the ID from a case URL if needed.
 Use the [case run history](https://tuist.dev/en/docs/cli/test/case/run/list)
 to identify both passing and failing examples. Select `RUN_ID` from a
 specific case run, distinct from the test session ID.
@@ -22,6 +23,8 @@ tuist test case run list "$CASE_ID" --json
 tuist test case run show "$RUN_ID" --json
 ```
 
+Both lists are paginated. Use `--page` and `--page-size` to cover the
+comparison window and check for repeated IDs across pages.
 Compare revision, runner, plan, parallelism and failure location. Check
 retry sequences and crashes. A filter such as `--flaky` selects a subset,
 so use the reported rate and sample size or a complete comparable window.

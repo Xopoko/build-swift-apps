@@ -253,10 +253,10 @@ check_profile() {
       check_swift_compilers
       check_xcrun_tool xcodeproj optional "Use Xcode with the project CLI or edit in the IDE."
       check_xcrun_tool xcprojformatter optional "Use a supporting Xcode for JSON formatting."
-      if swift_plugin_has_test_summary; then
-        result_ok "xcresulttool" "Test result summaries available"
+      if swift_plugin_has_test_results; then
+        result_ok "xcresulttool" "Test summaries and case results available"
       else
-        result_missing optional "xcresulttool" "Select Xcode with 'get test-results summary' for guarded Xcode tests."
+        result_missing optional "xcresulttool" "Select Xcode with test summaries and case results for guarded Xcode tests."
       fi
       check_command git required "Install Xcode Command Line Tools or Homebrew git."
       check_python_runtime

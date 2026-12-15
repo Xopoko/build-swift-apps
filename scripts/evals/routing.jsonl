@@ -150,3 +150,6 @@
 {"id":"150","task":"The shared App Intent runs in our widget process, but the iOS app loses the requested destination on cold launch.","skill":"ios-intents-architect"}
 {"id":"151","task":"Review this single iPhone screen on Duo at two sizes. Do not migrate scenes or edit other screens.","skill":"ios-swiftui-architect"}
 {"id":"152","task":"Split this SwiftUI editor view and preserve the draft and focus through a parent refresh.","skill":"swiftui-view-architect"}
+{"id":"153","task":"Can current clients still build after adding a public overload to this Swift package? Compare against the last tag.","skill":"swiftpm-build-inspector"}
+{"id":"154","task":"Both .xcresult bundles passed. Did the same Swift Testing arguments run, and did the measured operation get faster?","skill":"swift-testing"}
+{"id":"155","task":"A Swift 6 client compiles cleanly but traps on isolation when a legacy library invokes its callback. Find the boundary.","skill":"swift-concurrency"}

@@ -4,16 +4,18 @@ Use this reference before submitting an app or responding to App Review.
 
 ## App Metadata Checklist
 
-Verify these fields in App Store Connect:
+Verify applicable [app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)
+and [version fields](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)
+for the selected platform and locales.
 
 - App name and subtitle
 - Bundle ID and SKU
-- Primary and secondary category
+- Primary category and optional secondary category
 - Age rating
 - Copyright
 - Description
 - Keywords
-- Support URL
+- Support URL with a working contact method
 - Privacy Policy URL
 - Marketing URL if used
 - Release type, phased release, and manual/automatic release choice
@@ -25,7 +27,9 @@ Verify these fields in App Store Connect:
 
 ## Privacy Policy
 
-A Privacy Policy URL is required for App Store submission. It must be functional, public, and relevant to the app being submitted.
+Check the public privacy policy URL and access from within the app against
+[Guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage).
+For tvOS also verify the Apple TV privacy policy text field.
 
 It should cover:
 
@@ -87,7 +91,9 @@ The App Privacy answers must match the app and SDKs:
 - Whether data is collected by third-party SDKs.
 - Whether IDFA is used.
 
-If the API cannot set or verify all privacy answers, use App Store Connect web UI and record the final answers in the handoff.
+If the API lacks evidence, check published answers in an authorized
+App Store Connect session or mark them unverified. Updating or publishing
+declarations is a separate action.
 
 ## Encryption
 
@@ -127,7 +133,9 @@ Write review notes that reduce reviewer friction:
 
 - Explain whether login is required.
 - Explain demo/trial behavior and how to reach paid screens.
-- Provide test credentials only if needed.
+- Use the dedicated sign-in fields for a required, nonexpiring demo
+  account. Keep credentials out of shared reports. App Review Notes
+  have a 4,000-byte budget.
 - Mention hardware, microphone, network, or real-time backend requirements if they affect testing.
 - Avoid marketing copy; be operational.
 

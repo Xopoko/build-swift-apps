@@ -22,4 +22,5 @@ and price point IDs. Use `asc pricing territories list --paginate` as needed.
 
 ## References
 
-- `references/appstore-pricing-planner.md` for detailed subscription setup, IAP setup, CSV import, manual override, availability, and schedule commands.
+- [Pricing commands](references/appstore-pricing-planner.md) for CSV imports,
+  manual overrides, availability, schedules and setup side effects.

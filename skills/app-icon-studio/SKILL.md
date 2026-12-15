@@ -17,16 +17,16 @@ and asset compiler messages in `GetBuildLog` before regenerating assets.
 ## Preserve the project's format
 
 - **Icon Composer.** Inspect the existing `.icon` document and its source
-  layers. Preserve layer order, materials and appearances. Preview light,
-  dark and tinted variants where supported. Confirm the icon name and
+  layers. Preserve layer order, materials and appearances. Preview default,
+  dark, clear and tinted variants where supported. Confirm the icon name and
   target membership in Xcode. Follow [Apple's Icon Composer guide](https://developer.apple.com/documentation/xcode/creating-your-app-icon-using-icon-composer).
 - **Asset catalog.** Inspect `Contents.json`, appearance variants and
   `ASSETCATALOG_COMPILER_APPICON_NAME`. Update the intended slots in place.
   Preserve single-size sets, alternative icons and other platform entries.
   For a new multi-size set use [the export checklist](references/app-icon-checklist.md#project-replacement-procedure).
 - **Manually bundled Mac app.** Verify that the configured `CFBundleIconFile`
-  or `CFBundleIconName` resolves to the shipped resource. Rebuild the bundle
-  after installation.
+  or `CFBundleIconName` resolves to the shipped resource. Include the icon
+  in the build before signing the bundle.
 
 The macOS helper `scripts/generate_appiconset.py` exports flat PNG catalogs
 or an ICNS file. Stage output in a temporary directory. Its `--replace`
@@ -34,7 +34,7 @@ option replaces an entire set and discards ungenerated variants.
 For a conventional iOS base icon use square opaque 1024 px artwork without
 a baked mask. Keep source layers separate for Icon Composer.
 
-Check small-size recognition on light and dark backgrounds with
-`scripts/preview_icon_readability.py`. For integration work, build the
+Use `scripts/preview_icon_readability.py` for an approximate small-size
+check on light and dark backgrounds. For integration work, build the
 affected target and inspect the resulting app and displayed icon. Distinguish
 a cached previous icon from missing assets before proposing a device reinstall.

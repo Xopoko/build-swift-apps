@@ -1,19 +1,14 @@
 # App Store Pricing Planner Command Reference
 
-The setup examples create products and configure pricing. Use them only
-for authorized product creation. Skip setup for existing products.
+Use pricing commands for existing products. For authorized creation,
+inspect `asc subscriptions setup --help` or `asc iap setup --help` first.
+Setup can also write availability, pricing and review media. Subscription
+setup can fail final verification after creating resources. Check the
+returned IDs and read back each resource before continuing. Use
+[version-scoped localization](../../appstore-subscription-localizer/SKILL.md)
+in place of the deprecated subscription setup localization flags.
 
 ## Subscriptions
-
-New product setup:
-
-```bash
-asc subscriptions setup --app "APP_ID" --group-reference-name "Pro" \
-  --reference-name "Pro Monthly" --product-id "com.example.pro.monthly" \
-  --subscription-period ONE_MONTH --locale "en-US" --display-name "Pro Monthly" \
-  --description "Unlock everything" --price "9.99" --price-territory "USA" \
-  --territories "USA,CAN,GBR" --output json
-```
 
 Inspect first:
 
@@ -52,15 +47,6 @@ including any removals, and check `asc subscriptions pricing availability edit -
 for billing-mode flags and confirmation.
 
 ## IAP
-
-New product setup:
-
-```bash
-asc iap setup --app "APP_ID" --type NON_CONSUMABLE \
-  --reference-name "Pro Lifetime" --product-id "com.example.pro.lifetime" \
-  --locale "en-US" --display-name "Pro Lifetime" --description "Unlock everything" \
-  --price "9.99" --base-territory "USA" --output json
-```
 
 Inspect existing IAP prices and schedules before a change.
 

@@ -17,7 +17,7 @@ const literal = value => typeof value === 'string' && value.trim() && !value.inc
 
 function validate({cwd, steps, receipts}) {
   assert(literal(cwd));
-  assert(Array.isArray(steps) && [2, 3].includes(steps.length));
+  assert(Array.isArray(steps) && [2, 3, 4].includes(steps.length));
   assert(Array.isArray(receipts) && receipts.length >= 1 && receipts.length <= steps.length);
   assert.equal(new Set(steps.map(step => step.id)).size, steps.length);
   for (const [i, step] of steps.entries()) {
@@ -40,7 +40,7 @@ async function replay(ExecutableSubdag, trace) {
   const {cwd, steps, receipts} = trace;
   const args = steps.map(({argv}) => ({argv, cwd}));
   const candidates = steps.slice(1).map(({requires}, i) => ({
-    candidate_id: 'AB'[i], predecessor_id: i ? 'A' : 'root',
+    candidate_id: 'ABC'[i], predecessor_id: i ? 'ABC'[i - 1] : 'root',
     tool: tool.name, arguments: args[i + 1], dependency_ids: [],
     guard: {return_code: 0, stdout_equals: requires.status},
     required_receipt_fields: ['return_code', 'stdout'],

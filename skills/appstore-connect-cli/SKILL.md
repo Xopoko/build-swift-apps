@@ -35,8 +35,9 @@ A lookup ends with IDs and their evidence.
   requests. This does not sandbox local scripts or authorize data access.
 - Separate read examples from live writes. Check the installed help for confirmation flags.
 - Use `--paginate` only when all pages are needed.
-- Output defaults are TTY-aware: table interactively, JSON when piped/non-interactive.
-- Use `--output table`/`markdown` for humans; `--pretty` only with JSON.
+- For list and view commands request `--output json` when available.
+  For downloads and exports check the flag type. `--output` can be a file
+  path, with `--output-format` controlling the receipt.
 
 Examples:
 
@@ -47,7 +48,10 @@ asc versions view --version-id "VERSION_ID"
 
 ## Auth
 
-Prefer the configured profile. Only run `asc auth login` for requested
+Check the active credential source. A bearer token or token command can
+override a named profile. `asc auth status --validate` can check every
+stored credential over the network. Use a narrow authorized read for a
+single target. Only run `asc auth login` for requested
 setup. Use a protected private key file and check `--key-type` for team,
 individual or enterprise keys. For CI, use secret injection and check
 `ASC_KEY_ID`, `ASC_ISSUER_ID` where applicable and `ASC_PRIVATE_KEY_PATH`

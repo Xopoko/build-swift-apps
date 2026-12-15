@@ -11,6 +11,10 @@ current store requirements. Offline, report any unverified requirements.
 ## Workflow
 
 1. Match the app's supported families and orientations to [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/).
+   Check the submission date and build SDK separately from the deployment
+   target. Apple lists an April 2027 requirement for iPhone Duo screenshots
+   with the iOS 27.1 SDK or later. Recheck the effective date before
+   treating missing Duo assets as a blocker.
 2. Run `sips -g format -g pixelWidth -g pixelHeight -g hasAlpha -g space "$FILE"`
    on each file. Compare the dimensions, format, color space and alpha with the
    intended slot. For an existing `asc` pipeline also check the device type

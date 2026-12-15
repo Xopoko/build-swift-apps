@@ -1,11 +1,15 @@
 ---
 name: swiftpm-build-inspector
-description: Investigate SwiftPM build overhead, Swift Build regressions, package traits, version pins, plugins, macros and duplicate modules.
+description: Check Swift package API compatibility or investigate SwiftPM build overhead, Swift Build regressions, traits, version pins, plugins, macros and duplicate modules.
 ---
 
 # SwiftPM Build Inspector
 
-Start with the command that regressed and the
+For [library source compatibility](references/spm-analysis-checks.md#check-library-source-compatibility)
+compare the API against a release and rebuild an unchanged client against
+both revisions. Report the API diagnostics and client result separately.
+
+For performance, start with the command that regressed and the
 [toolchain and target settings](../../shared/swift-toolchain.md).
 Keep SwiftPM CLI and Xcode measurements separate. Identify checkout,
 resolution, package planning, plugin work, host compilation, target

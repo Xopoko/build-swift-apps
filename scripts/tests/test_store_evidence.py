@@ -67,6 +67,9 @@ class ProductAudit(LocalEvidence):
     def test_malformed_nested_manifest(self):
         sdk = "Frameworks/Sample.framework/Resources.bundle/" + PRIVACY
         for data in ({"NSPrivacyTracking": True}, {"NSPrivacyTrackingDomains": ["example.org"]},
+                     {"NSPrivacyTracking": True, "NSPrivacyTrackingDomains": ["example.org/"]},
+                     {"NSPrivacyTracking": True, "NSPrivacyTrackingDomains": ["example.org?sensitive-example"]},
+                     {"NSPrivacyAccessedAPITypes": []},
                      {"NSPrivacyAccessedAPITypes": [{}]}, {"NSPrivacyCollectedDataTypes": "bad"},
                      {"NSPrivacyCollectedDataTypes": [{"NSPrivacyCollectedDataType": "sensitive-example"}]},
                      {"NSPrivacyAccessedAPITypes": [{"NSPrivacyAccessedAPIType": "x",
@@ -76,6 +79,8 @@ class ProductAudit(LocalEvidence):
                 issues = self.invoke(1, AUDIT, self.ipa)["findings"]
                 self.assertEqual(issues[0]["file"], "product/" + sdk)
                 self.assertEqual(issues[0]["level"], "blocker")
+        self.export({sdk: {"NSPrivacyTracking": True, "NSPrivacyTrackingDomains": ["sub.example.org"]}})
+        self.assertEqual(self.invoke(0, AUDIT, self.ipa)["findings"], [])
 
     def test_source_leads_belong_to_app_not_embedded_sdk(self):
         (self.root / "App.swift").write_text(

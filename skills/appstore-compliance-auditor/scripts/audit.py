@@ -15,7 +15,7 @@ from xml.parsers.expat import ExpatError
 LIMIT = 8 * 1024 * 1024
 APPLE = "https://developer.apple.com/"
 RULES = {
-    "manifest": "documentation/technotes/tn3181-debugging-an-invalid-privacy-manifest",
+    "manifest": "documentation/technotes/tn3181-debugging-invalid-privacy-manifest",
     "tracking": "documentation/technotes/tn3182-adding-privacy-tracking-keys-to-your-privacy-manifest",
     "reasons": "documentation/technotes/tn3183-adding-required-reason-api-entries-to-your-privacy-manifest",
     "sdk": "support/third-party-SDK-requirements/",
@@ -103,12 +103,16 @@ def manifest(data, issue):
     domains = data.get("NSPrivacyTrackingDomains", [])
     if type(tracking) is not bool or not strings(domains) or bool(domains) != tracking:
         issue("blocker", "tracking", "Check tracking flag, string array and declared domains together")
+    elif any("/" in domain or "?" in domain for domain in domains):
+        issue("blocker", "manifest", "NSPrivacyTrackingDomains must contain bare domains without paths or queries")
     categories = set()
     for key in ("NSPrivacyAccessedAPITypes", "NSPrivacyCollectedDataTypes"):
         entries = data.get(key, [])
         if not isinstance(entries, list):
             issue("blocker", "manifest", key + " must be an array")
             continue
+        if key == "NSPrivacyAccessedAPITypes" and key in data and not entries:
+            issue("blocker", "manifest", "Declare the required reason APIs used or omit NSPrivacyAccessedAPITypes")
         field = key[:-1]
         for i, entry in enumerate(entries):
             label = f"{key}[{i}]"

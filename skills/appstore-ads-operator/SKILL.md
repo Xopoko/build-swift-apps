@@ -5,7 +5,10 @@ description: "Manage Apple Ads campaigns, targeting, keywords, creatives and per
 
 # App Store Ads Operator
 
-Apple Ads uses separate credentials. Start with `asc ads auth status`. For reports, verify the org, date range, time zone, currency and pagination. Report incomplete data.
+Use supplied reports offline. For live work Apple Ads uses separate
+credentials. Start with `asc ads auth status` and verify the organization
+and ad account. For reports check date range, time zone, currency and
+pagination. Report incomplete data.
 
 ## Account and access
 

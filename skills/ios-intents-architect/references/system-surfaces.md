@@ -17,3 +17,9 @@ scene and consume the route once when ready.
 Check [execution targets](https://developer.apple.com/documentation/appintents/intentexecutiontargets)
 on iOS 27+ separately from foreground behavior. On older systems confirm
 the app owns app-only work. An extracted shortcut alone proves no invocation.
+
+On iOS 27+, [App Intents Testing](https://developer.apple.com/documentation/appintentstesting/testing-your-app-intents-code)
+can exercise intents and queries from a UI testing bundle. Use the app's
+bundle ID and seed deterministic data in the app. The intent runs outside
+the test process. Verify the actual caller separately for discovery or
+presentation bugs.

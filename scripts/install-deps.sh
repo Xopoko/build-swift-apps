@@ -244,8 +244,8 @@ install_xcode() {
   if contains mcp "${selected_profiles[@]}" && ! xcrun --find mcpbridge >/dev/null 2>&1; then
     echo "Optional Xcode MCP integration needs mcpbridge. Check mcp-server help for session management."
   fi
-  if ! swift_plugin_has_test_summary; then
-    echo "Optional guarded Xcode tests need xcresulttool get test-results summary. Select a supporting Xcode."
+  if ! swift_plugin_has_test_results; then
+    echo "Guarded Xcode selections need xcresulttool test summaries and case results. Select a supporting Xcode."
   fi
   swift_plugin_has_xcode || ok=false
   command -v xcrun >/dev/null 2>&1 || ok=false

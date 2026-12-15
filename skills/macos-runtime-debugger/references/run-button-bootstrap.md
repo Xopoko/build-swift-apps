@@ -1,9 +1,7 @@
 # Reusable macOS Build and Run
 
-Set up a durable loop when the user requests one or when they need repeated
-launches and the project has no suitable entrypoint. Reuse working scripts,
-schemes, products, and run actions. Create or refresh an executable
-`script/build_and_run.sh` when that is the chosen entrypoint.
+For a requested reusable action, point it at the project's working scheme,
+script or product. Add a script only if needed, following project conventions.
 
 Resolve paths relative to the script's project root so the loop can run from
 another working directory. Build the selected Xcode scheme or SwiftPM product
@@ -12,15 +10,9 @@ quit only the previous instance owned by this loop after a successful build.
 Protect unsaved documents and avoid process-name-wide termination. Open a GUI app with
 `/usr/bin/open -n "$app_bundle"`. Run a CLI product directly.
 
-| Mode | Behavior after a successful build |
-| --- | --- |
-| No flag | Launch the fresh bundle or executable. |
-| `--debug` | Debug the selected executable with `lldb`. Preserve the bundle context for GUI apps. |
-| `--logs` | Launch and stream unified logs filtered to the selected process. |
-| `--telemetry` | Launch and stream logs for the app's configured subsystem. |
-| `--verify` | Check that the launched app is running or that a short-lived CLI exited successfully. Match the fresh process to the build's executable path. |
-
-Run the requested mode after setup and report its result.
+Test the requested action. For debugging, preserve the GUI bundle context
+when attaching LLDB. For logs, filter by process or subsystem. Verify the
+fresh process against its executable path or check the CLI exit status.
 
 ## SwiftPM GUI Bundle
 
@@ -46,9 +38,9 @@ Copy any resources the app needs. Launch the bundle with `/usr/bin/open -n`.
 ## Codex Run Action
 
 When requested, update `.codex/environments/environment.toml` after the
-entrypoint works. Point the existing Run action at the chosen script or add
-one if absent. Preserve unrelated setup and actions. For a new file using
-`script/build_and_run.sh`, use this shape.
+entrypoint works. Reuse the existing Run action or add one if absent.
+Preserve unrelated setup and actions. Adapt the example command to the
+project's entrypoint.
 
 ```toml
 version = 1

@@ -8,7 +8,8 @@ description: Expose iOS App Intents, entities and App Shortcuts to Siri, Shortcu
 Start from the requested action, caller, deployment minimum and domain
 service. Pick the [Apple guide](../../shared/apple-skills.md) for the
 question. Use `app-intents-specialist` for queries or discovery and
-`app-intents-whats-new-27` for SDK 26/27 execution modes and schemas.
+`app-intents-whats-new-27` for SDK 26/27 execution modes, schemas and
+App Intents Testing.
 Without those guides or for older targets see [templates](references/code-templates.md).
 
 Trace the [calling surface and process](references/system-surfaces.md).

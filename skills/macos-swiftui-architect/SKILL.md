@@ -6,6 +6,8 @@ description: Design macOS SwiftUI scenes, document apps, commands, settings, men
 # macOS SwiftUI Architect
 
 For document loading, editing, migration or autosave use [SwiftUI documents](../../shared/apple-skills.md#swiftui-documents).
+For editors, check [Save As and undo](references/windowing.md#document-edits-and-save-as)
+on disposable copies.
 For new platform APIs or layout behavior consult the
 [Apple SwiftUI specialists](../../shared/apple-skills.md). Verify
 [resizing](../../shared/swiftui/adaptive.md) on the running app.

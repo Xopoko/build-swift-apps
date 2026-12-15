@@ -257,7 +257,8 @@ Check the Swift compiler in the build log, especially for custom toolchains.
 
 The [guarded test helper](../shared/test-plans.md) runs on the build host
 using Python 3.9+ and the active SwiftPM or Xcode. Its Xcode path also needs
-`xcrun xcresulttool help get test-results summary` to succeed. The core
+`xcrun xcresulttool help get test-results summary` and, for individual
+selections, `xcrun xcresulttool help get test-results tests`. The core
 doctor checks this optional capability. For older Xcode use the project's
 test command and inspect its result bundle directly.
 

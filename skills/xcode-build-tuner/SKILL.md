@@ -26,8 +26,12 @@ Swift compilation can ignore per-file flags.
 - **Packages.** Trace downstream rebuilds and verify module or dependency
   changes against consumers. Preserve intentional pins and review lockfile diffs.
 
-Build and test the affected targets on the Mac, then rerun the original
-benchmark against the same inputs. Use the [comparison helper](../../shared/build-optimization/references/benchmark-artifacts.md#compare-artifacts).
+An override supplied through `--extra-arg` changes the recorded command.
+The [comparison helper](../../shared/build-optimization/references/benchmark-artifacts.md#compare-artifacts)
+rejects that pair. For this experiment compare matching phases manually
+and record the override. After applying the change to the owning file,
+build and test the affected targets on the Mac. Repeat the original
+benchmark without the temporary override and compare the saved samples.
 Report medians and spread, absolute and
 relative changes, tradeoffs across build types and artifact paths. Call out
 noise, regressions and any change that only reduced parallel workload.

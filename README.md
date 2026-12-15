@@ -144,7 +144,8 @@ python3 "$PLUGIN_ROOT/shared/test_plan.py" swiftpm --focus 'CartTests/testTotal'
 ```
 
 [Guarded test runs](shared/test-plans.md) also support Xcode tests and
-result bundle verification. They use the decision reuse approach from
+result bundle verification. For selected tests they check each requested
+identifier in the executed tree. They use the decision reuse approach from
 [HarnessMM](https://github.com/microsoft/HarnessMinusMinus) locally.
 No model API key or additional service is needed.
 
@@ -205,7 +206,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `xcode-build-baseline` | Produce repeatable clean and incremental Xcode build baselines with artifacts. |
 | `xcode-compile-profiler` | Find Swift compile and type-checking hotspots with compiler diagnostics. |
 | `xcode-project-auditor` | Audit security and build settings, schemes, target dependencies and script phases. |
-| `swiftpm-build-inspector` | Analyze Swift Package Manager graph shape, plugins, pins, and module variants. |
+| `swiftpm-build-inspector` | Check package API compatibility with existing clients, dependency graphs, plugins, pins and module variants. |
 | `xcode-build-tuner` | Apply approved build optimizations and re-benchmark to prove impact. |
 
 ### Release, signing, and distribution

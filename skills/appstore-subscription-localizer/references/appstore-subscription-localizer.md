@@ -55,16 +55,6 @@ asc subscriptions groups versions localizations update --id "LOC_ID" --name "New
 asc iap versions localizations update --localization-id "LOC_ID" --name "New Name"
 ```
 
-For full-app coverage: list groups, localize each group, list each group's
-subscriptions, localize each subscription, then localize IAPs.
-
-## Rules
-
-- Never create before listing; duplicate locale creates fail.
-- Skip locales that already exist unless the user asked to update.
-- Reuse a single name across locales only if it is intended to stay invariant.
-- Pass `--description` only when supplied.
-- Use table output for verification, JSON for automation.
-- Process many products sequentially by group for readable output.
-- On per-locale failure, record the locale/error, continue, and report all failures together.
-- Verify with the matching list command after the batch.
+For full-app coverage paginate groups, each group's subscriptions and
+IAPs. Compare results per version and locale. Stop dependent writes on
+an ambiguous parent ID, permission failure or unexpected draft change.

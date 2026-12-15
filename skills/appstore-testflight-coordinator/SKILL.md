@@ -37,7 +37,9 @@ for the exact ID. Require `VALID` and check eligibility for this audience,
 including expiration, export compliance and any required beta review.
 Stop on an unknown or invalid build. Do not silently substitute the latest.
 
-- `asc builds add-groups --build-id "BUILD_ID" --group "GROUP_ID"`
+- Preview with `asc builds add-groups --build-id "BUILD_ID" --group "GROUP_ID" --dry-run`.
+  Remove `--dry-run` for an authorized assignment. Include `--submit --confirm`
+  only for requested external beta review.
 - Remove from group:
   - `asc builds remove-groups --build-id "BUILD_ID" --group "GROUP_ID" --confirm`
 

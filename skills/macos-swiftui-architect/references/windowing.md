@@ -11,6 +11,21 @@ Use this when choosing the top-level scene model for a native macOS app.
 - Use `Settings` for preferences. Do not bury settings inside the main content flow.
 - Use `DocumentGroup` when the app is fundamentally document-driven.
 
+## Document edits and Save As
+
+- Edit a known value in one document. Invoke Undo and Redo in its window,
+  check the value after each action and verify another document is unchanged.
+  Check autosave by reopening without a manual save. SwiftUI's
+  [Document](https://developer.apple.com/documentation/swiftui/updating-your-document-based-app)
+  needs undo registration for autosave. Value-type `FileDocument` edits
+  through the document binding already participate in undo.
+- For relative links, use Save As in a different folder. Preserve the
+  format's rules for rebasing external references or copying bundled assets.
+  With a URL-based [reader or writer](https://developer.apple.com/documentation/swiftui/urldocumentconfiguration),
+  use the operation's URL for I/O. The open document's URL may differ.
+  Close and reopen both files. Verify the linked content in each and
+  confirm a subsequent edit to the copy leaves the original intact.
+
 ## Example: main app plus utility window
 
 Supply the app's own root views. A standalone inspector window needs a
