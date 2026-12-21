@@ -63,26 +63,75 @@ longer needed. Keep interactive runs, debuggers and log streams unwrapped.
 ## Result bundles
 
 Use a fresh `-resultBundlePath` for each run. Inspect an existing bundle
-before rerunning. Choose the smallest relevant query supported by the active
-`xcrun xcresulttool help`. Set `bundle` to the actual path and `test_id` to
-the identifier from the test list.
+before rerunning. For a bundle from a custom runner, CI or a failed run,
+use the [read-only inspector](xcresult_inspect.py) with its exact path.
+It never builds, tests or retries. Readiness comes from the owner, not
+from the path. Pass the PID of the process that writes the bundle, or
+`--finished` once that process has exited.
+
+For the first failing test and its attachments, use **one call** with
+`attachments --first-failure`. Read `summary` and the absolute paths in
+`attachments[].path` before removing the export. For another test use
+its identifier URL or `attachment_test_id`, never the target-prefixed
+display label. A successful export says nothing about a test passing.
+
+```bash
+python3 "$PLUGIN_ROOT/shared/xcresult_inspect.py" summary "$bundle" --owner-pid "$runner_pid"
+python3 "$PLUGIN_ROOT/shared/xcresult_inspect.py" attachments "$bundle" --finished --first-failure
+python3 "$PLUGIN_ROOT/shared/xcresult_inspect.py" compare "$bundle" --baseline "$before" --finished
+python3 "$PLUGIN_ROOT/shared/xcresult_inspect.py" attachments "$bundle" --finished \
+  --test-id "$test_id" --only-failures --filter '*.png'
+```
+
+The helper waits up to `--owner-timeout` seconds (default 600) for the
+owner to exit. It requires `Info.plist`, rejects a symlinked bundle and
+copies it into a private temporary directory, cloning on APFS. A bundle
+that changes during the copy is inconclusive. Queries read only the copy,
+so the input stays unchanged. Each copy and query is limited by
+`--timeout` (default 120 seconds). Before each query, the helper checks
+the subcommand and options in `xcrun xcresulttool help` and reports the
+tool version. It never falls back to legacy commands.
+
+- `summary` exits 0 only for a clean pass, 1 for failed tests or a failed
+  build and 3 when evidence is incomplete. Skips, expected failures,
+  runtime warnings and a pass only after a failed repetition are
+  inconclusive. `first_failure` is the first listed test failure, which
+  can differ from execution order on parallel workers. If no tests ran,
+  prefer the first build error with a source location over cancellation
+  messages. Check other errors for an earlier cause.
+- `compare` matches tests by target and identifier. A baseline failure
+  that did not pass in the current run is listed in `unverified_fixes`.
+  It also matches metrics by test, metric, unit, configuration and device,
+  and reports means and sample counts. It flags environment changes.
+- `attachments` exports to `--output`, which must be a new directory
+  outside the bundle, or to a fresh private temporary directory. It
+  creates the directory with mode 0700 and checks `manifest.json` against
+  the regular files. On a failed export, a mismatch or no attachments,
+  it removes only the directory it created. The `--only-failures` filter
+  can omit ordinary attachments saved during a failing test. Omit the
+  filter to inspect those as well. Failure attachments are
+  listed first, and images are counted by file signature. Open files
+  only after `status` is `exported`. Remove the directory when done.
+
+Output omits device names and identifiers. It may include file paths,
+test names and failure text, so treat it as private. For details the
+helper does not cover, choose the smallest relevant query supported by
+the active `xcrun xcresulttool help`. Set `bundle` to the actual path and
+`test_id` to the identifier from the test list.
 
 ```bash
 xcrun xcresulttool get build-results --path "$bundle"
-xcrun xcresulttool get test-results summary --path "$bundle"
-xcrun xcresulttool get test-results tests --path "$bundle"
 xcrun xcresulttool get test-results test-details --test-id "$test_id" --path "$bundle"
-xcrun xcresulttool export attachments --test-id "$test_id" --path "$bundle" --output-path "$results/attachments"
+xcrun xcresulttool get test-results activities --test-id "$test_id" --path "$bundle"
 ```
 
-Wait for the owning run to finish, even when inspecting a failure. Verify
-the attachment export succeeded and its files exist before opening a manifest.
+Wait for the owning run to finish, even when inspecting a failure.
 
 For [XCTest performance](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests)
-compare `xcrun xcresulttool get test-results metrics --path "$bundle"` for
-both runs. Match test, metric, units, device, configuration and workload.
-A passing test can have measurements without a baseline. Total suite time
-cannot establish the change in one operation.
+compare metrics only for the same test, metric, units, device,
+configuration and workload. A passing test can have measurements without
+a baseline. Total suite time cannot establish the change in one operation.
+Run performance tests without parallel testing.
 
 Older toolchains may only expose `xcresulttool get --format json --path "$bundle"`.
 Check local help for `--legacy` if a full object graph is necessary.

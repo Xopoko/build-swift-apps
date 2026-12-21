@@ -12,6 +12,7 @@ skill when available. Choose an installed-app session for existing state
 and a workspace session to verify a changed build.
 
 After a change, confirm the new build is running on the intended target.
+[Verify the product](../verify-product.md) by installed bundle and process.
 Before capturing each state, check the foreground scene and wait for
 the selected record's content or another sign of the expected state.
 A launch result, fixed delay or first frame can still leave the app on

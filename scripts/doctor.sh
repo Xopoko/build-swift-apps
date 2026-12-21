@@ -252,6 +252,12 @@ check_profile() {
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_swift_compilers
       check_xcrun_tool xcodeproj optional "Use Xcode with the project CLI or edit in the IDE."
+      check_xcrun_tool devicectl optional "Physical device inspection needs a supporting Xcode."
+      check_xcrun_tool xcstringstool optional "Use a supporting Xcode for catalog compilation."
+      check_command lsof optional "Open-file checks for concurrent builds need lsof."
+      if [[ -n "${DEVELOPER_DIR:-}" ]]; then
+        printf '  DEVELOPER_DIR is set. Compare the effective Xcode with the system selection using shared/swift_toolchain.py --environment.\n'
+      fi
       check_xcrun_tool xcprojformatter optional "Use a supporting Xcode for JSON formatting."
       if swift_plugin_has_test_results; then
         result_ok "xcresulttool" "Test summaries and case results available"

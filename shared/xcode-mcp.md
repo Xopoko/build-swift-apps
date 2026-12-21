@@ -5,6 +5,23 @@ the intended checkout. Read only the relevant section below. Check the
 live schema. Tool names here omit client prefixes. Older bridges may use
 window tabs instead of workspaces. Use the handles that server returns.
 
+## Choose the smallest check
+
+Before handing off, check which host can reach the project, build products
+and device. Confirm the executor can use the required tools, including
+input synthesis for interactive checks. A successful session start alone
+cannot establish this. Keep one owner for input. If the executor lacks
+access, keep the check with the authorized host or use the existing UI
+test. Avoid adding an entire test target for one inspection.
+
+| Question | First check |
+| --- | --- |
+| Diagnostics for this edit | `XcodeRefreshCodeIssuesInFile`, then build the affected target for integration |
+| Static layout | [RenderPreview](xcode-runtime.md#preview) |
+| Behavior on an installed app | [Device session](xcode-runtime.md#device-input) or the [physical device workflow](../skills/ios-device-debugger/SKILL.md) |
+| A known test | [GetTestList and RunSomeTests](test-plans.md#xcode-mcp) |
+| Custom flags, wrapper or isolated build directory | Keep the exact project command |
+
 ## Workspace
 
 1. For an existing session, call `XcodeListWorkspaces`. Match the absolute
@@ -55,6 +72,10 @@ If the task explicitly tests MCP, report the failed step separately.
   for the intended target. Trace inheritance to the configuration, xcconfig
   or manifest. Confirm the effective value for a specific SDK or Release
   configuration with the matching build command.
+- For one file's additional flags use `GetFileCompilerFlags` with
+  `targetName` and navigator `filePath`. Supply `projectPath` for ambiguous
+  targets. An empty value can mean membership with no extra flags. For
+  Swift verify module-wide flags and the frontend invocation as well.
 - For an authorized target-wide change, `UpdateTargetBuildSetting` takes
   a string `buildSettingValue` (including `NO`). Omitting the value deletes
   the setting. Preserve inherited flags. Use the owning file for conditional
@@ -82,6 +103,15 @@ behavior probe, `RunCodeSnippet` builds and executes code in a source
 file's target. Use only a trusted, side-effect-free example in an allowed
 execution context. Verify production behavior separately.
 
+For an availability error, check the exact overload, generic constraints
+and protocol conformance in the target SDK. The type can predate the
+conformance. Compile the smallest use at the existing minimum OS and
+language mode. Consider an older API or a guarded path with a tested
+fallback before proposing a higher deployment target. Report the affected
+platforms. See [SDK and language checks](swift-toolchain.md#interpret-the-evidence).
+
+For custom resources, bulk translation or a default-language change follow
+[app localization](../skills/swift-localization/SKILL.md).
 For in-app string catalogs check the live prerequisites first. When
 available, load Apple's `xcode-integration:translation-coordinator` before
 `LocalizationPlanner` or `StringCatalogRead` and `xcode-integration:translation`

@@ -82,8 +82,8 @@ asc review submissions-create --app "APP_ID" --platform IOS
 asc review items-add --submission "SUBMISSION_ID" --item-type appStoreVersions --item-id "VERSION_ID"
 ```
 
-Verify all included items, including digital goods and Game Center if
-applicable. If the public API lacks a required attachment, use the authorized
+Verify the version, digital goods and any linked service items in the
+draft. If the public API lacks a required attachment, use the authorized
 App Store Connect UI. With explicit authorization to submit the verified draft,
 use `asc review submissions-submit --id "SUBMISSION_ID" --confirm`.
 

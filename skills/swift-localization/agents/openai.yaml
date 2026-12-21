@@ -1,0 +1,6 @@
+interface:
+  display_name: "Swift Localization"
+  short_description: "Localize Swift apps and audit catalogs and bundles"
+  default_prompt: "Use $swift-localization to add a language, check placeholders and plurals, and verify the built app's localized resources."
+policy:
+  allow_implicit_invocation: false

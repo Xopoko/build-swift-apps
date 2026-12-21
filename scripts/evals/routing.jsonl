@@ -153,3 +153,15 @@
 {"id":"153","task":"Can current clients still build after adding a public overload to this Swift package? Compare against the last tag.","skill":"swiftpm-build-inspector"}
 {"id":"154","task":"Both .xcresult bundles passed. Did the same Swift Testing arguments run, and did the measured operation get faster?","skill":"swift-testing"}
 {"id":"155","task":"A Swift 6 client compiles cleanly but traps on isolation when a legacy library invokes its callback. Find the boundary.","skill":"swift-concurrency"}
+{"id":"156","task":"Make English the default for this Swift app, add Arabic and verify packaged translations and fallback.","skill":"swift-localization"}
+{"id":"157","task":"Why does Xcode time out connecting to my physical iPhone? Check the pairing and lock state without launching.","skill":"ios-device-debugger"}
+{"id":"158","task":"Install the signed app on my connected iPad with devicectl and verify which build is running.","skill":"ios-device-debugger"}
+{"id":"159","task":"Two xcodebuild jobs fail with database is locked. Find their overlapping DerivedData and coordinate runs.","skill":"xcode-build-resources"}
+{"id":"160","task":"Measure P95 displayed frame times and thermal drift for two versions on the same hardware.","skill":"apple-performance-benchmark"}
+{"id":"161","task":"Compare GPU scheduling for the same action in these two Metal System Trace recordings.","skill":"apple-performance-benchmark"}
+{"id":"162","task":"Inspect the failed UI test in this existing xcresult and export the screenshot without rerunning anything.","skill":"swift-testing"}
+{"id":"163","task":"The catalog is complete but the built product is missing some French text. Audit the compiled resources.","skill":"swift-localization"}
+{"id":"164","task":"Diagnose a booted simulator where the test runner hangs before my app launches.","skill":"ios-simulator-debugger"}
+{"id":"165","task":"Does the installed Mac executable match this exact .app product? Only compare the two files.","skill":"direct"}
+{"id":"166","task":"My swift test invocation is waiting on a process in .build. Diagnose SwiftPM without clearing its scratch directory.","skill":"macos-swiftpm-runner"}
+{"id":"167","task":"Locate the DerivedData directory used by this custom build and check disk space. Do not delete anything.","skill":"xcode-build-resources"}

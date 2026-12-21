@@ -14,7 +14,9 @@ locate the relevant element when helpful. Rerun the actual UI test via
 A successful manual tap leaves the test unverified.
 
 1. For a failure, inspect the existing screenshot, logs and test activity.
-   Reproduce the smallest failing case. Separate app behavior from focus,
+   For a result bundle, read its first failure and [export failure
+   screenshots](../../shared/build-evidence.md#result-bundles) after its
+   runner exits. Reproduce the smallest failing case. Separate app behavior from focus,
    input, window activation and fixture failures.
 2. Seed prerequisites outside the behavior under test. Exercise real input,
    permissions, persistence or window behavior when those are the goal.
@@ -23,7 +25,8 @@ A successful manual tap leaves the test unverified.
    the control to become actionable, perform the input and
    [verify the outcome](../../shared/swiftui/verification.md) within a bounded timeout.
    Keep a screenshot or activity trace on failure.
-4. Repeat under the original conditions. Report results per scenario and
+4. Repeat under the original conditions, including parallel worker
+   settings. For a suspected order effect, compare one serial run. Report results per scenario and
    destination. Carry interrupted checks and unconfirmed settings forward
    even if a different suite passes. A launch override alone only proves
    behavior under that override.

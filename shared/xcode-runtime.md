@@ -34,6 +34,9 @@ cannot establish layout. For state changes, launch or persistence,
 
 ## Device input
 
+For an actual iPhone or iPad follow the [physical device workflow](../skills/ios-device-debugger/SKILL.md).
+The following instructions apply to Simulator sessions.
+
 For live Simulator input use [Apple's `device-interaction`](../docs/INSTALL.md#apple-device-interaction)
 with Xcode MCP. Give one authorized worker the UDID, bundle, initial state,
 permitted actions and observable result. Use an existing session only by

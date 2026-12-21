@@ -200,6 +200,13 @@ Profiles:
 | `ettrace` | Instrumented ETTrace sampling | Installs or checks the host runner. App integration is separate. |
 | `all` | Standard profiles | Excludes `apple-skills`, `device-interaction` and `asc-capture`. |
 
+For physical iPhones and iPads the core profile checks for the optional
+`devicectl` in Xcode. Use [device diagnostics](../skills/ios-device-debugger/SKILL.md)
+on the Mac that owns the connection. No additional device tools are installed.
+The core profile also checks for Xcode's optional `xcstringstool` to compile
+catalogs and the system `lsof` for open files in build directories.
+For multiple Xcodes use the [environment report](../shared/swift-toolchain.md#inspect-the-selected-xcode).
+
 ## Skip Or Select Tools
 
 Every installable tool is optional. You can skip individual tools:

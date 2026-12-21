@@ -1,6 +1,6 @@
 ---
 name: macos-swiftpm-runner
-description: Build, run or test a Package.swift library or executable on macOS and diagnose SwiftPM or Swift Build migration failures.
+description: Build, run or test a Package.swift library or executable on macOS, handle scratch locks and binary reuse, and diagnose SwiftPM or Swift Build migration failures.
 ---
 
 # macOS SwiftPM Runner
@@ -28,7 +28,16 @@ the package root or specify `--package-path` for a nested package.
   across all runners. Use [guarded runs](../../shared/test-plans.md) for a
   planned focus and suite when the helper preserves the required options.
 
-For a regression, capture the first error with the original command. Use
+For a lock wait, a parallel run or reuse of built binaries and tests, see
+[scratch paths, locks and reuse](references/scratch-and-locks.md). Leave
+locks held by other owners alone and use a separate scratch path instead.
+
+For a regression, capture the first error with the original command.
+For compiler errors find the [primary error](../xcode-compile-profiler/references/compiler-failures.md#find-the-primary-error).
+For resolution, version, authentication or cache failures use the
+[dependency checks](../swiftpm-build-inspector/references/spm-analysis-checks.md#resolve-dependency-failures). Use
 the [engine comparison](../swiftpm-build-inspector/references/spm-analysis-checks.md)
 only if needed. Keep logs local with the [summary helper](../../shared/build-evidence.md).
 Report the engine, product or test scope, command and observed outcome.
+Follow [product verification](../../shared/verify-product.md) before
+claiming the product works.

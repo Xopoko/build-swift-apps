@@ -238,6 +238,13 @@ install_xcode() {
   if ! xcrun --find xcodeproj >/dev/null 2>&1; then
     echo "Optional native project editing requires a supporting Xcode. Use the IDE on older versions."
   fi
+  if contains core "${selected_profiles[@]}" && ! xcrun --find devicectl >/dev/null 2>&1; then
+    echo "Optional physical device diagnostics need devicectl in the selected Xcode."
+  fi
+  if contains core "${selected_profiles[@]}"; then
+    xcrun --find xcstringstool >/dev/null 2>&1 || echo "Optional catalog compilation needs xcstringstool in Xcode."
+    command -v lsof >/dev/null 2>&1 || echo "Optional open-file checks need the macOS lsof tool."
+  fi
   if ! xcrun --find xcprojformatter >/dev/null 2>&1; then
     echo "Optional JSON formatting requires xcprojformatter in the active Xcode."
   fi

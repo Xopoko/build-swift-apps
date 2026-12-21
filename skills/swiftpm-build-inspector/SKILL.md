@@ -1,6 +1,6 @@
 ---
 name: swiftpm-build-inspector
-description: Check Swift package API compatibility or investigate SwiftPM build overhead, Swift Build regressions, traits, version pins, plugins, macros and duplicate modules.
+description: Check Swift package API compatibility, resolve version conflicts, authentication and cache failures, or investigate SwiftPM build overhead, Swift Build regressions, traits, version pins, plugins, macros and duplicate modules.
 ---
 
 # SwiftPM Build Inspector
@@ -18,6 +18,10 @@ the consuming target.
 
 - For engine changes, traits, module variants or macro costs use the
   [package checks](references/spm-analysis-checks.md).
+- For version conflicts, pinned-build drift, authentication or cache
+  failures, follow [dependency resolution](references/spm-analysis-checks.md#resolve-dependency-failures).
+  Preserve `Package.resolved` unless asked to update dependencies.
+  For scratch lock waits see [locks and reuse](../macos-swiftpm-runner/references/scratch-and-locks.md).
 - For package-first projects compare the evaluated manifest with the
   resolved graph. For Xcode trace the product reference to the app
   target and check the selected workspace's lockfile. In an IDE build,

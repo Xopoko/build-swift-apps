@@ -19,8 +19,8 @@ decision. Distinguish readiness to stage from readiness to submit.
    credentials are unavailable, check local artifacts and state what remains
    unverified. A clean local preflight cannot establish remote readiness.
 3. Check required metadata and screenshots, review details and demo access,
-   age rating, rights, privacy, encryption, pricing and availability. For
-   digital goods and Game Center verify the applicable review items.
+   age rating, rights, privacy, encryption, pricing and availability.
+   Verify digital goods and any linked service items that need review.
 4. For requested product checks use [compliance evidence](../appstore-compliance-auditor/SKILL.md).
    Match the release candidate with the scan and tested build. Surface
    blockers, missing privacy evidence and untested reviewer paths separately.
@@ -37,7 +37,7 @@ project security goals from App Store submission requirements.
   options. A permissions error alone cannot establish missing availability.
 - Check [which product versions belong in the same submission](../appstore-review-readiness/references/appstore-review-readiness.md#digital-goods).
   A first item of a given type can require a new app version even for an
-  established app. Check actual draft membership and any Game Center items.
+  established app. Check actual draft membership for every required item.
 - Verify published App Privacy answers and reviewer access where applicable.
   If the API lacks evidence, use an authorized App Store Connect session
   or report the gap. Keep credentials and demo account details private.

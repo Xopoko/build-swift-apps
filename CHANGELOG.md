@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0
+
+- Inspect physical iOS devices, diagnose Simulator readiness and compare
+  installed code and resources with the expected product.
+- Locate competing Xcode and SwiftPM builds, coordinate access to build
+  directories and isolate disposable runs. Inspect SDK and runtime selection
+  without changing the active Xcode.
+- Read completed test bundles from existing runners, including failed tests.
+  Compare executed cases and metrics and export verified attachments.
+- Compare hardware performance and frame intervals with Instruments.
+  Audit app localizations against packaged resources.
+- Refine Xcode tool selection, compiler diagnostics, API availability,
+  SwiftPM resolution and macOS helper and permission checks.
+
 ## 0.13.3
 
 - Verify selected Xcode tests against executed cases in the result bundle.

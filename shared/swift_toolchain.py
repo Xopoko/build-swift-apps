@@ -3,7 +3,10 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 
@@ -44,6 +47,56 @@ def host():
                 result["path_swiftc"]["compiler"] != result["xcrun_swiftc"]["compiler"]
             )
     return result
+
+
+def probe(*command, env=None):
+    try:
+        proc = subprocess.run(command, env=env, capture_output=True, timeout=10,
+                              text=True, errors="replace", check=True)
+        if command[-1] == "-checkFirstLaunchStatus":
+            return True
+        return proc.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def environment():
+    """Keep the system selection separate from tools resolved for this command."""
+    data = {"path_swiftc": shutil.which("swiftc")}
+    if sys.platform != "darwin":
+        return data
+    system = os.environ.copy()
+    data["developer_dir_override"] = system.pop("DEVELOPER_DIR", None)
+    data["system_selection"] = probe("xcode-select", "-p", env=system)
+    data["xcode"] = probe("xcodebuild", "-version")
+    tools = {name: probe("xcrun", "--find", name) for name in (
+        "xcodebuild", "swiftc", "simctl", "devicectl", "xcresulttool", "xctrace",
+        "xcstringstool", "mcpbridge"
+    )}
+    data["tools"] = tools
+    if tools["xcodebuild"]:
+        # Inspect the resolved installation. A shell override may select another Xcode.
+        developer = Path(tools["xcodebuild"]).resolve().parent.parent.parent
+        data["device_ui"] = [
+            str(app) for root in (developer.parent, developer)
+            for name in ("DeviceHub.app", "Simulator.app")
+            for app in [root / "Applications" / name] if app.is_dir()
+        ]
+    sdks = probe("xcodebuild", "-showsdks")
+    data["sdks"] = sorted(set(re.findall(r"-sdk\s+(\S+)", sdks))) if sdks else None
+    data["available_runtimes"] = None
+    # The simctl wrapper can trigger setup on a newly selected Xcode.
+    data["setup_complete"] = probe("xcodebuild", "-checkFirstLaunchStatus") is not None
+    if tools["simctl"] and data["setup_complete"]:
+        raw = probe("xcrun", "simctl", "list", "runtimes", "-j")
+        try:
+            data["available_runtimes"] = [
+                row["identifier"] for row in json.loads(raw)["runtimes"]
+                if row["isAvailable"] is True
+            ]
+        except (KeyError, ValueError, TypeError):
+            pass
+    return data
 
 
 def xcode_target(row):
@@ -112,6 +165,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", help="JSON file from dump-package or -showBuildSettings, or - for stdin")
     parser.add_argument("--target", help="Keep only an exact target name from --input")
+    parser.add_argument("--environment", action="store_true",
+                        help="Also inspect selected tools, SDKs and Simulator runtimes on macOS")
     args = parser.parse_args()
     if args.target is not None and not args.input:
         parser.error("--target requires --input")
@@ -123,6 +178,8 @@ def main():
         except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
             parser.error("Expected valid SwiftPM or Xcode JSON with at least one matching target")
     result["host"] = host()
+    if args.environment:
+        result["environment"] = environment()
     print(json.dumps(result, indent=2))
     return int(any("error" in data for data in result["host"].values() if isinstance(data, dict)))
 

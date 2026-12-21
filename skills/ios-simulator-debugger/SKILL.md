@@ -8,6 +8,11 @@ description: Build, run and debug iOS Simulator apps. Test permissions, push, lo
 Match the UDID, build and bundle ID on the Mac that owns the session.
 Preserve existing state. Inspection alone needs no build, boot or relaunch.
 
+For a read-only check of one UDID, runtime, boot and app run
+[`simulator_status.py`](scripts/simulator_status.py). For boot, service,
+runner, parallel or Device Hub failures see [diagnosis](references/diagnosis.md).
+Before claiming a fix, [verify the product](../../shared/verify-product.md).
+
 ## Build and launch
 
 - For taps or hierarchy inspection use [Apple device input](../../shared/xcode-runtime.md#device-input).

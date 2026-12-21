@@ -1,6 +1,6 @@
 ---
 name: xcode-compile-profiler
-description: Trace slow Swift compilation, type checking and module emission to specific files and expressions.
+description: Trace slow Swift compilation, type checking and module emission to specific files and expressions, separate primary from cascading compiler errors, and reduce compiler crashes.
 ---
 
 # Xcode Compile Profiler
@@ -13,6 +13,11 @@ locate work delaying completion. Cumulative task times can overlap.
 For a matching IDE build, narrow [`GetBuildLog`](../../shared/xcode-mcp.md#build-and-diagnostics)
 by file glob or compiler task. Verify the actual frontend invocation
 before attributing a delay to flags or a particular expression.
+
+For a failed build, find the [primary error](references/compiler-failures.md#find-the-primary-error)
+before reading later errors. For a signal, stack dump or `failed to produce
+diagnostic`, [classify and reduce the crash](references/compiler-failures.md#reduce-a-crash).
+For Xcode-side build resource problems use [Xcode build resources](../xcode-build-resources/SKILL.md).
 
 ## Instrument a separate build
 

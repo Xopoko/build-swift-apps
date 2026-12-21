@@ -1,0 +1,6 @@
+interface:
+  display_name: "Apple Performance Benchmark"
+  short_description: "Compare A/B device runs with Instruments metrics"
+  default_prompt: "Use $apple-performance-benchmark to compare two builds on a physical device and report p95, p99 and worst frame or interval times."
+policy:
+  allow_implicit_invocation: false

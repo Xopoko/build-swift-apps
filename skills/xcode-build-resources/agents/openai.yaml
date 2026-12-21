@@ -1,0 +1,6 @@
+interface:
+  display_name: "Xcode Build Resources"
+  short_description: "Share or isolate DerivedData and SwiftPM scratch"
+  default_prompt: "Use $xcode-build-resources to inspect build paths, disk space and active builds, then run this command without colliding with other builds."
+policy:
+  allow_implicit_invocation: false

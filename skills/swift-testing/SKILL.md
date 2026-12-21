@@ -51,6 +51,9 @@ For shared assertions check [framework interoperability](references/swift-testin
 
 ## Prove execution
 
+For an existing bundle, [inspect counts, compare cases or export attachments](../../shared/build-evidence.md#result-bundles)
+before scheduling more tests. Keep the exact path from its runner.
+
 In an [Xcode MCP test session](../../shared/test-plans.md#xcode-mcp)
 use `GetTestList` and `RunSomeTests` for the changed case. Check the
 actual target, case and result before expanding scope.

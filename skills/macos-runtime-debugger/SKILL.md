@@ -1,6 +1,6 @@
 ---
 name: macos-runtime-debugger
-description: Build, launch or debug a macOS app, inspect startup crashes or logs, or set up a reusable Run action.
+description: Build, launch or debug a macOS app, inspect startup crashes, logs, login items, agent apps, privacy permissions or window visibility, or set up a reusable Run action.
 ---
 
 # macOS Runtime Debugger
@@ -47,11 +47,18 @@ embedded frameworks with the [Mach-O checks](../macos-signing-inspector/referenc
 For early exits, inspect the crash report and unified logs filtered by
 process and launch time. Attach `lldb` to the intended PID for a backtrace
 when reproducible. For a running GUI without a window, check activation
-policy, scene creation and window visibility before changing app code.
+policy, scene creation and [window visibility](references/helpers-and-permissions.md#visible-windows)
+before changing app code. For login items, launch agents, `LSUIElement`,
+entitlements and privacy denials see [helpers and permissions](references/helpers-and-permissions.md).
+A registered helper is not proof that it runs.
 For LLDB expression failures with a moved binary, check
 [Swift modules and symbols](../../shared/swift-toolchain.md#debugging-a-copied-build).
 For a CPU hotspot use [Instruments](../../shared/cpu-profiling.md).
 Use `macos-telemetry-probe` to instrument a specific action.
 
+For a build failure find the [primary compiler error](../xcode-compile-profiler/references/compiler-failures.md#find-the-primary-error).
+For Xcode-side build resource issues use [Xcode build resources](../xcode-build-resources/SKILL.md).
+
 Report the scheme/product, command, observed state or first failing step,
-and any artifacts or run actions created.
+and any artifacts or run actions created. Apply [product verification](../../shared/verify-product.md)
+before calling the app working.

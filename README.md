@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 65 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 69 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -106,6 +106,15 @@ builds. See [workspace selection](shared/xcode-mcp.md) and
 > On the booted Simulator, type a search term, open the first result and
 > verify the detail view. Keep the existing installation and app state.
 
+> Find out why Xcode is waiting for my connected iPhone. Check its
+> connection without installing or launching anything.
+
+> Two builds are waiting on the same database. Identify the conflicting
+> paths and preserve the existing cache.
+
+> [Localize the app](skills/swift-localization/SKILL.md) into German and Arabic.
+> Check fallback, clipped buttons and right-to-left layout after relaunch.
+
 > In Xcode, run just the failing Swift Testing case from the active plan.
 > Verify the case actually passed and leave the other workspaces alone.
 
@@ -149,6 +158,9 @@ identifier in the executed tree. They use the decision reuse approach from
 [HarnessMM](https://github.com/microsoft/HarnessMinusMinus) locally.
 No model API key or additional service is needed.
 
+For runs outside this helper, [inspect an existing result bundle](shared/build-evidence.md#result-bundles)
+or [check the installed product](shared/verify-product.md) before repeating work.
+
 Use [Time Profiler](shared/cpu-profiling.md) for a CPU sample without
 changing the app. The [preview launcher](skills/ios-simulator-browser/SKILL.md#swiftui-preview-workflow)
 runs previews from SwiftUI packages in iOS Simulator.
@@ -165,6 +177,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `build-swift-apps` | Route broad or ambiguous Swift and Apple-platform work to the right focused skill. |
 | `swift-migration` | Upgrade Swift, compare Xcode and CI toolchains and migrate language modes per target. |
 | `swift-concurrency` | Fix isolation and Sendable diagnostics, actor reentrancy, task cancellation and data races. |
+| `swift-localization` | Audit translations, format arguments, packaged resources and runtime fallback. |
 | `swift-testing` | Write deterministic unit tests, migrate XCTest cases and verify that the intended tests ran. |
 | `remote-mac-runner` | Check selected files in a Mac checkout and run SwiftPM or Xcode over configured SSH. |
 | `xcode-project-editor` | Create native projects, edit targets, configure hardening or C bounds safety, and convert the project format. |
@@ -174,11 +187,13 @@ runs previews from SwiftUI packages in iOS Simulator.
 | `xcode-ui-test-stabilizer` | Create, stabilize, and run Xcode UI tests with focused failure evidence. |
 | `macos-telemetry-probe` | Add lightweight `Logger` instrumentation and verify events through runtime logs. |
 
-### iOS Simulator, profiling, and runtime evidence
+### iOS devices, Simulator, profiling, and runtime evidence
 
 | Skill | Purpose |
 | --- | --- |
 | `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
+| `ios-device-debugger` | Diagnose physical iPhone and iPad connections, installation and launch. |
+| `apple-performance-benchmark` | Compare workloads, frame intervals, power and thermal conditions on hardware. |
 | `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
 | `ios-memgraph-inspector` | Capture, inspect, and compare simulator memory graphs with `leaks` evidence. |
@@ -203,6 +218,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | Skill | Purpose |
 | --- | --- |
 | `xcode-build-strategist` | Identify what delays Xcode builds and measure the impact of requested changes. |
+| `xcode-build-resources` | Locate DerivedData, coordinate concurrent builds and isolate temporary outputs. |
 | `xcode-build-baseline` | Produce repeatable clean and incremental Xcode build baselines with artifacts. |
 | `xcode-compile-profiler` | Find Swift compile and type-checking hotspots with compiler diagnostics. |
 | `xcode-project-auditor` | Audit security and build settings, schemes, target dependencies and script phases. |

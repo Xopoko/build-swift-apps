@@ -1,6 +1,7 @@
 """Target-specific Swift evidence and an offline, mixed-mode package."""
 
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -19,6 +20,37 @@ GUIDE = ROOT / "skills/swift-migration/references/versions.md"
 
 
 class SettingsTests(unittest.TestCase):
+    def test_environment_uses_effective_xcode_and_distinguishes_unavailable_services(self):
+        with tempfile.TemporaryDirectory() as root:
+            selected = Path(root).resolve() / "Override.app/Contents/Developer"
+            hub = selected.parent / "Applications/DeviceHub.app"
+            hub.mkdir(parents=True)
+
+            def answer(*cmd, env=None):
+                if cmd[0] == "xcode-select":
+                    self.assertNotIn("DEVELOPER_DIR", env)
+                    return "/other/Developer"
+                if cmd[1] == "--find" and cmd[2] in ("xcodebuild", "simctl"):
+                    return str(selected / "usr/bin" / cmd[2])
+                if cmd[1] == "-showsdks":
+                    return "-sdk macosx27.2\n-sdk macosx27.2"
+                if cmd[1] == "-checkFirstLaunchStatus":
+                    return True
+                if cmd[1] == "simctl":
+                    return "service unavailable"
+                return None
+
+            with patch.object(sys, "platform", "darwin"), patch.dict(
+                os.environ, DEVELOPER_DIR=str(selected)
+            ), patch.dict(PROBE["environment"].__globals__, probe=answer):
+                report = PROBE["environment"]()
+            self.assertEqual(report["developer_dir_override"], str(selected))
+            self.assertEqual(report["system_selection"], "/other/Developer")
+            self.assertEqual(report["device_ui"], [str(hub)])
+            self.assertEqual(report["sdks"], ["macosx27.2"])
+            self.assertIsNone(report["tools"]["devicectl"])
+            self.assertIsNone(report["available_runtimes"])
+
     def test_project_uses_active_platform_and_preserves_target_differences(self):
         settings = {
             "SWIFT_VERSION": "6.0", "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",

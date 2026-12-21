@@ -94,6 +94,38 @@ Xcode 27.2 (27B52), Apple Swift 6.4.2, macOS SDK 27.2 on arm64 macOS
 disabled during filtered enumeration, then ran all three arguments.
 Check the executed nodes before dropping a test or changing the plan.
 
+## Reuse and selection
+
+A `test-without-building` run does not check whether its products are
+current. Reuse a `build-for-testing` result only when sources, resources,
+project files, packages, scheme, test plan, configuration, SDK, build
+settings and destination platform have not changed since that build. Use
+the same derived data path, or the `.xctestrun` file from that build
+with `-xctestrun`. Otherwise rebuild. `--split-build` above builds and
+tests in one invocation, so it never reuses older products.
+
+`-only-testing`, `-skip-testing` and `-only-test-configuration` choose
+tests at test time. When later runs need different selections, build
+for testing without a selector. Xcode does not select tests from changed
+files. To choose tests, map each changed test file to its identifiers
+from the enumerated inventory. Map each changed source file to the suites
+that exercise it. For changes to project, scheme, plan, package, shared
+fixtures or resources, or when the mapping is unclear, run the whole plan.
+Report a changed-file selection as partial coverage.
+
+### Parallel workers
+
+`-parallel-testing-enabled`, `-parallel-testing-worker-count` (exact) and
+`-maximum-parallel-testing-workers` override the scheme. XCTest spreads
+test classes across runner processes, which can run on Simulator clones.
+Swift Testing also runs tests in parallel within a process unless the
+run disables parallel testing or they are `.serialized`. Execution order is undefined. Tests that share files,
+defaults, keychain items, ports or a server need their own fixtures. To
+check a suspected isolation failure, rerun the same selection once with
+`-parallel-testing-enabled NO` and compare the result bundles with the
+[inspector](build-evidence.md#result-bundles). Keep worker settings
+identical when comparing durations.
+
 ## Reading the result
 
 Append `--dry-run` to preview the command arguments and conditions. Each

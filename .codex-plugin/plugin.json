@@ -1,6 +1,6 @@
 {
   "name": "build-swift-apps",
-  "version": "0.13.3",
+  "version": "0.14.0",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "author": {
     "name": "Build Swift Apps Maintainers",
@@ -28,7 +28,7 @@
   "interface": {
     "displayName": "Build Swift Apps",
     "shortDescription": "Build and ship Swift apps",
-    "longDescription": "Build SwiftUI and AppKit apps, migrate to Swift 6 and diagnose slow builds. Use a connected Xcode MCP workspace for previews, tests and debugging. Implement StoreKit purchases and on-device Foundation Models features. Check adaptive layouts, prepare localized screenshots and verify App Store releases.",
+    "longDescription": "Build SwiftUI and AppKit apps, migrate to Swift 6, coordinate builds, check localizations and profile on hardware. Use a connected Xcode MCP workspace for previews, tests and debugging. Implement StoreKit purchases and on-device Foundation Models features. Check adaptive layouts, prepare localized screenshots and verify App Store releases.",
     "developerName": "Build Swift Apps Maintainers",
     "category": "Coding",
     "websiteURL": "https://github.com/Xopoko/build-swift-apps",

@@ -56,6 +56,24 @@ arguments, reproduce with a matched toolchain and SDK before editing the
 app's imports. Compare a minimal target with the same SDK. Lowering the
 deployment target still uses the selected SDK's headers.
 
+## Inspect the selected Xcode
+
+For CI drift or missing device tools run
+`python3 "$PLUGIN_ROOT/shared/swift_toolchain.py" --environment` in the
+failing shell. Compare the system selection with the override, actual tool
+paths, SDKs and available Simulator runtimes. A null result means the probe
+could not confirm availability. The helper skips runtime discovery if
+`xcodebuild -checkFirstLaunchStatus` cannot confirm setup. Inspect errors
+with the individual command.
+Keep paths local. Run `DEVELOPER_DIR="$developer" xcodebuild -version` with
+the intended Xcode's Contents/Developer directory before applying that
+override to a build. Leave the global selection unchanged.
+
+On the selected Mac use [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub/)
+or the Simulator app found in that installation when a window is requested.
+Check the connected client's actual tools separately. A bridge binary
+on disk cannot establish client access.
+
 ## Interpret the evidence
 
 | Question | Evidence |

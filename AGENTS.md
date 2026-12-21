@@ -25,6 +25,9 @@ Use ASCII by default.
   local edits and the CLI and UI-test paths without delegation. Report new
   Xcode exports for review. Keep the device profile separate from the
   on-demand guides and verify both profiles together.
+- Keep physical device checks separate from Simulator input. Exercise
+  device diagnostics with synthetic output and test resource coordination
+  only in isolated roots. Keep profiles and local device IDs out of fixtures.
 - Keep remote build checks opt-in. Test `remote-mac-runner` with synthetic
   checkouts and a local transport stub. Keep host names, session exports and
   build artifacts out of fixtures and packages.

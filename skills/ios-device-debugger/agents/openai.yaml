@@ -1,0 +1,6 @@
+interface:
+  display_name: "iOS Device Debugger"
+  short_description: "Install, launch and verify apps on a real iPhone or iPad"
+  default_prompt: "Use $ios-device-debugger to check the selected iPhone, run the requested build and verify its version, process and logs."
+policy:
+  allow_implicit_invocation: false

@@ -86,6 +86,40 @@ for compatibility issues, including the dependency import check.
   A cycle in the package graph can be valid if its target graph is acyclic.
   Trace the build edge that closes a target cycle before extracting a contract.
 
+## Resolve dependency failures
+
+Save a copy of each relevant `Package.resolved` before diagnosis.
+`swift package resolve`, `update`, `show-dependencies` and most builds
+can rewrite it. Diagnose in a disposable checkout or separate scratch
+path and diff the lockfile afterward. A separate scratch path still shares
+the lockfile. Undo only changes made by this probe, preserving pre-existing
+and concurrent edits. Leave requested dependency updates in place.
+
+- **Version conflict:** the error names the root and transitive
+  requirements that cannot both hold. Compare them with the
+  [failure scenarios](https://github.com/swiftlang/swift-package-manager/blob/swift-6.4.2-RELEASE/Sources/PackageManagerDocs/Documentation.docc/Dependencies/ResolvingDependencyFailures.md).
+  Use `swift package update --dry-run [PACKAGE]` to preview changes
+  without saving them. Propose the smallest requirement change and its
+  release evidence. A library's own lockfile is ignored by its consumers.
+- **Pinned builds:** `--force-resolved-versions` fails when the lockfile
+  is missing or out of date with the manifest. Treat that as drift to
+  report, not a reason to delete the file. Xcode uses
+  `-disableAutomaticPackageResolution` for the same policy.
+- **Authentication:** reproduce `git ls-remote` on the exact URL with the
+  same user and Git configuration. Source dependencies use Git credentials.
+  Registry and artifact downloads can use the keychain or netrc. For
+  `xcodebuild` check `-scmProvider system` versus `xcode`. Never print
+  tokens, netrc contents or credential URLs. Ask the user to fix access.
+- **Cache or checkout corruption:** for a checksum, fingerprint or
+  repository error, first retry with a fresh `--scratch-path`. Use
+  `--disable-dependency-cache` to bypass the shared cache for one run, or
+  `-disablePackageRepositoryCache` with `xcodebuild`.
+  A fingerprint mismatch can mean a moved tag. Report it before trusting
+  the new content. Purge shared caches only with the user's approval.
+
+Report the failing command, the conflicting edge, the lockfile diff and
+whether network access was used.
+
 ## Traits and conditional dependencies
 
 [Swift 6.1](https://www.swift.org/blog/swift-6.1-released/) introduced

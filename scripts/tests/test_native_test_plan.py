@@ -143,3 +143,12 @@ struct Checks {
         summary = json.loads(Path(receipts[2]["log"]).read_text(encoding="utf-8"))
         self.assertEqual(summary["passedTests"], expected)
         self.assertEqual(summary["failedTests"], 0)
+        # Inspect the same completed bundle as a custom runner would.
+        bundle = steps[2]["argv"][-1]
+        read = subprocess.run(
+            [sys.executable, "-B", HELPER.with_name("xcresult_inspect.py"), "summary", bundle, "--finished"],
+            cwd=self.package, capture_output=True, text=True, timeout=90,
+            env=dict(os.environ, TMPDIR=str(self.root) + "/"),
+        )
+        self.assertEqual(read.returncode, 0, read.stdout + read.stderr)
+        self.assertEqual(json.loads(read.stdout)["counts"]["passedTests"], expected)
