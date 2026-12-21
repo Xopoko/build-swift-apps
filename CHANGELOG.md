@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.2
+
+- Stop once a focused check answers the question. Use private copies
+  for extra xcresulttool queries because read operations can create
+  a database in the original result bundle.
+- Distinguish physical device probes from limited test doubles.
+
 ## 0.14.1
 
 - Put runnable commands in the router. Use `shared/apple.py` to call

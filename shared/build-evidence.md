@@ -125,8 +125,10 @@ Build diagnostic locations use filenames and one-based coordinates.
 Output omits device names and identifiers. It may include file paths,
 test names and failure text, so treat it as private. For details the
 helper does not cover, choose the smallest relevant query supported by
-the active `xcrun xcresulttool help`. Set `bundle` to the actual path and
-`test_id` to the identifier from the test list.
+the active `xcrun xcresulttool help`. Even a read can create
+`database.sqlite3` inside a result bundle. Wait for the owner to finish
+and set `bundle` to a private, disposable copy. Use the test identifier
+from the test list for `test_id`.
 
 ```bash
 xcrun xcresulttool get build-results --path "$bundle"
@@ -134,7 +136,7 @@ xcrun xcresulttool get test-results test-details --test-id "$test_id" --path "$b
 xcrun xcresulttool get test-results activities --test-id "$test_id" --path "$bundle"
 ```
 
-Wait for the owning run to finish, even when inspecting a failure.
+Remove the private copy after inspection.
 
 For [XCTest performance](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests)
 compare metrics only for the same test, metric, units, device,

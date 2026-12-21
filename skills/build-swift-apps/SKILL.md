@@ -12,27 +12,29 @@ Skip unrelated tasks.
 
 ## Specialist shortcuts
 
-Run the matching skill's command first. No additional reading or custom
-parser needed. Combine reads. Reuse in wrappers if the pack stays available.
-Check gaps only. From the project use [apple.py](../../shared/apple.py)
+Run one matching command first. Combine reads. Stop when the output
+answers the question. Skip redundant probes, guides and custom parsers.
+Reuse in wrappers if available. From the project use [apple.py](../../shared/apple.py)
 with PLUGIN_ROOT two directories above this skill.
 
 ```text
 python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
 ```
 
-- `swift-testing` xcresult: `summary FILE --finished`, `compare NEW --baseline OLD --finished`
-  (counts, changed tests and metrics) or
-  `attachments FILE --finished --first-failure` for counts, error and
-  files together. Read output/name, then remove that export root. If still
+- `swift-testing` xcresult: these commands run xcresulttool on a copy.
+  Never query originals directly (even reads can create database.sqlite3).
+  Use `summary FILE --finished` for counts and source locations,
+  `compare NEW --baseline OLD --finished` for counts, fixed, missing tests
+  and metrics, or `attachments FILE --finished --first-failure` for counts,
+  error and files. Read output/name, then remove that export root. If still
   writing, use `--owner-pid PID` instead of `--finished`.
 - Direct bundle check: `product BUILT.app INSTALLED.app [--resource RELPATH]`
   checks code including Debug dylibs. [Process proof](../../shared/verify-product.md) is separate.
 - `swift-localization` audit: `catalog --source PATH --built APP --locale LANG`.
   Handle a single translation or plural directly.
 - `ios-simulator-debugger`: `sim --udid ID [--bundle-id ID] [--timeout SEC]`.
-- `ios-device-debugger` physical: `device --device NAME`. Both device probes
-  require xcrun tool lookup on the owning Mac.
+- `ios-device-debugger` physical: `device --device NAME` needs `xcrun -f devicectl`.
+  With restricted test doubles use only supported read-only queries.
 - `apple-performance-benchmark`: `toc --trace PATH`, `table --xml FILE --schema NAME --column FIELD --where KEY=VALUE --budget MS`.
 - Intervals: `frames FILE --unit UNIT [--json-path a.b] [--budget MS]`.
   Input ns/us/ms/s. Output ms, nearest rank, counts strictly over budget.
