@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3
+
+- Include issue types and related build errors in short result summaries
+  to avoid loading build logs for routine diagnostics.
+- Explain attachment paths and when nested build locks apply.
+
 ## 0.14.2
 
 - Stop once a focused check answers the question. Use private copies

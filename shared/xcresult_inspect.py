@@ -270,13 +270,26 @@ def summarize(tool, copy, compact=False):
             report["first_failure"] = {"message": clip(str(issue.get("message", "")))}
             if issue.get("sourceURL"):
                 report["first_failure"]["source"] = issue["sourceURL"]
-                if compact:
-                    related = [source_label(e["sourceURL"]) for e in errors if e is not issue and
-                               e.get("sourceURL") and e.get("message") == issue.get("message")]
-                    if related:
-                        report["first_failure"]["also_at"] = related[:BRIEF_LIMIT]
-                        if len(related) > BRIEF_LIMIT:
-                            report["first_failure"]["also_at_omitted"] = len(related) - BRIEF_LIMIT
+            if compact:
+                failure = report["first_failure"]
+                if issue.get("issueType"):
+                    failure["type"] = clip(str(issue["issueType"]))
+                related, other = [], []
+                for error in errors:
+                    if error is issue:
+                        continue
+                    if (error.get("sourceURL") and error.get("message") == issue.get("message")
+                            and error.get("issueType") == issue.get("issueType")):
+                        related.append(source_label(error["sourceURL"]))
+                    else:
+                        item = {"message": clip(str(error.get("message", "")))}
+                        if error.get("issueType"):
+                            item["type"] = clip(str(error["issueType"]))
+                        if error.get("sourceURL"):
+                            item["source"] = source_label(error["sourceURL"])
+                        other.append(item)
+                bounded({"also_at": related}, "also_at", failure)
+                bounded({"other_errors": other}, "other_errors", report["build"])
             return {"status": "failed", **report}, 1
         return {"status": "inconclusive", "diagnostic": "No tests ran", **report}, 3
     if counts["failedTests"] or report["result"] == "Failed":

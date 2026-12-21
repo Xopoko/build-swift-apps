@@ -317,12 +317,17 @@ class InspectTests(unittest.TestCase):
     def test_brief_groups_matching_source_diagnostics(self):
         data = run_of()
         errors = [dict(message="Cancelled")] + [
-            dict(message="Bad expression", sourceURL=f"file:///src/My%20Code.swift#StartingLineNumber={line}"
+            dict(message="Bad expression", issueType="Swift Compiler Error",
+                 sourceURL=f"file:///src/My%20Code.swift#StartingLineNumber={line}"
                  "&StartingColumnNumber=0&Timestamp=1234") for line in (0, 3)]
+        errors.append(dict(message="Bad expression", issueType="Other", sourceURL="file:///src/B.swift"))
         data["build-results"] = dict(status="failed", errors=errors)
         report = self.raw("summary", self.bundle("Broken.xcresult", data), expected=1)
         self.assertEqual(report["first_failure"], {"message": "Bad expression", "source": "My Code.swift:1:1",
+                                                   "type": "Swift Compiler Error",
                                                    "also_at": ["My Code.swift:4:1"]})
+        self.assertEqual(report["build"]["other_errors"], [
+            {"message": "Cancelled"}, {"message": "Bad expression", "type": "Other", "source": "B.swift"}])
 
     def test_attachment_failures_remove_only_new_output(self):
         path = self.bundle("Run.xcresult", run_of(case("A/a()")))

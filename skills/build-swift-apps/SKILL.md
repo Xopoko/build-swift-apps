@@ -23,11 +23,14 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
 
 - `swift-testing` xcresult: these commands run xcresulttool on a copy.
   Never query originals directly (even reads can create database.sqlite3).
-  Use `summary FILE --finished` for counts and source locations,
-  `compare NEW --baseline OLD --finished` for counts, fixed, missing tests
-  and metrics, or `attachments FILE --finished --first-failure` for counts,
-  error and files. Read output/name, then remove that export root. If still
-  writing, use `--owner-pid PID` instead of `--finished`.
+  Use `summary FILE --finished` for counts, error types and locations.
+  Compiler diagnostics alone do not prove a crash. Never dump raw logs.
+  Filter locally for any missing evidence.
+  Use `compare NEW --baseline OLD --finished` for counts, fixed and missing
+  tests and metrics. Use `attachments FILE --finished --first-failure`
+  for counts, error and files. Read each `attachments[].name` relative to
+  `output` before removing that export. If the writer is running, replace
+  `--finished` with `--owner-pid PID`.
 - Direct bundle check: `product BUILT.app INSTALLED.app [--resource RELPATH]`
   checks code including Debug dylibs. [Process proof](../../shared/verify-product.md) is separate.
 - `swift-localization` audit: `catalog --source PATH --built APP --locale LANG`.
@@ -42,8 +45,9 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
   values. CI can use `--strict-lines --expect-count N --json` for one
   finite number per line and N intervals. Stats are in groups.all.
 - `xcode-build-resources`: `inspect --path DIR`, `run --path DIR --wait SEC -- COMMAND`
-  resolves symlinks and preserves exit codes. Share `--lock-dir DIR`
-  before `--` across jobs. Keep existing project coordination.
+  resolves symlinks and preserves exit codes. Parent and child paths
+  block each other. For equality-only locks use a separate lock per
+  resolved directory instead. Share `--lock-dir DIR` before `--` across jobs.
 - `macos-swiftpm-runner` scratch contention: `run --isolated -- swift test`.
 - `swift-migration` Xcode and SDKs: `environment`.
 

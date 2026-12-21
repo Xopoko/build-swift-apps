@@ -121,6 +121,9 @@ environment details other than their count. Lists stop at 10 entries,
 with an `_omitted` count. For attachments, join `output` with each
 relative `name`. Remove the new `output` directory after use.
 Build diagnostic locations use filenames and one-based coordinates.
+For build failures, check the reported issue type, `also_at` locations
+and `build.other_errors` before requesting any more data. Filter logs
+locally for a specific missing signal and limit both lines and bytes.
 
 Output omits device names and identifiers. It may include file paths,
 test names and failure text, so treat it as private. For details the
