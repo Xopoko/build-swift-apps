@@ -133,9 +133,27 @@ plugin directory, compare PATH and Xcode using
 `python3 shared/swift_toolchain.py`. For [release-specific checks](skills/swift-migration/references/versions.md)
 choose the features supported by the actual target.
 
+### Run a focused check
+
+The [router](skills/build-swift-apps/SKILL.md) lists commands for common
+checks. Set `PLUGIN_ROOT` to the absolute plugin directory and run
+[apple.py](shared/apple.py) from your project. It calls one bundled helper,
+keeps your working directory and returns the helper's exit code.
+
+```bash
+python3 "$PLUGIN_ROOT/shared/apple.py" compare Current.xcresult --baseline Before.xcresult --finished
+python3 "$PLUGIN_ROOT/shared/apple.py" product Build.app Installed.app --resource fr.lproj/Localizable.strings
+python3 "$PLUGIN_ROOT/shared/apple.py" frames scroll.json --json-path display.intervals --unit ms --budget 16.67
+```
+
+Only use `--finished` once the writer has exited. Use `--help` to list
+commands or `COMMAND --help` for options. Result, bundle and localization
+checks default to concise JSON. Use `--full` before the command to expand
+truncated lists, hashes or diagnostics. Keep reports and exports private.
+The individual scripts still provide their full reports by default.
+
 For large logs, run the [build summary helper](shared/build-evidence.md)
-from the app's working directory. Set `PLUGIN_ROOT` to this plugin's
-absolute directory.
+from the app's working directory.
 
 ```bash
 python3 "$PLUGIN_ROOT/shared/build_summary.py" -- swift test --filter SearchTests

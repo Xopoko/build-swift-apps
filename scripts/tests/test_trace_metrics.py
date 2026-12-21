@@ -178,6 +178,43 @@ class TraceMetricsTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             runpy.run_path(str(SCRIPT))["main"](["frames", str(stamps)])
 
+    def test_strict_lines_accept_one_finite_number_per_line(self):
+        path = self.write("strict.txt", "0\n16.5\n3.3e1\n")
+        out, _ = self.run_cli("frames", path, "--unit", "ms", "--strict-lines", "--timestamps",
+                              "--expect-count", "2", "--budget", "16", "--json")
+        stats = json.loads(out)["groups"]["all"]
+        self.assertEqual((stats["count"], stats["over_budget"]), (2, {"16": 2}))
+        self.assertAlmostEqual(stats["worst"], 16.5)
+        for text in ["16\n\n17\n", "16\n# note\n", "16 17\n", "16,\n", "16ms\n", "nan\n",
+                     "inf\n", "1e400\n", ""]:
+            with self.subTest(text=text):
+                self.run_cli("frames", self.write("bad.txt", text), "--unit", "ms", "--strict-lines", code=2)
+        self.run_cli("frames", self.write("big.txt", "1e300\n"), "--unit", "s", "--strict-lines", code=2)
+        self.run_cli("frames", self.write("lax.txt", "16 # ok\n\n17\n"), "--unit", "ms")
+
+    def test_json_path_reads_a_numeric_array_with_explicit_units(self):
+        log = {"run": {"frames": [{"ts": [0.0, 0.0167, 0.0334]}]}, "count": 3}
+        path = self.write("log.json", json.dumps(log))
+        out, _ = self.run_cli("frames", path, "--unit", "s", "--json-path", "run.frames.0.ts",
+                              "--timestamps", "--expect-count", "2", "--budget", "16.6", "--json")
+        stats = json.loads(out)["groups"]["all"]
+        self.assertEqual((stats["count"], stats["over_budget"]), (2, {"16.6": 2}))
+        root = self.write("root.json", "[8, 9]")
+        self.assertIn("worst 9", self.run_cli("frames", root, "--unit", "ms", "--json-path", "")[0])
+        bad = {"missing": ("x.y", path), "not array": ("count", path), "index": ("run.frames.4", path),
+               "bool": ("a", self.write("b.json", '{"a": [1, true]}')),
+               "string": ("a", self.write("s.json", '{"a": [1, "2"]}')),
+               "nan": ("a", self.write("n.json", '{"a": [1, NaN]}')),
+               "overflow": ("a", self.write("o.json", '{"a": [1e300]}')),
+               "invalid": ("a", self.write("i.json", '{"a": [1,'))}
+        for name, (keys, source) in bad.items():
+            with self.subTest(name):
+                _, err = self.run_cli("frames", source, "--unit", "s", "--json-path", keys, code=2)
+                self.assertTrue(err.startswith("error: "))
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            runpy.run_path(str(SCRIPT))["main"](["frames", str(root), "--unit", "ms", "--strict-lines",
+                                                 "--json-path", ""])
+
 
 if __name__ == "__main__":
     unittest.main()

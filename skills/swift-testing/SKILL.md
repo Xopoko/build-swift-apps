@@ -5,6 +5,9 @@ description: Write Swift unit tests, migrate XCTest, diagnose async or parameter
 
 # Swift Testing and XCTest
 
+For existing results use [the inspector](../../shared/build-evidence.md#result-bundles) first.
+Use `attachments --first-failure` for the summary and files in one call.
+
 Use [Apple's migration guide](../../shared/apple-skills.md) for XCTest
 conversions when installed. Match each conversion to the active toolchain
 and the original test's completion semantics.

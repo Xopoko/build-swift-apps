@@ -212,6 +212,47 @@ def compare(expected_path, installed_path, resources):
     }
 
 
+LIMITS = {
+    "uuid": "uuid proves linker identity, not identical bytes",
+    "no-uuid": "changed code has no UUID to compare",
+}
+
+
+def brief(report):
+    """Drop hashes. Keep each file's result, installed UUIDs and the proof limits."""
+    if "files" not in report:
+        return report
+    identity = report["identity"]
+    short = {
+        "status": report["status"],
+        "id": identity["CFBundleIdentifier"],
+        "version": identity["CFBundleShortVersionString"],
+        "build": identity["CFBundleVersion"],
+    }
+    if "identity_differences" not in report:
+        # One bundle: report presence and UUIDs only. There is nothing to match.
+        files = report["files"]
+        short["files"] = {name: "missing" if item is None else "present" for name, item in files.items()}
+        uuids = {name: item["uuids"] for name, item in files.items() if item and "uuids" in item}
+        if uuids:
+            short["uuids"] = uuids
+        short["limits"] = ["single bundle, no comparison made"]
+        return short
+    short["files"] = {name: item["result"] for name, item in report["files"].items()}
+    if report["identity_differences"]:
+        short["differences"] = report["identity_differences"]
+    uuids = {
+        name: item["installed"]["uuids"] for name, item in report["files"].items()
+        if item["installed"] and "uuids" in item["installed"]
+    }
+    if uuids:
+        short["installed_uuids"] = uuids
+    results = set(short["files"].values())
+    short["limits"] = [LIMITS[r] for r in LIMITS if r in results] + [
+        "bundles only, not the running process or source"]
+    return short
+
+
 def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -223,6 +264,7 @@ def main(args=None):
             "--resource", action="append", default=[], type=resource_name, metavar="PATH",
             help="also check this file, relative to the .app root (repeatable)",
         )
+        command.add_argument("--brief", action="store_true", help="print one line without hashes")
     options = parser.parse_args(args)
     try:
         if options.command == "show":
@@ -235,7 +277,10 @@ def main(args=None):
         # Keep local paths out of the report. Symlink loops can raise RuntimeError.
         detail = getattr(error, "strerror", None) or type(error).__name__
         report = {"status": "inconclusive", "reason": f"cannot read a bundle file: {detail}"}
-    print(json.dumps(report, indent=2))
+    if options.brief:
+        print(json.dumps(brief(report), separators=(",", ":")))
+    else:
+        print(json.dumps(report, indent=2))
     return EXITS[report["status"]]
 
 

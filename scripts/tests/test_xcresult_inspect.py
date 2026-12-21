@@ -267,6 +267,63 @@ class InspectTests(unittest.TestCase):
         self.invoke("attachments", passed, "--first-failure", expected=3)
         self.assertNotIn("export", self.calls[-1])
 
+    def raw(self, *args, expected=0):
+        output = io.StringIO()
+        with patch.object(inspect, "run", side_effect=self.stub), \
+                patch.object(tempfile, "tempdir", str(self.scratch)), contextlib.redirect_stdout(output):
+            self.assertEqual(inspect.main([*map(str, args), "--finished", "--brief"]), expected)
+        text = output.getvalue()
+        self.assertEqual(text.count("\n"), 1)
+        for private in ("PRIVATE", "Private Name", "27.2", "arm64", "xcresulttool version", "Run.xcresult"):
+            self.assertNotIn(private, text)
+        if args[0] != "attachments":
+            self.assertNotIn(str(self.root), text)
+        return json.loads(text)
+
+    def test_brief_keeps_decisions_and_bounds_lists(self):
+        retry = case("A/flaky()", "Passed", dict(nodeType="Repetition", name="1", result="Failed"))
+        message = dict(nodeType="Failure Message", name="m", sourceLocation=dict(filePath="/src/Cart.swift", lineNumber=7))
+        path = self.bundle("Run.xcresult", run_of(case("A/bad()", "Failed", message), retry))
+        result = self.raw("summary", path, expected=1)
+        self.assertEqual((result["status"], result["counts"]["failedTests"], result["environments"]), ("failed", 1, 1))
+        self.assertEqual(result["first_failure"]["source"], "Cart.swift:7")
+        self.assertIn("failed repetition", result["notes"][0])
+        self.assertNotIn(["version"], self.calls)
+        helps = [tuple(call) for call in self.calls if call[0] == "help"]
+        self.assertEqual(len(helps), len(set(helps)))
+
+        old = run_of(*[case(f"A/t{index}()") for index in range(12)], case("A/bad()", "Failed"))
+        old["metrics"] = metric(2)
+        new = run_of(case("A/bad()", "Skipped"))
+        new["metrics"] = metric(3, unit="ms")
+        first, second = self.bundle("Old.xcresult", old), self.bundle("New.xcresult", new)
+        result = self.raw("compare", second, "--baseline", first)
+        self.assertEqual((len(result["only_in_baseline"]), result["only_in_baseline_omitted"]), (10, 2))
+        self.assertEqual(result["unverified_fixes"], ["ShopTests/A/bad()"])
+        self.assertEqual(result["current"]["notes"], ["1 skipped"])
+        self.assertIn("2 metrics lack a match", result["notes"][-1])
+        self.assertEqual(self.raw("compare", first, "--baseline", first, expected=3)["status"], "inconclusive")
+
+        self.files = {name: PNG for name in ("a.png", "b.png")}
+        self.export("a.png", "b.png")
+        result = self.raw("attachments", path, "--only-failures", "--filter", "*.png")
+        self.assertEqual(result["selection"], {"only_failures": True, "filter": "*.png"})
+        self.assertEqual([item["name"] for item in result["attachments"]],
+                         ["attachments/b.png", "attachments/a.png"])
+        directory = Path(result["output"]) / "attachments"
+        self.assertEqual(sorted(p.name for p in directory.iterdir()), ["a.png", "b.png", "manifest.json"])
+        self.assertEqual(Path(result["output"]).parent, self.scratch.resolve())
+
+    def test_brief_groups_matching_source_diagnostics(self):
+        data = run_of()
+        errors = [dict(message="Cancelled")] + [
+            dict(message="Bad expression", sourceURL=f"file:///src/My%20Code.swift#StartingLineNumber={line}"
+                 "&StartingColumnNumber=0&Timestamp=1234") for line in (0, 3)]
+        data["build-results"] = dict(status="failed", errors=errors)
+        report = self.raw("summary", self.bundle("Broken.xcresult", data), expected=1)
+        self.assertEqual(report["first_failure"], {"message": "Bad expression", "source": "My Code.swift:1:1",
+                                                   "also_at": ["My Code.swift:4:1"]})
+
     def test_attachment_failures_remove_only_new_output(self):
         path = self.bundle("Run.xcresult", run_of(case("A/a()")))
         self.files = {"a.png": PNG}

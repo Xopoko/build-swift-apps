@@ -78,11 +78,16 @@ resources phase or the package's `resources` list.
 ## Audit resources
 
 ```bash
+python3 scripts/localization_audit.py --brief --source <dir-or-catalog>
 python3 scripts/localization_audit.py --source <dir-or-catalog> \
   [--source-language en] [--locale de,ar] [--built <bundle>]
 ```
 
 [The audit](scripts/localization_audit.py) is read-only and prints JSON.
+`--brief` prints one line: counts of checked, matched and reordered
+placeholder values, built values compared and matched, error and review
+counts, up to three truncated examples, unknown codes and limitation tags.
+Rerun without it for every finding.
 It compares keys, positional and implicit placeholders, plural categories
 and device or width variants across locales. Pass `--locale` to freeze the
 expected set. Otherwise it uses every locale found. With `--built`, pass one

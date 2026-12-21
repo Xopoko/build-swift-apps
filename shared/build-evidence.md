@@ -113,6 +113,15 @@ tool version. It never falls back to legacy commands.
   listed first, and images are counted by file signature. Open files
   only after `status` is `exported`. Remove the directory when done.
 
+Add `--brief` to any command for single-line JSON with the same status
+and exit code. It keeps counts, `first_failure`, `notes`, test
+differences and matched metrics. `only_in_baseline` lists tests missing
+from the current run. It omits input paths, the tool version and
+environment details other than their count. Lists stop at 10 entries,
+with an `_omitted` count. For attachments, join `output` with each
+relative `name`. Remove the new `output` directory after use.
+Build diagnostic locations use filenames and one-based coordinates.
+
 Output omits device names and identifiers. It may include file paths,
 test names and failure text, so treat it as private. For details the
 helper does not cover, choose the smallest relevant query supported by

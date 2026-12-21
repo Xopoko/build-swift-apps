@@ -5,6 +5,23 @@ description: Benchmark Apple app builds A/B on a physical device with Instrument
 
 # Apple performance benchmark
 
+## Quick use
+
+Set `SKILL_DIR` to this skill folder. These commands only read files.
+
+```bash
+M="$SKILL_DIR/scripts/trace_metrics.py"
+python3 "$M" toc --xml toc.xml
+python3 "$M" table --xml export.xml --schema displayed-surfaces-interval --budget 16.67
+python3 "$M" frames intervals.txt --unit ms --strict-lines --budget 16.67
+python3 "$M" frames log.json --unit s --json-path run.timestamps --timestamps --json
+```
+
+Export XML with `xcrun xctrace export --input "$TRACE" --toc` or `--xpath`.
+`--strict-lines` takes exactly one number per line. `--json-path` reads a
+numeric array at dotted keys, with list indexes as numbers. Units are
+always explicit. Exit status 2 means rejected or incomplete input.
+
 For an existing trace or exported data skip to [extract metrics](#extract-metrics).
 Pick the template from the [instrument table](../../shared/cpu-profiling.md#choose-an-instrument).
 For a single hotspot or hang use that guide alone. Do not install or launch

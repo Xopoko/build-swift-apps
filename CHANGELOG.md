@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1
+
+- Put runnable commands in the router. Use `shared/apple.py` to call
+  one existing helper without searching the package or changing directories.
+- Add concise result, product and localization reports. Keep failure
+  status, incomplete evidence, counts and omitted items visible.
+- Read frame samples from nested JSON arrays or validate one number per
+  line for CI. Keep units, timestamp conversion and sample counts explicit.
+
 ## 0.14.0
 
 - Inspect physical iOS devices, diagnose Simulator readiness and compare

@@ -5,6 +5,10 @@ description: Build, run or test a Package.swift library or executable on macOS, 
 
 # macOS SwiftPM Runner
 
+For scratch contention, keep the current job intact. Set `PLUGIN_ROOT` to
+the plugin directory. For an independent test, `python3 "$PLUGIN_ROOT/shared/apple.py" run --isolated -- swift test`
+creates and removes its own scratch directory. Keep the requested flags.
+
 Identify the runnable product or test, package root and
 [active toolchain](../../shared/swift-toolchain.md). Check `swift package --version`
 and `swift build --help` for the selected build system. SwiftPM previewed

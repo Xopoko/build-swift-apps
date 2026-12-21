@@ -43,6 +43,12 @@ for _names, _cats in (
 # Categories that match exactly one integer, where omitting the number is idiomatic.
 EXACT = {("one", lang) for lang in "en de nl sv da nb nn no fi et it es ca el bg hu tr he ar".split()}
 EXACT |= {("zero", "ar"), ("two", "ar"), ("two", "he")}
+# Short tags for --brief, in LIMITATIONS order.
+LIMITATION_TAGS = ["static-files-only", "no-source-scan", "cldr-subset", "implicit-source-key", "no-markup-or-quality",
+                   "compiled-variants-normalized", "no-manifest-settings"]
+PLACEHOLDER_CODES = {"extra-argument", "argument-type", "missing-argument", "format"}
+PACKAGED_CODES = {"built-missing-locale", "built-missing-key", "built-value-differs", "built-format-differs",
+                  "uncompiled-catalog"}
 LIMITATIONS = [
     "Static files only. Runtime language selection, fallback, rendering, RTL layout and truncation are not checked.",
     "Swift sources, Interface Builder files, custom tables and server copy are not scanned.",
@@ -67,7 +73,7 @@ INT_WIDTH = {"": "int32", "hh": "int32", "h": "int32", "l": "long", "z": "long",
              "ll": "int64", "q": "int64", "j": "int64", "L": "int64"}
 
 Leaf = namedtuple("Leaf", "path text state owner")
-Parsed = namedtuple("Parsed", "args used issues bare")
+Parsed = namedtuple("Parsed", "args used issues bare order")
 
 
 def kind(length, conv):
@@ -91,7 +97,7 @@ def parse(text, first=1, own=None, variables=None):
     if own:
         text = text.replace("%arg", "%#@\0@")
         variables["\0"] = own
-    args, used, issues, modes = {}, [], set(), set()
+    args, used, issues, modes, order = {}, [], set(), set(), []
     state = {"next": first}
     covered = 0
 
@@ -102,6 +108,7 @@ def parse(text, first=1, own=None, variables=None):
             modes.add("implicit")
             pos = state["next"]
             state["next"] += 1
+        order.append(pos)
         if pos < 1:
             issues.add("bad-position")
         elif args.setdefault(pos, value) != value:
@@ -127,7 +134,7 @@ def parse(text, first=1, own=None, variables=None):
         take(pos, kind(match["len"], match["conv"]), bool(pos))
     if len(modes) > 1:
         issues.add("mixed-positions")
-    return Parsed(args, used, issues, text.count("%") - covered)
+    return Parsed(args, used, issues, text.count("%") - covered, order)
 
 
 def skeleton(text):
@@ -337,12 +344,22 @@ def norm(locale):
 class Findings:
     def __init__(self, max_keys):
         self.groups, self.max_keys = {}, max_keys
+        # Error calls per code, counted before deduplication so each failed comparison registers.
+        self.error_calls = {}
+        self.stats = {"values": 0, "withPlaceholders": 0, "placeholdersMatched": 0, "reordered": 0,
+                      "builtCompared": 0, "builtMatched": 0}
+        self.reorder_example = None
 
     def add(self, severity, code, tab, locale, key, **detail):
         group = self.groups.setdefault((severity, code, tab or "", locale or ""), {})
         item = {"key": key} if key is not None else {}
         item.update(detail)
+        if severity == "error":
+            self.error_calls[code] = self.error_calls.get(code, 0) + 1
         group.setdefault(json.dumps(item, sort_keys=True), item)
+
+    def failures(self, codes=None):
+        return sum(n for code, n in self.error_calls.items() if codes is None or code in codes)
 
     def report(self):
         result = []
@@ -402,11 +419,14 @@ def reference(key, source_value):
 
 
 def check_value(findings, name, locale, key, value, ref, language):
+    before = findings.failures(PLACEHOLDER_CODES)
     parsed, issues = resolve(value)
     branches, plural_groups = {}, {}
+    reordered = False
     for index, (result, own) in parsed.items():
         leaf = value["leaves"][index]
         issues |= result.issues
+        reordered |= len(result.order) > 1 and result.order != sorted(result.order)
         branch = tuple(p for p in leaf.path if p[0] in ("device", "width"))
         branches.setdefault(branch, {}).update(result.args)
         for pos, got in sorted(result.args.items()):
@@ -439,6 +459,15 @@ def check_value(findings, name, locale, key, value, ref, language):
             findings.add("error", "missing-argument", name, locale, key, positions=missing)
     for issue in sorted(issues):
         findings.add("error", "format", name, locale, key, issue=issue)
+    stats = findings.stats
+    stats["values"] += 1
+    if ref:
+        stats["withPlaceholders"] += 1
+        if findings.failures(PLACEHOLDER_CODES) == before:
+            stats["placeholdersMatched"] += 1
+            if reordered:
+                stats["reordered"] += 1
+                findings.reorder_example = findings.reorder_example or {"locale": locale, "key": brief_key(key)}
     required = PLURALS.get(norm(locale).split("-")[0])
     for categories in plural_groups.values():
         if required is None:
@@ -617,6 +646,8 @@ def compare_built(findings, sources, built, source_languages, expected):
         compared.add(name)
         for key, record in sorted(tab["entries"].items()):
             for locale, value in sorted(record["values"].items()):
+                errors_before = findings.failures(PACKAGED_CODES)
+                findings.stats["builtCompared"] += 1
                 target = compiled["entries"].get(key, {}).get("values", {}) if compiled else {}
                 got = {norm(k): v for k, v in target.items()}.get(norm(locale))
                 if compiled is None or norm(locale) not in compiled["locales"]:
@@ -631,6 +662,7 @@ def compare_built(findings, sources, built, source_languages, expected):
                     before, after = (parse(item["leaves"][0].text) for item in (value, got))
                     if before.args != after.args or before.issues != after.issues:
                         findings.add("error", "built-format-differs", name, locale, key)
+                findings.stats["builtMatched"] += findings.failures(PACKAGED_CODES) == errors_before
         if compiled:
             for key, record in sorted(compiled["entries"].items()):
                 for locale in record["values"]:
@@ -716,7 +748,47 @@ def run(args):
         "unknowns": unknowns,
         "limitations": LIMITATIONS,
     }
-    return report
+    return brief(report, findings) if getattr(args, "brief", False) else report
+
+
+def brief_key(key):
+    return key if len(key) <= 24 else key[:21] + "..."
+
+
+def brief(report, findings):
+    """One small object: counts, a few truncated examples, unknown codes and limitation tags."""
+    counts, examples = {}, {"placeholder": [], "packaged": []}
+    totals = {"error": 0, "review": 0}
+    for group in report["findings"]:
+        totals[group["severity"]] += group["count"]
+        counts[group["code"]] = counts.get(group["code"], 0) + group["count"]
+        kind_ = "placeholder" if group["code"] in PLACEHOLDER_CODES else \
+            "packaged" if group["code"] in PACKAGED_CODES else None
+        if kind_ and len(examples[kind_]) < 3:
+            item = group["items"][0] if group["items"] else {}
+            example = {"code": group["code"], "locale": group["locale"]}
+            if "key" in item:
+                example["key"] = brief_key(item["key"])
+            examples[kind_].append(example)
+    stats = findings.stats
+    unknowns = {}
+    for item in report["unknowns"]:
+        unknowns[item["code"]] = unknowns.get(item["code"], 0) + 1
+    return {
+        "result": report["result"], "tables": len(report["tables"]),
+        "keys": sum(t["keys"] for t in report["tables"]), "locales": report["locales"],
+        # Every locale value is counted, source-language values included: not translation coverage.
+        "values": {"scope": "all-locales-including-source",
+                   **{k: stats[k] for k in ("values", "withPlaceholders", "placeholdersMatched", "reordered")}},
+        "reorderExample": findings.reorder_example,
+        # Null unless source tables were compared with the product (not for --built alone).
+        "built": None if not (report["built"] and report["built"]["compared"]) else {
+                                                       "compared": stats["builtCompared"],
+                                                       "matched": stats["builtMatched"]},
+        "errors": totals["error"], "reviews": totals["review"], "codes": counts,
+        "examples": {k: v for k, v in examples.items() if v},
+        "unknowns": unknowns, "limitations": LIMITATION_TAGS,
+    }
 
 
 def main(argv=None):
@@ -727,6 +799,7 @@ def main(argv=None):
     parser.add_argument("--locale", action="append", default=[], help="expected locales, comma separated")
     parser.add_argument("--source-language", help="source language for .lproj tables")
     parser.add_argument("--max-keys", type=int, default=20, help="items listed per finding group")
+    parser.add_argument("--brief", action="store_true", help="print one line of counts and short examples")
     args = parser.parse_args(argv)
     bad = [p for p in args.source if not p.exists()]
     if (not args.source and not args.built) or bad or (args.built and not args.built.is_dir()) or args.max_keys < 1:
@@ -734,7 +807,10 @@ def main(argv=None):
                           "reason": "pass --source and/or --built with existing paths"}))
         return 2
     report = run(args)
-    print(json.dumps(report, indent=1, sort_keys=False))
+    if args.brief:
+        print(json.dumps(report, separators=(",", ":")))
+    else:
+        print(json.dumps(report, indent=1, sort_keys=False))
     return 0 if report["result"] == "pass" else 1
 
 

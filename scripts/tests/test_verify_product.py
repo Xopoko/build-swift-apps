@@ -168,6 +168,41 @@ class VerifyProductTests(unittest.TestCase):
         self.assertNotIn("uuids", report["files"]["data.json"])
         self.assertEqual(self.run_helper(3, "show", app, "--resource", "none")["status"], "inconclusive")
 
+    def test_brief_is_one_line_with_results_uuids_and_limits(self):
+        expected = self.app("a", files={"x.json": b"1", "y.json": b"2"})
+        installed = self.app("b", thin(tail=b"resigned"), files={"x.json": b"1", "y.json": b"3"},
+                             CFBundleVersion="8")
+        run = subprocess.run(
+            [sys.executable, "-B", str(HELPER), "compare", str(expected), str(installed),
+             "--resource", "x.json", "--resource", "y.json", "--brief"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(run.returncode, 1, run.stderr)
+        self.assertEqual(run.stdout.count("\n"), 1)
+        self.assertNotIn("\"sha256\":", run.stdout)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["files"], {"Sample": "uuid", "x.json": "sha256", "y.json": "different"})
+        self.assertEqual((report["version"], report["build"]), ("1.0", "7"))
+        self.assertEqual(report["differences"], {"CFBundleVersion": {"expected": "7", "installed": "8"}})
+        self.assertEqual(list(report["installed_uuids"]["Sample"]), ["arm64"])
+        self.assertIn("linker identity", report["limits"][0])
+        self.assertIn("not the running process", report["limits"][-1])
+        broken = self.run_helper(3, "compare", expected, self.root / "none", "--brief")
+        self.assertEqual(set(broken), {"status", "reason"})
+        full = self.run_helper(1, "compare", expected, installed, "--resource", "y.json")
+        self.assertIn("sha256", full["files"]["y.json"]["installed"])
+
+    def test_show_brief_reports_presence_without_match_claims(self):
+        app = self.app("a", files={"data.json": b"{}"})
+        args = ("show", app, "--resource", "data.json", "--resource", "none", "--brief")
+        report = self.run_helper(3, *args)
+        self.assertEqual(report["status"], "inconclusive")
+        self.assertEqual(report["files"], {"Sample": "present", "data.json": "present", "none": "missing"})
+        self.assertEqual(list(report["uuids"]), ["Sample"])
+        self.assertNotIn("sha256", json.dumps(report))
+        self.assertEqual(report["limits"], ["single bundle, no comparison made"])
+        self.assertEqual(self.run_helper(0, *args[:4], "--brief")["status"], "shown")
+
     def test_resource_paths_stay_inside_the_bundle(self):
         app = self.app("a")
         for value in ("../secret", "/etc/hosts", "", "C:/secret", "..\\secret"):

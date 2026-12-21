@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import parse_qs, unquote
 
 
 def clip(line):
@@ -20,6 +21,7 @@ def clip(line):
 
 JSON_LIMIT = 32 * 1024 * 1024
 LIST_LIMIT = 50
+BRIEF_LIMIT = 10
 COUNTS = ("totalTestCount", "passedTests", "failedTests", "skippedTests", "expectedFailures")
 SUMMARY = ("get", "test-results", "summary")
 TESTS = ("get", "test-results", "tests")
@@ -61,7 +63,14 @@ class Tool:
     def __init__(self, timeout):
         self.timeout = timeout
         self.supported = set()
-        self.version = clip(self.call("version").decode("utf-8", "replace").strip())
+        self._version = None
+
+    @property
+    def version(self):
+        # Only diagnostics and full output need the version, so skip it otherwise.
+        if self._version is None:
+            self._version = clip(self.call("version").decode("utf-8", "replace").strip())
+        return self._version
 
     def call(self, *args):
         label = "xcresulttool " + " ".join(args[:3] if args[0] == "get" else args[:2])
@@ -232,7 +241,23 @@ def read_bundle(tool, copy):
     return report, results, failures
 
 
-def summarize(tool, copy):
+def source_label(source):
+    """Translate Xcode's zero-based file URL fragment to editor coordinates."""
+    location, _, fragment = str(source).partition("#")
+    name = location.rsplit("/", 1)[-1]
+    if not location.startswith("file:"):
+        return clip(name)
+    name = unquote(name)
+    fields = parse_qs(fragment)
+    for key in ("StartingLineNumber", "StartingColumnNumber"):
+        value = fields.get(key, [""])[0]
+        if not value.isdecimal() or len(value) > 10:
+            break
+        name += f":{int(value) + 1}"
+    return clip(name)
+
+
+def summarize(tool, copy, compact=False):
     report, _, failures = read_bundle(tool, copy)
     counts = report["counts"]
     if not counts["totalTestCount"]:
@@ -245,6 +270,13 @@ def summarize(tool, copy):
             report["first_failure"] = {"message": clip(str(issue.get("message", "")))}
             if issue.get("sourceURL"):
                 report["first_failure"]["source"] = issue["sourceURL"]
+                if compact:
+                    related = [source_label(e["sourceURL"]) for e in errors if e is not issue and
+                               e.get("sourceURL") and e.get("message") == issue.get("message")]
+                    if related:
+                        report["first_failure"]["also_at"] = related[:BRIEF_LIMIT]
+                        if len(related) > BRIEF_LIMIT:
+                            report["first_failure"]["also_at_omitted"] = len(related) - BRIEF_LIMIT
             return {"status": "failed", **report}, 1
         return {"status": "inconclusive", "diagnostic": "No tests ran", **report}, 3
     if counts["failedTests"] or report["result"] == "Failed":
@@ -405,6 +437,10 @@ def attachments(tool, copy, args, source):
         raise
     result = {"status": "exported", "output": str(root), "manifest": str(directory / "manifest.json"),
               "files": len(files), "images": sum(file["image"] for file in files)}
+    if args.brief:
+        selection = {"first_failure": args.first_failure, "test_id": args.test_id,
+                     "only_failures": args.only_failures, "filter": args.filter}
+        result["selection"] = {key: value for key, value in selection.items() if value}
     if summary:
         result["summary"] = summary
     # Failure-associated attachments first, since the listing can be truncated.
@@ -448,6 +484,8 @@ def parse_args(argv):
         command.add_argument("--owner-timeout", type=positive, default=600, metavar="SECONDS")
         command.add_argument("--timeout", type=positive, default=120, metavar="SECONDS",
                              help="Limit for the copy and each query")
+        command.add_argument("--brief", action="store_true",
+                             help="Single-line JSON with bounded lists and export location")
         if name == "compare":
             command.add_argument("--baseline", required=True, type=literal,
                                  help="Exact path to the earlier .xcresult")
@@ -470,26 +508,68 @@ def inspect(args):
     if source == baseline:
         raise Inconclusive("Compare two different bundles")
     tool = Tool(args.timeout)
+    version = None if args.brief else tool.version
     with tempfile.TemporaryDirectory(prefix="xcresult-inspect-") as scratch:
         scratch = Path(scratch)
         copy = private_copy(source, scratch, args.timeout)
         if args.command == "summary":
-            result, code = summarize(tool, copy)
+            result, code = summarize(tool, copy, compact=args.brief)
         elif args.command == "compare":
             (scratch / "baseline").mkdir()
             result, code = compare(tool, copy, private_copy(baseline, scratch / "baseline", args.timeout))
             result["baseline_bundle"] = str(baseline)
         else:
             result, code = attachments(tool, copy, args, source)
-    return {**result, "bundle": str(source), "tool": tool.version}, code
+    if args.brief:
+        return brief(result), code
+    return {**result, "bundle": str(source), "tool": version}, code
+
+
+def bounded(source, key, target, convert=lambda value: value):
+    values = source.get(key) or []
+    omitted = source.get(key + "_omitted", 0) + max(0, len(values) - BRIEF_LIMIT)
+    if values:
+        target[key] = [convert(value) for value in values[:BRIEF_LIMIT]]
+    if omitted:
+        target[key + "_omitted"] = omitted
+
+
+def brief(result):
+    """Keep decisions, counts, caveats and locations. Drop devices, tool and repeated paths."""
+    out = {key: result[key] for key in ("status", "diagnostic", "result", "counts", "first_failure",
+                                        "build", "notes", "files", "images", "selection") if key in result}
+    failure = out.get("first_failure")
+    if failure and failure.get("source"):
+        out["first_failure"] = dict(failure, source=source_label(failure["source"]))
+    if result.get("environments"):
+        out["environments"] = len(result["environments"])
+    for key in ("baseline", "current", "summary"):
+        if key in result:
+            out[key] = brief(result[key])
+    for key in ("new_failures", "fixed", "unverified_fixes", "only_in_baseline", "only_in_current"):
+        bounded(result, key, out)
+    bounded(result, "metrics", out, lambda entry: {
+        key: entry[key] for key in ("test", "metric", "unit", "samples", "means", "change_percent")
+        if key in entry})
+    if "attachments" in result:
+        out["output"] = result["output"]
+        bounded(result, "attachments", out, lambda file: {
+            "name": Path(file["path"]).relative_to(result["output"]).as_posix(),
+            "test": file["test"], "bytes": file["bytes"],
+            "image": file["image"], "failure": file["failure"]})
+    return out
 
 
 def main(argv):
+    args = parse_args(argv)
     try:
-        result, code = inspect(parse_args(argv))
+        result, code = inspect(args)
     except Inconclusive as error:
         result, code = {"status": "inconclusive", "diagnostic": str(error)}, 3
-    print(json.dumps(result, indent=2))
+    if args.brief:
+        print(json.dumps(result, separators=(",", ":")))
+    else:
+        print(json.dumps(result, indent=2))
     return code
 
 

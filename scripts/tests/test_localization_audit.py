@@ -91,6 +91,22 @@ class SourceChecks(Audit):
         self.assertEqual(report["locales"], ["ar", "de", "en"])
         self.assertEqual(report["tables"][0]["files"], ["Sources/Localizable.xcstrings"])
         self.assertTrue(report["limitations"])
+        self.assertNotIn("values", report)
+        short = self.brief(0, "--source", self.src)
+        self.assertEqual((short["result"], short["errors"], short["keys"]), ("pass", 0, 5))
+        self.assertEqual(short["values"], {"scope": "all-locales-including-source", "values": 9, "withPlaceholders": 9, "placeholdersMatched": 9,
+                                           "reordered": 1})
+        self.assertEqual(short["reorderExample"], {"locale": "de", "key": "Swap %@ %lld"})
+        self.assertIn("cldr-subset", short["limitations"])
+
+    def brief(self, expected, *args):
+        process = subprocess.run([sys.executable, "-B", str(AUDIT), "--brief", *map(str, args)],
+                                 capture_output=True, text=True)
+        self.assertEqual(process.returncode, expected, process.stderr or process.stdout)
+        self.assertEqual(process.stdout.count("\n"), 1)
+        self.assertNotIn(str(self.root), process.stdout)
+        self.assertNotIn("Sources/", process.stdout)
+        return json.loads(process.stdout)
 
     def test_placeholder_key_locale_and_plural_defects(self):
         strings = json.loads(json.dumps(GOOD))
@@ -118,6 +134,11 @@ class SourceChecks(Audit):
                          ["few", "many", "two", "zero"])
         self.assertNotIn(("missing-key", "en"), errors)
         self.assertNotIn("Brand", json.dumps(report["findings"]))
+        short = self.brief(1, "--source", self.src, "--locale", "de,ar,fr")
+        self.assertEqual(short["errors"], sum(f["count"] for f in report["findings"] if f["severity"] == "error"))
+        self.assertLess(short["values"]["placeholdersMatched"], short["values"]["withPlaceholders"])
+        self.assertEqual(len(short["examples"]["placeholder"]), 3)
+        self.assertNotIn("Hallo", json.dumps(short))
 
     def test_regional_fallback_unknown_plural_rules_and_limit(self):
         self.write_catalog({
@@ -223,6 +244,9 @@ class BuiltChecks(Audit):
         report = self.invoke(0, "--source", self.src, "--built", app)
         self.assertEqual(report["result"], "pass", report["findings"])
         self.assertEqual(report["built"]["compared"], ["Localizable"])
+        short = SourceChecks.brief(self, 0, "--source", self.src, "--built", app)
+        self.assertEqual(short["built"]["compared"], short["built"]["matched"])
+        self.assertIsNone(SourceChecks.brief(self, 0, "--built", app)["built"])
         report = self.invoke(0, "--built", app)
         self.assertEqual(report["tables"][0]["sourceLanguage"], "en")
 
@@ -241,6 +265,11 @@ class BuiltChecks(Audit):
             self.assertIn(code, errors)
         for code in [("built-extra-key", "de"), ("development-region", None), ("infoplist-unlocalized", "de")]:
             self.assertIn(code, reviews)
+        short = SourceChecks.brief(self, 1, "--source", self.src, "--built", app, "--locale", "de,ja")
+        self.assertLess(short["built"]["matched"], short["built"]["compared"])
+        self.assertLessEqual({e["code"] for e in short["examples"]["packaged"]}, {
+            "built-missing-locale", "built-missing-key", "built-value-differs", "uncompiled-catalog"})
+        self.assertNotIn("Stray", json.dumps(short))
         self.assertEqual(report["built"]["nestedBundles"], [{"path": "Frameworks/Kit.framework", "locales": ["fr"]}])
 
     def test_only_the_packaged_placeholder_changed_width(self):
@@ -258,6 +287,21 @@ class BuiltChecks(Audit):
         report = self.invoke(0, "--source", self.src, "--built", app)
         self.assertEqual((report["result"], report["built"]["lproj"]), ("pass", ["de", "en"]), report["findings"])
 
+    def test_brief_counts_each_failed_comparison(self):
+        self.write_catalog({k: {"localizations": {"de": unit("x"), "fr": unit("y")}} for k in ("A", "B", "C")})
+        app = self.app({"de.lproj/Localizable.strings": {"A": "x", "B": "x", "C": "x"}})
+        short = SourceChecks.brief(self, 1, "--source", self.src, "--built", app)
+        self.assertEqual((short["built"], short["codes"]["built-missing-locale"]),
+                         ({"compared": 6, "matched": 3}, 2))  # One table finding, one bundle finding.
+        # Same table name, key and locale in two owners: deduplicated findings, two failed values.
+        for owner in ("One", "Two"):
+            (self.src / owner).mkdir()
+            (self.src / owner / "L.xcstrings").write_text(json.dumps(catalog(
+                {"Hi %@": {"localizations": {"de": unit("Hallo %d")}}})))
+        short = SourceChecks.brief(self, 1, "--source", self.src / "One", "--source", self.src / "Two")
+        self.assertEqual((short["values"]["withPlaceholders"], short["values"]["placeholdersMatched"],
+                          short["codes"]["argument-type"]), (2, 0, 1))
+
     def test_implicit_source_is_not_packaged(self):
         self.write_catalog({"Hi": {"localizations": {"de": unit("Hallo")}}})
         app = self.app({"de.lproj/Localizable.strings": {"Hi": "Hallo"}})
@@ -268,6 +312,7 @@ class BuiltChecks(Audit):
         self.assertEqual(self.invoke(2, "--source", self.root / "missing")["result"], "invalid-input")
         self.assertEqual(self.invoke(2)["result"], "invalid-input")
         self.assertEqual(self.invoke(1, "--source", self.src)["unknowns"][0]["code"], "no-resources")
+        self.assertEqual(SourceChecks.brief(self, 1, "--source", self.src)["unknowns"], {"no-resources": 1})
 
 
 @unittest.skipUnless(MAC, "Requires macOS with Xcode")

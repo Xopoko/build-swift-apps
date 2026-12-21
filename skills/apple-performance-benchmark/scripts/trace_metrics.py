@@ -228,23 +228,64 @@ def table_metrics(args):
     return report
 
 
+def scaled(value, unit, where):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InputError(f"{where}: not a number: {value!r}")
+    try:
+        result = float(value) * UNITS_NS[unit]
+    except OverflowError:
+        result = math.inf
+    if not math.isfinite(result):
+        raise InputError(f"{where}: non-finite value after scaling to ns")
+    return result
+
+
+def json_numbers(text, path):
+    def reject(constant):
+        raise InputError(f"JSON constant {constant} is not allowed")
+
+    try:
+        node = json.loads(text, parse_constant=reject)
+    except json.JSONDecodeError as error:
+        raise InputError(f"invalid JSON: {error}") from None
+    for key in filter(None, path.split(".")):
+        if isinstance(node, dict) and key in node:
+            node = node[key]
+        elif isinstance(node, list) and re.fullmatch(r"[0-9]+", key) and int(key) < len(node):
+            node = node[int(key)]
+        else:
+            raise InputError(f"JSON path {path!r}: missing {key!r}")
+    if not isinstance(node, list):
+        raise InputError(f"JSON path {path!r} is not an array")
+    return node
+
+
 def frame_metrics(args):
     text = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
     values = []
-    for line_no, line in enumerate(text.splitlines(), 1):
-        line = line.split("#", 1)[0].strip()
-        for token in filter(None, re.split(r"[\s,;]+", line)):
-            try:
-                value = float(token)
-            except ValueError:
-                raise InputError(f"line {line_no}: not a number: {token!r}") from None
-            if not math.isfinite(value):
-                raise InputError(f"line {line_no}: non-finite value")
-            values.append(value * UNITS_NS[args.unit])
+    if args.json_path is not None:
+        numbers = json_numbers(text, args.json_path)
+        values = [scaled(v, args.unit, f"{args.json_path}[{i}]") for i, v in enumerate(numbers)]
+    elif args.strict_lines:
+        for line_no, line in enumerate(text.splitlines(), 1):
+            token = line.strip()
+            if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", token):
+                raise InputError(f"line {line_no}: expected exactly one number: {line!r}")
+            values.append(scaled(float(token), args.unit, f"line {line_no}"))
+    else:
+        for line_no, line in enumerate(text.splitlines(), 1):
+            for token in filter(None, re.split(r"[\s,;]+", line.split("#", 1)[0])):
+                try:
+                    value = float(token)
+                except ValueError:
+                    raise InputError(f"line {line_no}: not a number: {token!r}") from None
+                values.append(scaled(value, args.unit, f"line {line_no}"))
     if args.timestamps:
         if len(values) < 2:
             raise InputError("need at least two timestamps")
         values = [b - a for a, b in zip(values, values[1:])]
+        if not all(map(math.isfinite, values)):
+            raise InputError("timestamp difference overflows")
     if not values:
         raise InputError("no frame intervals")
     if any(v <= 0 for v in values):
@@ -303,6 +344,11 @@ def main(argv=None):
     frames.add_argument("--unit", choices=UNITS_NS, required=True, help="unit of the input values")
     frames.add_argument("--timestamps", action="store_true", help="input is presentation timestamps")
     frames.add_argument("--expect-count", type=int, help="reject unless this many intervals are present")
+    shape = frames.add_mutually_exclusive_group()
+    shape.add_argument("--strict-lines", action="store_true",
+                       help="require exactly one finite number per line, no blanks or comments")
+    shape.add_argument("--json-path", metavar="KEYS",
+                       help="read a numeric array from JSON at dotted keys; list indexes allowed, '' is the root")
     for command in (table, frames):
         command.add_argument("--budget", type=float, action="append", default=[], metavar="LIMIT",
                              help="count samples above this limit in the output unit; repeatable")

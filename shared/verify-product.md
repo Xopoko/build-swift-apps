@@ -1,17 +1,23 @@
 # Verify the installed product
 
-A matching version string does not prove that a device runs the new code.
-Check the built product, the installed copy and the running process.
-Each step proves only its own link. Run the
-[product helper](verify_product.py) from the build host with `PLUGIN_ROOT`
-set to this plugin's absolute root. It reads files and prints JSON without
-local paths. It needs no Xcode tools.
+Compare a built `.app` with its installed copy using the
+[product helper](verify_product.py):
 
 ```bash
-python3 "$PLUGIN_ROOT/shared/verify_product.py" compare "$built_app" "$installed_app" \
-  --resource "fr.lproj/Localizable.strings" --resource "defaults.json"
-python3 "$PLUGIN_ROOT/shared/verify_product.py" show "$built_app"
+python3 "$PLUGIN_ROOT/shared/verify_product.py" compare "$built_app" "$installed_app" --brief
 ```
+
+Add `--resource PATH` once per file the change affects. `--brief` prints one
+line with each file's result, version, build, identity differences, installed
+UUIDs and the proof limits. `show --brief` lists one bundle's files as
+`present` or `missing` with their UUIDs. It claims no match. Without
+`--brief`, both commands print every hash and UUID.
+
+The helper reads files and prints JSON without local paths. It needs no
+Xcode tools. Run it on the build host with `PLUGIN_ROOT` set to this
+plugin's absolute root. A matching version string does not prove that a device runs the new code.
+Check the built product, the installed copy and the running process.
+Each step proves only its own link.
 
 ## Compare two bundles
 
