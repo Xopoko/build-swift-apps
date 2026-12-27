@@ -36,7 +36,8 @@ Read the selected sibling skill for work beyond the direct commands.
   UI automation permission, Metal overlays, forced background termination,
   network conditioning, Universal Links or App Clip diagnostics, widget
   limits and sandbox account selection. For a live iPhone app or game test,
-  use that guide alongside the device, UI testing or benchmark workflow.
+  follow that guide for `--recover` or a targeted `--temporary` wrapper
+  before each run.
   Keep app-owned UI tests with `xcode-ui-test-stabilizer` and Simulator
   settings with `ios-simulator-debugger`.
 - DerivedData, Xcode build locks, parallel jobs and disk use: `xcode-build-resources`.

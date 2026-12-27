@@ -214,7 +214,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | --- | --- |
 | `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
 | `ios-device-debugger` | Diagnose physical iPhone and iPad connections, Developer Mode, installation and launch. |
-| `iphone-developer-settings` | Identify iPhone test overrides during playtests, profiling and debugging. Read Settings on request. |
+| `iphone-developer-settings` | Recover pending changes before iPhone tests, apply and restore relevant temporary settings, or inspect Developer controls on request. |
 | `apple-performance-benchmark` | Compare workloads, frame intervals, power and thermal conditions on hardware. |
 | `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |

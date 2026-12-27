@@ -12,7 +12,8 @@ changes choose the [store operation](../build-swift-apps/references/release.md).
 Keep local tests, Sandbox and production evidence separate.
 For sandbox testing on a physical iPhone, consult
 [iPhone Developer Settings](../iphone-developer-settings/SKILL.md)
-for the account boundary. Leave the account untouched unless requested.
+and run `--recover` on that phone before each test. Keep account actions
+outside temporary settings and leave the account untouched unless requested.
 
 ## Purchase and access
 

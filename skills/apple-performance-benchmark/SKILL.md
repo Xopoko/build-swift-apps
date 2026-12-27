@@ -31,9 +31,9 @@ builds unless the user asked for a new measurement.
 
 For a new iPhone measurement, consult
 [iPhone Developer Settings](../iphone-developer-settings/SKILL.md).
-Account for known HUD, logging, tracing and network overrides in the
-comparison. Leave unknown values unconfirmed and keep Settings closed
-unless inspection was requested.
+Before each run use `--recover` on the selected phone or wrap the workload
+with `--temporary` for required instrumentation. Include `metal-hud` for HUD
+metrics. Match instrumentation across runs and report unknown conditions.
 
 Fix one segment the user cares about, such as a busy screen, a scroll or
 an import. Drive it the same way each run: a UI test, a replay, a fixed

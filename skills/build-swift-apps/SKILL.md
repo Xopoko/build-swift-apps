@@ -18,11 +18,20 @@ once alongside the primary workflow. Do this even if the request only names
 the app, game, device or symptom. Apply it when the physical destination
 becomes known mid-task as well.
 
+Before each physical iPhone test, set DEVICE to the selected phone's exact
+model or unique local ID. From the project directory run
+`python3 "$PLUGIN_ROOT/shared/apple.py" developer-settings --device "$DEVICE" --recover`.
+With no pending journal this needs no build or UI. For tests that need
+temporary controls, use the guide's `--temporary` wrapper instead. It
+includes recovery. Choose the fewest relevant controls without asking
+again. Stop on blocked recovery or missing permissions. Verify and report
+changes and restoration.
+
 Use this guide first for questions about on-device controls or overrides,
 including blocked UI automation, unexpected FPS overlays, forced cold
 starts, simulated packet loss, link diagnostics and sandbox accounts.
-Consulting the guide needs no phone access. Only inspect the live Settings
-pane if requested. Skip it for Simulator work, saved traces, source-only
+Consulting the guide needs no phone access. Reserve standalone inspection
+for explicit requests. Skip this workflow for Simulator work, saved traces, source-only
 reviews and simple pairing, installation or Developer Mode status checks.
 
 ## Specialist shortcuts
@@ -54,7 +63,7 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
 - `ios-device-debugger` physical: `device --device NAME` needs `xcrun -f devicectl`.
   Use this for Developer Mode status. With restricted test doubles use only supported read-only queries.
 - `iphone-developer-settings`: `developer-settings --device "iPhone Air" --check`
-  checks readiness. Omit `--check` only for requested inspection of the pane.
+  checks readiness. Plain reads and `--check` leave settings unchanged.
 - `apple-performance-benchmark`: `toc --trace PATH`, `table --xml FILE --schema NAME --column FIELD --where KEY=VALUE --budget MS`.
 - Intervals: `frames FILE --unit UNIT [--json-path a.b] [--budget MS]`.
   Input ns/us/ms/s. Output ms, nearest rank, counts strictly over budget.

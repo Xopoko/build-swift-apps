@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- Wrap a physical iPhone test in temporary Developer settings. Verify each
+  allowed switch before testing and again after restoring its original value.
+  Recover interrupted runs with a separate supervisor and a private
+  per-device journal. Keep ordinary inspection read-only.
+
 ## 0.15.1
 
 - Consult the iPhone settings guide during real-device playtests, app

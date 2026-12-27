@@ -10,6 +10,8 @@ Mac. Start with the user-visible outcome that would prove the flow worked.
 
 For live UI tests on a physical iPhone, consult
 [iPhone Developer Settings](../iphone-developer-settings/SKILL.md).
+Before each test use `--recover` on the selected phone or wrap the test
+with `--temporary` only for controls needed by that scenario.
 When control fails before the first tap, distinguish UI automation
 permission from launch, pairing and lock state before changing waits.
 

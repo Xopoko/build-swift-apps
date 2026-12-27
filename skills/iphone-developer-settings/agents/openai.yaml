@@ -1,6 +1,6 @@
 interface:
   display_name: "iPhone Developer Settings"
-  short_description: "Check iPhone test conditions during QA and profiling"
+  short_description: "Inspect, apply and restore iPhone test settings"
   default_prompt: "Use $iphone-developer-settings to explain why apps on my iPhone relaunch after going into the background."
 policy:
   allow_implicit_invocation: false

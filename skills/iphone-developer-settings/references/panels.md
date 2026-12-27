@@ -1,6 +1,6 @@
 # Nested Developer screens
 
-Numbers refer to the [catalog](catalog.md). Coverage includes 22 transitions from Developer and additional network and HUD option screens on iPhone Air with iOS 27.2.1. Some labels are visible only in screenshots. Changes, data transmission, resets and test runs were not checked. Elements hidden behind disabled switches may appear only after settings change. Labels shown here with a trailing `...` use a single ellipsis character in the UI.
+Numbers refer to the [catalog](catalog.md). Coverage includes 22 transitions from Developer and additional network and HUD option screens on iPhone Air with iOS 27.2.1. Some labels are visible only in screenshots. The original survey skipped changes, data transmission, resets and test runs. Elements hidden behind disabled switches may appear only after settings change. Labels shown here with a trailing `...` use a single ellipsis character in the UI.
 
 ## Access and performance
 
@@ -8,7 +8,7 @@ Numbers refer to the [catalog](catalog.md). Coverage includes 22 transitions fro
 - **2 - Enable UI Automation** - in the Developer root. Read the value from the named `Switch` with ID `UIAGroup.0`. It can contain a second, unnamed child switch. Both represent one setting. If UI Automation is off, the owner may need to enable it on the phone before XCUITest can run. Check the system Developer Mode separately.
 - **3 - Hang Detection** -> `HANGTRACER_EXTERNAL_HANG_TOGGLE` (Enable Hang Detection). According to the label, iOS collects diagnostics for hangs longer than 250 ms in monitored apps. No other settings are visible while the option is off.
 - **4 - Performance Trace** -> `PERFORMANCE_TRACE_ENABLED` (Enable Performance Trace). The system label requires a device restart when turning it on or off. Until the restart, distinguish the selected value from actual trace activity. Do not restart the phone only to check the setting.
-- **18 - Fast App Termination** applies globally. For a restoration test, record the initial state, make an observable change in the app, send it to the background and return. Check for a new process and the saved data. This is a different scenario from measuring a normal return from the background.
+- **18 - Fast App Termination** applies globally. Only use it for a specific restoration test on a dedicated phone. For that test, record the initial state, make an observable change in the app, send it to the background and return. Check for a new process and the saved data. This is a different scenario from measuring a normal return from the background.
 
 ## Network
 
@@ -54,5 +54,7 @@ Besides **Performance Insights**, the screen has 19 metric switches. In the Engl
 | Resources and modes | Memory, Refresh Rate, Thermal State, Game Mode |
 | Frames | FPS, FPS Graph, Frame Number, GPU Time, Frame Interval, Frame Interval Graph, Frame Interval Histogram, Present Delay |
 | Commands and processing | Command Buffer and Encoder Count, Encoder Time and GPU Timeline, Shader Compiler, MetalFX |
+
+**FPS Graph** was verified separately in a temporary test on the English iPhone Air. An offscreen switch can report a zero frame. After scrolling, the named switch covered the whole row. Its nested switch was the tappable control. The row can report the previous value immediately after a tap. Reopen the panel to confirm the new value and repeat that check after restoring it.
 
 **Reset Metric Values** and **Reset** are different buttons. To restore settings after a temporary check, restore only the changed values. Do not use a general reset.

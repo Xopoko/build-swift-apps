@@ -220,9 +220,14 @@ PLUGIN_ROOT="$PWD"
 python3 "$PLUGIN_ROOT/shared/apple.py" developer-settings --device "iPhone Air" --check
 ```
 
-Omit `--check` only when explicitly asked to inspect Settings > Developer
-on that iPhone. The helper uses local `xcodebuild` and development signing
-to build and install a separate XCUITest runner, then removes it.
+Plain inspection and `--check` are read-only. Before each physical iPhone
+test use `--recover` on the selected phone. With no pending journal it
+needs no build or UI. The guide's `--temporary` wrapper includes recovery.
+Run it from the project directory for tests that need temporary controls.
+UI runs require an idle, unlocked iPhone, exact English controls, Settings
+at its root or Developer, and UI Automation permission. The helper uses
+local `xcodebuild` and development signing to install a temporary XCUITest
+runner, then removes it.
 Use device diagnostics alone to check Developer Mode status.
 
 ## Skip Or Select Tools
