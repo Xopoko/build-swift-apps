@@ -55,10 +55,13 @@ Keep these identical for A and B and record them:
 Discard one warm-up run. Interleave variants as A B B A and repeat until
 the spread is clear, at least three runs each. Use a fresh output path
 or `--run-name` per run. Fixed time limits help, but the signpost window
-is what makes runs comparable.
+is what makes runs comparable. Record through the
+[shared helper](../../shared/cpu-profiling.md#record-only-when-needed),
+which removes its private TMPDIR after each run. Set `SKILL_DIR` to this
+skill folder first.
 
 ```bash
-xcrun xctrace record --template 'Time Profiler' --instrument Display \
+python3 "$SKILL_DIR/../../shared/apple.py" record --template 'Time Profiler' --instrument Display \
   --instrument 'Thermal State' --device "$DEVICE" --attach "$APP" --time-limit 30s --output "$TRACE"
 ```
 

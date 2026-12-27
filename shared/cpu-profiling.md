@@ -30,10 +30,14 @@ power results. Measure iOS apps on the physical device. For repeatable A/B numbe
 ## Record only when needed
 
 Check `xcrun xctrace list templates`, device and PID. For a running
-device app use a fresh output path.
+device app use a fresh output path. Set `PLUGIN_ROOT` to the plugin folder.
+Start every recording with the [record helper](xctrace_record.py). It takes
+all `xcrun xctrace record` options and keeps the exit status. It prefers
+`~/.local/bin/xctrace-record` if installed. Either recorder gets a private
+TMPDIR, removed on exit. Files written elsewhere stay.
 
 ```bash
-xcrun xctrace record --template 'Time Profiler' --device "$DEVICE" \
+python3 "$PLUGIN_ROOT/shared/apple.py" record --template 'Time Profiler' --device "$DEVICE" \
   --attach "$PID" --time-limit 15s --output "$TRACE"
 ```
 

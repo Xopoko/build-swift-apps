@@ -489,7 +489,9 @@ upload are separate operations. For optional framing check
 ### Profiling
 
 Use Xcode Instruments (`xcrun xctrace`) for sampling and the macOS
-`leaks` tool for memory graphs. For ETTrace workflows, install the host
+`leaks` tool for memory graphs. `apple.py record` uses an executable
+`~/.local/bin/xctrace-record` if you have one. It is optional and must accept
+the options of `xcrun xctrace record`. For ETTrace workflows, install the host
 runner with Homebrew.
 
 ```bash

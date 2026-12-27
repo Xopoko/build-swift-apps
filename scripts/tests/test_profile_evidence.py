@@ -3,10 +3,12 @@
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import re
 import runpy
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -54,15 +56,99 @@ xcrun() {
         self.assertEqual(self.invoke("toc", fail=True), modern)
         self.assertEqual(self.invoke("toc", legacy=True), ["export", "--input", "test run.trace", "--toc"])
 
-    def test_record_and_read_are_separate_and_scoped(self):
-        self.assertEqual(self.invoke("record"), ["record", "--template", "Time Profiler", "--device",
-                         "test device", "--attach", "123", "--time-limit", "15s", "--output", "test run.trace"])
+    def test_reads_are_scoped_to_one_run(self):
         scope = ["--input", "test run.trace", "--run", "2"]
         self.assertEqual(self.invoke("show"), ["show", *scope, "--track", "Time Profiler",
                          "--calltree", "Example Tree", "--time-start", "1s", "--duration", "2s",
                          "--format", "markdown"])
         self.assertEqual(self.invoke("triage"), ["triage", *scope, "--process", "Test App",
                          "--style", "hangs", "--format", "markdown"])
+
+
+@unittest.skipUnless(shutil.which("bash") and os.name == "posix", "POSIX Bash required")
+class RecordTests(unittest.TestCase):
+    """Run the shipped record examples with stub recorders in a private HOME and TMPDIR."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="record test ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.temp = self.root / "tmp"
+        self.temp.mkdir()
+        # A neighbour's capture must survive the helper's cleanup.
+        self.other = self.temp / "other.ktrace"
+        self.other.touch()
+        self.env = dict(os.environ, HOME=str(self.root), TMPDIR=str(self.temp), PY=sys.executable,
+                        PATH=f"{self.root / 'bin'}:/usr/bin:/bin", PLUGIN_ROOT=str(SKILLS.parent),
+                        SKILL_DIR=str(SKILLS / "apple-performance-benchmark"), STATUS="0",
+                        TRACE="test run.trace", DEVICE="test device", PID="123", APP="Test App")
+
+    def stub(self, path, body):
+        path = self.root / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        path.chmod(0o755)
+
+    def example(self, guide):
+        text = (SKILLS.parent / guide).read_text(encoding="utf-8")
+        script, = [block for block in re.findall(r"^```bash\n(.*?)^```", text, re.M | re.S)
+                   if " record --template " in block]
+        return subprocess.run(["bash", "--noprofile", "--norc", "-eu", "-c",
+                               'python3() { "$PY" -B "$@"; }\n' + script],
+                              cwd=self.root, env=self.env, capture_output=True, text=True, timeout=20)
+
+    def test_examples_keep_arguments_output_and_status_with_either_recorder(self):
+        self.stub("bin/xcrun", 'touch "$TMPDIR/raw.ktrace"; echo "$TMPDIR" > scratch; echo saved > "$TRACE"\n'
+                               'echo note >&2; printf "%s\\n" xcrun "$@"; exit "$STATUS"\n')
+        examples = {
+            "shared/cpu-profiling.md": ["--template", "Time Profiler", "--device", "test device",
+                                        "--attach", "123", "--time-limit", "15s", "--output", "test run.trace"],
+            "skills/apple-performance-benchmark/SKILL.md": [
+                "--template", "Time Profiler", "--instrument", "Display", "--instrument", "Thermal State",
+                "--device", "test device", "--attach", "Test App", "--time-limit", "30s",
+                "--output", "test run.trace"],
+        }
+        for custom in (False, True):
+            if custom:
+                self.stub(".local/bin/xctrace-record",
+                          'printf "%s\\n" custom; exec xcrun xctrace record "$@"\n')
+            for guide, args in examples.items():
+                for status in (0, 9):
+                    with self.subTest(guide=guide, custom=custom, status=status):
+                        self.env["STATUS"] = str(status)
+                        (self.root / "scratch").write_text("")
+                        result = self.example(guide)
+                        prefix = ["custom"] * custom + ["xcrun", "xctrace", "record"]
+                        self.assertEqual(result.stdout.splitlines(), prefix + args)
+                        self.assertEqual((result.returncode, result.stderr), (status, "note\n"))
+                        # The stub wrote raw.ktrace to its own TMPDIR, which is now gone.
+                        self.assertEqual(Path((self.root / "scratch").read_text().strip()).parent, self.temp)
+                        self.assertEqual(list(self.temp.iterdir()), [self.other])
+                        self.assertEqual((self.root / "test run.trace").read_text(), "saved\n")
+
+    def test_interrupt_lets_the_recorder_finish_before_cleanup(self):
+        self.stub("bin/xcrun", 'trap \'test -d "$TMPDIR" && echo finished; exit 7\' INT TERM\n'
+                               'touch "$TMPDIR/raw.ktrace"; echo ready; while :; do sleep 0.05; done\n')
+        for custom, number in ((False, signal.SIGINT), (False, signal.SIGTERM),
+                               (True, signal.SIGINT), (True, signal.SIGTERM)):
+            if custom:
+                self.stub(".local/bin/xctrace-record", 'exec xcrun xctrace record "$@"\n')
+            with self.subTest(signal=number, custom=custom):
+                # Start like a shell background job, with SIGINT ignored.
+                process = subprocess.Popen(["sh", "-c", 'trap "" INT; exec "$@"', "sh", sys.executable,
+                                            "-B", SKILLS.parent / "shared/apple.py", "record"],
+                                           env=self.env, stdout=subprocess.PIPE, text=True,
+                                           start_new_session=True)
+                try:
+                    self.assertEqual(process.stdout.readline(), "ready\n")
+                    process.send_signal(number)
+                    output, _ = process.communicate(timeout=10)
+                finally:
+                    if process.poll() is None:
+                        os.killpg(process.pid, signal.SIGKILL)
+                        process.communicate()
+                self.assertEqual((output, process.returncode), ("finished\n", 7))
+                self.assertEqual(list(self.temp.iterdir()), [self.other])
 
 
 class ProfileEvidenceTests(unittest.TestCase):

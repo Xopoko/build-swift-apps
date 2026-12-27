@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.2
+
+- Record Instruments traces with `apple.py record`. Run an optional
+  `~/.local/bin/xctrace-record` or `xcrun xctrace record` with a private
+  TMPDIR, wait for it to finish and remove that directory on exit.
+
 ## 0.16.1
 
 - Distinguish physical run destinations from Device Interaction targets.

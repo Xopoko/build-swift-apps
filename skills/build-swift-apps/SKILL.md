@@ -70,6 +70,8 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
   Use this for Developer Mode status. With restricted test doubles use only supported read-only queries.
 - `iphone-developer-settings`: `developer-settings --device "iPhone Air" --check`
   checks readiness. Plain reads and `--check` leave settings unchanged.
+- New Instruments trace: `record --template NAME --attach PID --output TRACE` takes
+  all `xcrun xctrace record` options and removes its private TMPDIR on exit.
 - `apple-performance-benchmark`: `toc --trace PATH`, `table --xml FILE --schema NAME --column FIELD --where KEY=VALUE --budget MS`.
 - Intervals: `frames FILE --unit UNIT [--json-path a.b] [--budget MS]`.
   Input ns/us/ms/s. Output ms, nearest rank, counts strictly over budget.

@@ -26,6 +26,7 @@ COMMANDS = {
     "frames": (TRACE, ("frames",)),
     "table": (TRACE, ("table",)),
     "toc": (TRACE, ("toc",)),
+    "record": (SHARED / "xctrace_record.py", ()),
     "environment": (SHARED / "swift_toolchain.py", ("--environment",)),
 }
 
