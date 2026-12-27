@@ -68,11 +68,23 @@ printf '%s\n' '#!/usr/bin/env bash' 'echo "Xcode fixture"' > "$fixture_root/xcod
 cat >"$fixture_root/xcrun" <<'SH'
 #!/usr/bin/env bash
 case "$2" in
-  simctl) echo "simctl" ;;
+  simctl|devicectl) echo "$2" ;;
   mcpbridge) [[ "${NO_BRIDGE:-}" != yes ]] && echo "mcpbridge" ;;
   *) exit 1 ;;
 esac
 SH
+# Keep XcodeGen out of standard checks even on hosts where it is installed.
+for tool in bash dirname head python3; do
+  ln -s "$(command -v "$tool")" "$fixture_root/$tool"
+done
+if PATH="$fixture_root" bash "$doctor" --profile iphone-settings --strict >"$fixture_root/settings"; then
+  exit 1
+fi
+grep -F '[missing] xcodegen ' "$fixture_root/settings" >/dev/null
+ln -s "$fixture_root/xcodebuild" "$fixture_root/xcodegen"
+PATH="$fixture_root" bash "$doctor" --profile iphone-settings --strict >"$fixture_root/settings"
+grep -F "$fixture_root/xcodegen" "$fixture_root/settings" >/dev/null
+
 bash "$doctor" --profile simulator --strict >"$fixture_root/simulator"
 grep -F '[missing] device-interaction' "$fixture_root/simulator" >/dev/null
 if bash "$doctor" --profile device-interaction --strict >"$fixture_root/no-skill"; then
@@ -90,7 +102,7 @@ for first in mcp simulator; do
   grep -F '[missing] mcpbridge' "$fixture_root/no-bridge" >/dev/null
 done
 bash "$doctor" --all >"$fixture_root/all"
-if grep -E '^== (asc-capture|device-interaction) ==$' "$fixture_root/all" >/dev/null; then
+if grep -E '^== (asc-capture|device-interaction|iphone-settings) ==$|xcodegen' "$fixture_root/all" >/dev/null; then
   exit 1
 fi
 

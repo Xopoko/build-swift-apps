@@ -29,10 +29,11 @@ Profiles:
   simulator    Xcode Simulator
   browser      Node/npm/npx for browser mirrors and package hot reload
   apple-skills  Ten on-demand Xcode guides for Codex (explicit only)
+  iphone-settings  Check XcodeGen for iPhone Settings > Developer (explicit only)
   device-interaction  Apple Simulator input skill for Codex (explicit only)
   asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles except apple-skills, device-interaction and asc-capture
+  all          All profiles except iphone-settings, apple-skills, device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile. Can be repeated.
@@ -77,7 +78,7 @@ add_profile() {
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|device-interaction|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|iphone-settings|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -143,6 +144,9 @@ request_profile_tools() {
       request_tool xcode
       request_tool python3
       request_tool apple-skills
+      ;;
+    iphone-settings)
+      bash "$repo_root/scripts/doctor.sh" --profile iphone-settings
       ;;
     device-interaction)
       request_tool xcode

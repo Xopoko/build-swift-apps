@@ -26,10 +26,11 @@ Profiles:
   simulator    Simulator and optional Apple device input
   browser      Node/npm/npx for browser mirrors and package hot reload
   apple-skills  Ten on-demand Xcode guides for Codex (explicit only)
+  iphone-settings  Check XcodeGen for iPhone Settings > Developer (explicit only)
   device-interaction  Apple Simulator input skill for Codex (explicit only)
   asc-capture  Existing asc Simulator plans requiring AXe (explicit only)
   ettrace      Instrumented ETTrace capture
-  all          All profiles except apple-skills, device-interaction and asc-capture
+  all          All profiles except iphone-settings, apple-skills, device-interaction and asc-capture
 
 Options:
   --profile NAME   Add a profile to check. Can be repeated.
@@ -68,7 +69,7 @@ add_profile() {
   fi
 
   case "$profile" in
-    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|device-interaction|asc-capture|ettrace) ;;
+    core|remote|mcp|tuist|app-store|screenshots|performance|simulator|browser|apple-skills|iphone-settings|device-interaction|asc-capture|ettrace) ;;
     *)
       echo "Unknown profile: $profile" >&2
       usage >&2
@@ -252,7 +253,9 @@ check_profile() {
       check_command xcrun required "Install Xcode or Command Line Tools."
       check_swift_compilers
       check_xcrun_tool xcodeproj optional "Use Xcode with the project CLI or edit in the IDE."
-      check_xcrun_tool devicectl optional "Physical device inspection needs a supporting Xcode."
+      if ! contains_profile iphone-settings; then
+        check_xcrun_tool devicectl optional "Physical device inspection needs a supporting Xcode."
+      fi
       check_xcrun_tool xcstringstool optional "Use a supporting Xcode for catalog compilation."
       check_command lsof optional "Open-file checks for concurrent builds need lsof."
       if [[ -n "${DEVELOPER_DIR:-}" ]]; then
@@ -333,6 +336,12 @@ check_profile() {
       check_command dwarfdump optional "Install Xcode or Command Line Tools."
       ;;
     apple-skills) check_apple_skills ;;
+    iphone-settings)
+      check_xcode_runtime
+      check_python_runtime
+      check_xcrun_tool devicectl required "Select Xcode with physical device support."
+      check_command xcodegen required "Provide XcodeGen on PATH for the temporary XCUITest runner."
+      ;;
     simulator|device-interaction)
       check_xcode_runtime
       check_device_input

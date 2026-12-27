@@ -20,6 +20,7 @@ COMMANDS = {
     "catalog": (SKILLS / "swift-localization/scripts/localization_audit.py", ("--brief",)),
     "sim": (SKILLS / "ios-simulator-debugger/scripts/simulator_status.py", ()),
     "device": (SKILLS / "ios-device-debugger/scripts/device_status.py", ()),
+    "developer-settings": (SKILLS / "iphone-developer-settings/scripts/read_settings.py", ()),
     "inspect": (BUILD, ("inspect",)),
     "run": (BUILD, ("run",)),
     "frames": (TRACE, ("frames",)),

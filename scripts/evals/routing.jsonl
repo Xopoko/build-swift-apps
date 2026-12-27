@@ -165,3 +165,8 @@
 {"id":"165","task":"Does the installed Mac executable match this exact .app product? Only compare the two files.","skill":"direct"}
 {"id":"166","task":"My swift test invocation is waiting on a process in .build. Diagnose SwiftPM without clearing its scratch directory.","skill":"macos-swiftpm-runner"}
 {"id":"167","task":"Locate the DerivedData directory used by this custom build and check disk space. Do not delete anything.","skill":"xcode-build-resources"}
+{"id":"168","task":"Open Settings > Developer on my connected iPhone Air and read the visible switches without changing anything.","skill":"iphone-developer-settings"}
+{"id":"169","task":"Check whether this Mac is ready to inspect the Developer page in iPhone Settings. Do not install a runner or open Settings yet.","skill":"iphone-developer-settings"}
+{"id":"170","task":"Is Developer Mode enabled on my physical iPhone? Check the device status without opening Settings.","skill":"ios-device-debugger"}
+{"id":"171","task":"Inspect Settings > Developer on the booted iPhone Simulator.","skill":"ios-simulator-debugger"}
+{"id":"172","task":"Stabilize the XCUITest for the Developer page inside our app's own settings screen on iPhone.","skill":"xcode-ui-test-stabilizer"}

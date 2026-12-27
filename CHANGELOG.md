@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- Inspect the Developer pane on a physical iPhone over Wi-Fi using
+  `apple.py developer-settings`. Add a read-only XCUITest workflow,
+  a map of Developer controls and a guide to device-specific side effects.
+
 ## 0.14.3
 
 - Include issue types and related build errors in short result summaries

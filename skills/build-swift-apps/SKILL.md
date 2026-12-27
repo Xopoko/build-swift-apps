@@ -37,7 +37,11 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
   Handle a single translation or plural directly.
 - `ios-simulator-debugger`: `sim --udid ID [--bundle-id ID] [--timeout SEC]`.
 - `ios-device-debugger` physical: `device --device NAME` needs `xcrun -f devicectl`.
-  With restricted test doubles use only supported read-only queries.
+  Use this for Developer Mode status. With restricted test doubles use only supported read-only queries.
+- For Settings > Developer on a physical iPhone, read
+  [iphone-developer-settings](../iphone-developer-settings/SKILL.md) first.
+  Preflight with `python3 "$PLUGIN_ROOT/shared/apple.py" developer-settings --device "iPhone Air" --check`.
+  Run its signed XCUITest only on explicit request to inspect that screen.
 - `apple-performance-benchmark`: `toc --trace PATH`, `table --xml FILE --schema NAME --column FIELD --where KEY=VALUE --budget MS`.
 - Intervals: `frames FILE --unit UNIT [--json-path a.b] [--budget MS]`.
   Input ns/us/ms/s. Output ms, nearest rank, counts strictly over budget.

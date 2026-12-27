@@ -193,12 +193,13 @@ Profiles:
 | `screenshots` | Simulator capture and Swift image processing | Checks Xcode, Swift and `sips`. Koubou is optional for frames. |
 | `simulator` | Simulator and Device Hub | Checks Xcode. Apple MCP and the local input skill are optional. |
 | `apple-skills` | Ten on-demand Apple guides for Codex | Explicit only. Compare managed copies and discover new exports. |
+| `iphone-settings` | Settings > Developer on a physical iPhone | Explicit host check only. Requires Xcode, devicectl, Python 3.9+ and XcodeGen. Installs nothing. |
 | `device-interaction` | Interactive Simulator checks in Codex | Explicit only. Exports Apple's skill from the selected Xcode. |
 | `performance` | Instruments, memory graphs and build performance | Checks Xcode, Python and available profiling tools. |
 | `browser` | Browser mirroring and SwiftUI package hot reload | Installs Node.js with Homebrew when missing. Requires Node 20+, npm and npx. |
 | `asc-capture` | Existing `asc` Simulator plans using AXe | Explicit only. Installs or checks the two CLIs. |
 | `ettrace` | Instrumented ETTrace sampling | Installs or checks the host runner. App integration is separate. |
-| `all` | Standard profiles | Excludes `apple-skills`, `device-interaction` and `asc-capture`. |
+| `all` | Standard profiles | Excludes `iphone-settings`, `apple-skills`, `device-interaction` and `asc-capture`. |
 
 For physical iPhones and iPads the core profile checks for the optional
 `devicectl` in Xcode. Use [device diagnostics](../skills/ios-device-debugger/SKILL.md)
@@ -206,6 +207,23 @@ on the Mac that owns the connection. No additional device tools are installed.
 The core profile also checks for Xcode's optional `xcstringstool` to compile
 catalogs and the system `lsof` for open files in build directories.
 For multiple Xcodes use the [environment report](../shared/swift-toolchain.md#inspect-the-selected-xcode).
+
+### iPhone Developer Settings
+
+Only [iPhone Developer Settings](../skills/iphone-developer-settings/SKILL.md)
+needs XcodeGen. Provide `xcodegen` on PATH manually. Check the host first,
+then run the device preflight from the package root.
+
+```bash
+PLUGIN_ROOT="$PWD"
+./scripts/doctor.sh --profile iphone-settings --strict
+python3 "$PLUGIN_ROOT/shared/apple.py" developer-settings --device "iPhone Air" --check
+```
+
+Omit `--check` only when explicitly asked to inspect Settings > Developer
+on that iPhone. The helper uses local `xcodebuild` and development signing
+to build and install a separate XCUITest runner, then removes it.
+Use device diagnostics alone to check Developer Mode status.
 
 ## Skip Or Select Tools
 

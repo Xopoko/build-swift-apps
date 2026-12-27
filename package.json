@@ -1,6 +1,6 @@
 {
   "name": "build-swift-apps",
-  "version": "0.14.3",
+  "version": "0.15.0",
   "description": "Build, migrate, test and ship Swift apps with Swift 6, SwiftUI, AppKit, Xcode, SwiftPM, Tuist and App Store Connect.",
   "license": "MIT",
   "repository": {
@@ -55,6 +55,7 @@
       "./skills/ios-simulator-browser",
       "./skills/ios-simulator-debugger",
       "./skills/ios-swiftui-architect",
+      "./skills/iphone-developer-settings",
       "./skills/macos-appkit-bridge",
       "./skills/macos-notarization-packager",
       "./skills/macos-runtime-debugger",

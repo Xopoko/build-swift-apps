@@ -12,7 +12,7 @@
   <a href="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml"><img src="https://github.com/Xopoko/build-swift-apps/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
-Build Swift Apps gives Codex, Claude Code, Cursor and pi 69 skills for Swift
+Build Swift Apps gives Codex, Claude Code, Cursor and pi 70 skills for Swift
 development on Apple platforms. Ask for a result in your own words or name
 a specialist. The same package works with Xcode, SwiftPM and Tuist.
 
@@ -210,7 +210,8 @@ runs previews from SwiftUI packages in iOS Simulator.
 | Skill | Purpose |
 | --- | --- |
 | `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
-| `ios-device-debugger` | Diagnose physical iPhone and iPad connections, installation and launch. |
+| `ios-device-debugger` | Diagnose physical iPhone and iPad connections, Developer Mode, installation and launch. |
+| `iphone-developer-settings` | Read Settings > Developer on a physical iPhone with a temporary signed XCUITest runner. |
 | `apple-performance-benchmark` | Compare workloads, frame intervals, power and thermal conditions on hardware. |
 | `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |

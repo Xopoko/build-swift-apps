@@ -9,7 +9,10 @@ Use a device the owner has already paired, unlocked and put in Developer
 Mode. Never pair, unpair, trust, rename, reboot or change device settings.
 Ask the owner for those steps through
 [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub).
-Inspection alone needs no build, install or launch. For Simulator work
+Checking Developer Mode status needs no build, install or launch.
+For an explicit request to read Settings > Developer on a physical iPhone
+use [iphone-developer-settings](../iphone-developer-settings/SKILL.md).
+For Simulator work
 use [the Simulator debugger](../ios-simulator-debugger/SKILL.md).
 
 ## Select the device

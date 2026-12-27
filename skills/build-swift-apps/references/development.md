@@ -31,7 +31,10 @@ Read the selected sibling skill for work beyond the direct commands.
 
 ## Run and diagnose
 
-- Physical iPhone or iPad connection, install, logs or launch: `ios-device-debugger`.
+- Physical iPhone or iPad connection, Developer Mode status, install, logs or launch: `ios-device-debugger`.
+- Preflight or inspect the system Settings > Developer screen on a physical
+  iPhone: `iphone-developer-settings`. For an app's own settings UI tests use
+  `xcode-ui-test-stabilizer`. For Simulator settings use `ios-simulator-debugger`.
 - DerivedData, Xcode build locks, parallel jobs and disk use: `xcode-build-resources`.
   Handle a product comparison directly. For a possibly stale app [verify the product](../../../shared/verify-product.md).
 - Compare device performance, frame pacing, power or GPU traces:
