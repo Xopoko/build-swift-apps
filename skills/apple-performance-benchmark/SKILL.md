@@ -29,6 +29,12 @@ builds unless the user asked for a new measurement.
 
 ## Plan the workload
 
+For a new iPhone measurement, consult
+[iPhone Developer Settings](../iphone-developer-settings/SKILL.md).
+Account for known HUD, logging, tracing and network overrides in the
+comparison. Leave unknown values unconfirmed and keep Settings closed
+unless inspection was requested.
+
 Fix one segment the user cares about, such as a busy screen, a scroll or
 an import. Drive it the same way each run: a UI test, a replay, a fixed
 seed or a scripted path. Bracket it with an `os_signpost` interval

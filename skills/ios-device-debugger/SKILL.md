@@ -10,8 +10,10 @@ Mode. Never pair, unpair, trust, rename, reboot or change device settings.
 Ask the owner for those steps through
 [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub).
 Checking Developer Mode status needs no build, install or launch.
-For an explicit request to read Settings > Developer on a physical iPhone
-use [iphone-developer-settings](../iphone-developer-settings/SKILL.md).
+For live app verification, playtests and bug reproduction on an iPhone,
+consult [iPhone Developer Settings](../iphone-developer-settings/SKILL.md)
+before the run. Use the relevant controls as diagnostic hypotheses.
+Keep Settings closed unless the user requested inspection.
 For Simulator work
 use [the Simulator debugger](../ios-simulator-debugger/SKILL.md).
 

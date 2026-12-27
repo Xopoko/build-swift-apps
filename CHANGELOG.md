@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1
+
+- Consult the iPhone settings guide during real-device playtests, app
+  verification, UI testing and profiling. Route device symptoms to the
+  relevant controls without requiring the menu name or opening Settings.
+
 ## 0.15.0
 
 - Inspect the Developer pane on a physical iPhone over Wi-Fi using

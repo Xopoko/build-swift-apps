@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Develop and ship Swift apps with Xcode, SwiftPM, MCP, SwiftUI, AppKit, Simulator, physical devices, Instruments, Swift migration, concurrency, localization, tests, Tuist, StoreKit and App Store Connect.
+description: Develop and ship Swift apps with Xcode, SwiftPM, MCP, SwiftUI, AppKit, Simulator, physical devices, Instruments, Swift migration, concurrency, localization, tests, Tuist, StoreKit and App Store Connect. Use for real iPhone app and game testing, UI automation failures, FPS, GPU overlays, hangs, background relaunches, network simulation, link diagnostics and sandbox purchases.
 ---
 
 # Build Swift Apps
@@ -9,6 +9,21 @@ Answer simple questions from supplied evidence directly. For logs and
 state dumps, read the input before opening guides. Keep audits and plans
 read-only. Preserve project commands, minimum OS and Swift mode.
 Skip unrelated tasks.
+
+## Physical iPhone testing
+
+Before a real iPhone playtest, app verification, UI test, reproduction or
+performance run, read [iPhone Developer Settings](../iphone-developer-settings/SKILL.md)
+once alongside the primary workflow. Do this even if the request only names
+the app, game, device or symptom. Apply it when the physical destination
+becomes known mid-task as well.
+
+Use this guide first for questions about on-device controls or overrides,
+including blocked UI automation, unexpected FPS overlays, forced cold
+starts, simulated packet loss, link diagnostics and sandbox accounts.
+Consulting the guide needs no phone access. Only inspect the live Settings
+pane if requested. Skip it for Simulator work, saved traces, source-only
+reviews and simple pairing, installation or Developer Mode status checks.
 
 ## Specialist shortcuts
 
@@ -38,10 +53,8 @@ python3 "$PLUGIN_ROOT/shared/apple.py" COMMAND ...
 - `ios-simulator-debugger`: `sim --udid ID [--bundle-id ID] [--timeout SEC]`.
 - `ios-device-debugger` physical: `device --device NAME` needs `xcrun -f devicectl`.
   Use this for Developer Mode status. With restricted test doubles use only supported read-only queries.
-- For Settings > Developer on a physical iPhone, read
-  [iphone-developer-settings](../iphone-developer-settings/SKILL.md) first.
-  Preflight with `python3 "$PLUGIN_ROOT/shared/apple.py" developer-settings --device "iPhone Air" --check`.
-  Run its signed XCUITest only on explicit request to inspect that screen.
+- `iphone-developer-settings`: `developer-settings --device "iPhone Air" --check`
+  checks readiness. Omit `--check` only for requested inspection of the pane.
 - `apple-performance-benchmark`: `toc --trace PATH`, `table --xml FILE --schema NAME --column FIELD --where KEY=VALUE --budget MS`.
 - Intervals: `frames FILE --unit UNIT [--json-path a.b] [--budget MS]`.
   Input ns/us/ms/s. Output ms, nearest rank, counts strictly over budget.

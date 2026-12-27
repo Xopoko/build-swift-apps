@@ -115,6 +115,12 @@ JSONL with string fields `id` and `skill`. Run
 and extra decisions fail. Cover every specialist and include unrelated
 requests. Keep the answer key out of the evaluator's input.
 
+To test which additional specialists the agent consults, also ask for a
+`guides` array of their names, excluding the primary choice. Pass
+`--with-guides` to the scorer. Only cases annotated with `guides` check this
+array. An empty array on a control case checks for unnecessary routing.
+The default score still checks only the primary choice.
+
 Record the model, host, version, prompt set and disagreements. This measures
 route selection given the router. To measure automatic discovery, start a
 separate session per task without showing the router. For runtime changes,

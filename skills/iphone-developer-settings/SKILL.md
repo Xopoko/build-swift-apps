@@ -1,6 +1,6 @@
 ---
 name: iphone-developer-settings
-description: Inspect Settings / Developer on a physical iPhone with XCUITest, interpret current options such as Enable UI Automation, Metal HUD and Network Link Conditioner, or make an explicitly requested change. For pairing, Developer Mode and app launches use ios-device-debugger.
+description: Use during physical iPhone app and game testing, UI automation, profiling and bug reproduction. Identify settings that can affect FPS, GPU overlays, hangs, network conditions, background restoration, Universal Links, widgets and sandbox purchases. Inspect Settings / Developer with XCUITest or change a value on explicit request.
 ---
 
 # iPhone Developer settings
@@ -9,6 +9,28 @@ For an explanation, use the [catalog of 52 rows](references/catalog.md)
 and [submenus and side effects](references/panels.md). For current values
 read the requested phone. The reference comes from an iPhone Air on
 iOS 27.2.1 in English. Identifiers, availability and labels can change.
+
+## Match the test to the control
+
+During a normal device test, use this guide to identify relevant variables
+from the request, logs and previous observations. Continue the primary
+test without opening Settings. If evidence points to an override, explain
+what it could change and which observation would confirm it. Mark unobserved
+values as unknown. Do not list unrelated settings in the report.
+
+| Task or symptom on a real iPhone | Relevant check |
+| --- | --- |
+| Game playtest, FPS, GPU time, frame pacing or thermal comparison | Metal HUD display and logging are independent. Compare runs with matching instrumentation. The Thermal State switch controls the visibility of the reading. |
+| UI tests cannot take control, but unit tests work | Distinguish Enable UI Automation from Developer Mode and lock state. The signed reader also depends on UI automation. |
+| Hangs or stalls | Hang Detection and Performance Trace can affect the capture plan. Confirm the need for a device restart before changing tracing. |
+| Apps relaunch after backgrounding | Consider Fast App Termination. Compare process identity and restored state before diagnosing data loss. |
+| Lag, packet loss or unexpected network cost | Distinguish the selected Network Link Conditioner profile from Enable. Check Network Override separately. |
+| A link opens in the browser or a clip fails to appear | Match the URL to Universal Links or App Clips Diagnostics. Both rows say Diagnostics. |
+| Unexpected widget refreshes, test purchases or score banners | Check WidgetKit Developer Mode, Sandbox Apple Account or Game Center testing for the relevant feature. Keep account data private. |
+
+For a requested inspection, choose only the relevant paths from the
+[catalog](references/catalog.md). The root reader does not extract account
+details, and the presence of a row alone cannot confirm sign-in.
 
 ## Read the pane
 

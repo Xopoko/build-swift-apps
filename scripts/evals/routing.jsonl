@@ -158,7 +158,7 @@
 {"id":"158","task":"Install the signed app on my connected iPad with devicectl and verify which build is running.","skill":"ios-device-debugger"}
 {"id":"159","task":"Two xcodebuild jobs fail with database is locked. Find their overlapping DerivedData and coordinate runs.","skill":"xcode-build-resources"}
 {"id":"160","task":"Measure P95 displayed frame times and thermal drift for two versions on the same hardware.","skill":"apple-performance-benchmark"}
-{"id":"161","task":"Compare GPU scheduling for the same action in these two Metal System Trace recordings.","skill":"apple-performance-benchmark"}
+{"id":"161","task":"Compare GPU scheduling for the same action in these two Metal System Trace recordings.","skill":"apple-performance-benchmark","guides":[]}
 {"id":"162","task":"Inspect the failed UI test in this existing xcresult and export the screenshot without rerunning anything.","skill":"swift-testing"}
 {"id":"163","task":"The catalog is complete but the built product is missing some French text. Audit the compiled resources.","skill":"swift-localization"}
 {"id":"164","task":"Diagnose a booted simulator where the test runner hangs before my app launches.","skill":"ios-simulator-debugger"}
@@ -167,6 +167,17 @@
 {"id":"167","task":"Locate the DerivedData directory used by this custom build and check disk space. Do not delete anything.","skill":"xcode-build-resources"}
 {"id":"168","task":"Open Settings > Developer on my connected iPhone Air and read the visible switches without changing anything.","skill":"iphone-developer-settings"}
 {"id":"169","task":"Check whether this Mac is ready to inspect the Developer page in iPhone Settings. Do not install a runner or open Settings yet.","skill":"iphone-developer-settings"}
-{"id":"170","task":"Is Developer Mode enabled on my physical iPhone? Check the device status without opening Settings.","skill":"ios-device-debugger"}
+{"id":"170","task":"Is Developer Mode enabled on my physical iPhone? Check the device status without opening Settings.","skill":"ios-device-debugger","guides":[]}
 {"id":"171","task":"Inspect Settings > Developer on the booted iPhone Simulator.","skill":"ios-simulator-debugger"}
 {"id":"172","task":"Stabilize the XCUITest for the Developer page inside our app's own settings screen on iPhone.","skill":"xcode-ui-test-stabilizer"}
+{"id":"173","task":"Why do GPU timings and an FPS graph appear over games on my physical iPhone?","skill":"iphone-developer-settings"}
+{"id":"174","task":"My paired and unlocked iPhone runs unit tests but denies permission to control the UI. Which switch affects that?","skill":"iphone-developer-settings"}
+{"id":"175","task":"Every app on my iPhone starts from scratch after I background it. Could a system test option force this?","skill":"iphone-developer-settings"}
+{"id":"176","task":"How can I simulate high latency and packet loss on a real iPhone without changing my networking code?","skill":"iphone-developer-settings"}
+{"id":"177","task":"Where can I diagnose a Universal Link URL directly on an iPhone without submitting a new build?","skill":"iphone-developer-settings"}
+{"id":"178","task":"Which test account does the iPhone use for sandbox purchases and where can I check it without signing in?","skill":"iphone-developer-settings"}
+{"id":"179","task":"Why are widgets on my test iPhone exempt from normal refresh limits?","skill":"iphone-developer-settings"}
+{"id":"180","task":"Play through the installed game on my iPhone Air and verify that the tutorial accepts taps.","skill":"ios-device-debugger","guides":["iphone-developer-settings"]}
+{"id":"181","task":"Benchmark frame pacing and thermal drift for two builds on my iPhone Air.","skill":"apple-performance-benchmark","guides":["iphone-developer-settings"]}
+{"id":"182","task":"Reproduce a slow network response in the booted iPhone Simulator and verify that the loading screen remains interactive.","skill":"ios-simulator-debugger","guides":[]}
+{"id":"183","task":"Run our existing UI tests on the physical iPhone and investigate intermittent failures.","skill":"xcode-ui-test-stabilizer","guides":["iphone-developer-settings"]}

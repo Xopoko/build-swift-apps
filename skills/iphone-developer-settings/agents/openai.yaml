@@ -1,6 +1,6 @@
 interface:
   display_name: "iPhone Developer Settings"
-  short_description: "Inspect Developer settings on a physical iPhone"
-  default_prompt: "Use $iphone-developer-settings to inspect the Developer pane on my iPhone Air without changing any settings."
+  short_description: "Check iPhone test conditions during QA and profiling"
+  default_prompt: "Use $iphone-developer-settings to explain why apps on my iPhone relaunch after going into the background."
 policy:
   allow_implicit_invocation: false

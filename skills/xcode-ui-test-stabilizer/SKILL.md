@@ -8,6 +8,11 @@ description: Write or stabilize Xcode UI tests with XCUIApplication, accessibili
 Use the project's UI test target, scheme, test plan and destination on a
 Mac. Start with the user-visible outcome that would prove the flow worked.
 
+For live UI tests on a physical iPhone, consult
+[iPhone Developer Settings](../iphone-developer-settings/SKILL.md).
+When control fails before the first tap, distinguish UI automation
+permission from launch, pairing and lock state before changing waits.
+
 Use [device inspection](../../shared/xcode-runtime.md#device-input) to
 locate the relevant element when helpful. Rerun the actual UI test via
 [`RunSomeTests`](../../shared/test-plans.md#xcode-mcp) or the original runner.

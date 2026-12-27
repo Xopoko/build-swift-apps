@@ -10,6 +10,9 @@ of truth. Follow the existing backend or purchase SDK when it owns
 fulfillment. Avoid installing a second transaction consumer. For catalog
 changes choose the [store operation](../build-swift-apps/references/release.md).
 Keep local tests, Sandbox and production evidence separate.
+For sandbox testing on a physical iPhone, consult
+[iPhone Developer Settings](../iphone-developer-settings/SKILL.md)
+for the account boundary. Leave the account untouched unless requested.
 
 ## Purchase and access
 

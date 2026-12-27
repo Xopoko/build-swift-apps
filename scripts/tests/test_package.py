@@ -24,6 +24,8 @@ class RoutingTests(unittest.TestCase):
         names = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
         labels = {row["skill"] for row in self.cases}
         self.assertEqual(labels, (names - {"build-swift-apps"}) | {"direct", "none"})
+        for row in self.cases:
+            self.assertTrue(set(row.get("guides", [])) <= names - {row["skill"], "build-swift-apps"})
         self.assertEqual(len(self.cases), len({row["id"] for row in self.cases}))
         self.assertEqual(len(self.cases), len({row["task"] for row in self.cases}))
 
@@ -32,11 +34,17 @@ class RoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "decisions.jsonl"
 
-            def score(rows):
+            def score(rows, *flags):
                 path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-                return subprocess.run([sys.executable, EVAL, "--score", path], capture_output=True).returncode
+                return subprocess.run([sys.executable, EVAL, "--score", path, *flags], capture_output=True).returncode
 
             self.assertEqual(score(reversed(replies)), 0)
+            self.assertEqual(score(replies, "--with-guides"), 1)
+            guided = [dict(reply, guides=row.get("guides", [])) for reply, row in zip(replies, self.cases)]
+            self.assertEqual(score(guided, "--with-guides"), 0)
+            control = next(i for i, row in enumerate(self.cases) if row.get("guides") == [])
+            guided[control]["guides"] = ["iphone-developer-settings"]
+            self.assertEqual(score(guided, "--with-guides"), 1)
             self.assertEqual(score(replies[:-1]), 1)
             self.assertEqual(score(replies + [{"id": "extra", "skill": "none"}]), 1)
             self.assertEqual(score(replies + replies[:1]), 2)

@@ -27,6 +27,9 @@ a specialist. The same package works with Xcode, SwiftPM and Tuist.
   or XCTest regression tests.
 - Check taps, typing and scrolling with Apple's
   [device-interaction skill](docs/INSTALL.md#apple-device-interaction).
+- For real iPhone app tests, game sessions and performance measurements,
+  account for device settings such as the Metal overlay, simulated packet
+  loss and forced relaunches. The guide works without opening Settings.
 - Load [ten on-demand Xcode guides](docs/INSTALL.md#apple-specialists)
   for SwiftUI, document apps, resizing, App Intents, Instruments, test
   migration, security settings and C bounds safety. Together with device
@@ -211,7 +214,7 @@ runs previews from SwiftUI packages in iOS Simulator.
 | --- | --- |
 | `ios-simulator-browser` | Render Xcode previews or opt into browser mirroring and package hot reload. |
 | `ios-device-debugger` | Diagnose physical iPhone and iPad connections, Developer Mode, installation and launch. |
-| `iphone-developer-settings` | Read Settings > Developer on a physical iPhone with a temporary signed XCUITest runner. |
+| `iphone-developer-settings` | Identify iPhone test overrides during playtests, profiling and debugging. Read Settings on request. |
 | `apple-performance-benchmark` | Compare workloads, frame intervals, power and thermal conditions on hardware. |
 | `ios-simulator-debugger` | Build and debug Simulator apps, inspect UI state and verify interactions with Apple's device-interaction skill. |
 | `ios-ettrace-profiler` | Capture and interpret symbolicated ETTrace profiles for iOS simulator flows. |
