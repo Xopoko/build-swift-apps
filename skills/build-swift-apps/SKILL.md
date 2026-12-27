@@ -1,6 +1,6 @@
 ---
 name: build-swift-apps
-description: Develop and ship Swift apps with Xcode, SwiftPM, MCP, SwiftUI, AppKit, Simulator, physical devices, Instruments, Swift migration, concurrency, localization, tests, Tuist, StoreKit and App Store Connect. Use for real iPhone app and game testing, UI automation failures, FPS, GPU overlays, hangs, background relaunches, network simulation, link diagnostics and sandbox purchases.
+description: Develop and ship Swift apps with Xcode, SwiftPM, MCP, SwiftUI, AppKit, Simulator, physical devices, Instruments, Swift migration, concurrency, localization, tests, Tuist, StoreKit and App Store Connect. Use for real iPhone app and game testing, Device Interaction selection errors, UI automation failures, FPS, GPU overlays, hangs, background relaunches, network simulation, link diagnostics and sandbox purchases.
 ---
 
 # Build Swift Apps
@@ -11,6 +11,12 @@ read-only. Preserve project commands, minimum OS and Swift mode.
 Skip unrelated tasks.
 
 ## Physical iPhone testing
+
+For a physical iPhone or iPad, check [device input](../ios-device-debugger/SKILL.md#physical-device-input)
+before starting a Device Interaction session. If the tool offers only
+simulators, skip session retries. Keep the requested hardware for app
+launches and UI tests. Diagnose a selection error from the returned
+list without opening Settings.
 
 Before a real iPhone playtest, app verification, UI test, reproduction or
 performance run, read [iPhone Developer Settings](../iphone-developer-settings/SKILL.md)

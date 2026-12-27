@@ -183,3 +183,4 @@
 {"id":"183","task":"Run our existing UI tests on the physical iPhone and investigate intermittent failures.","skill":"xcode-ui-test-stabilizer","guides":["iphone-developer-settings"]}
 {"id":"184","task":"Temporarily enable the Metal FPS graph for a test on my iPhone, then put the switches back even if the command fails.","skill":"iphone-developer-settings"}
 {"id":"185","task":"A previous performance test was interrupted. Restore the pending Developer settings on that iPhone before running anything else.","skill":"iphone-developer-settings"}
+{"id":"186","task":"Xcode has my physical iPhone selected and eligible. Device Interaction says Cannot select specified device and lists only a simulator. Explain the mismatch without launching the app or touching the phone.","skill":"ios-device-debugger","guides":[]}

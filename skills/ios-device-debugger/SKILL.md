@@ -1,6 +1,6 @@
 ---
 name: ios-device-debugger
-description: Install, launch and verify Swift apps on a physical iPhone or iPad with devicectl or Xcode MCP. Check device selection, signing, installed version, process, logs, app files and crash reports.
+description: Install, launch and verify Swift apps on a physical iPhone or iPad with devicectl or Xcode MCP. Diagnose Device Interaction eligibility, device selection, signing, installed version, process, logs, app files and crash reports.
 ---
 
 # iOS Device Debugger
@@ -62,8 +62,25 @@ For a locked device ask the owner to unlock it. Never retry a launch in a loop.
 
 ## Physical device input
 
-For an explicitly requested interaction, check the host's Apple
-`device-interaction` skill and live MCP schemas for physical device support.
+Treat run destinations and Device Interaction as separate lists.
+On Xcode 27.2 (27B52) we observed only simulators in Device Interaction
+with a connected, eligible iPhone selected for the scheme. Use the
+hardware paths below unless the connected bridge explicitly lists the
+intended phone or tablet for interaction. A schema mentioning hardware
+or an eligible `XcodeListRunDestinations` entry alone is insufficient.
+
+- If `Cannot select specified device` lists only simulators, keep the
+  selected hardware. Do not retry by name, ID, or session type,
+  switch to Simulator, or change pairing or permissions. For diagnosis
+  alone, report the two lists and stop.
+- For installation, launch or logs, use the [launch workflow](#sign-install-and-launch)
+  or `devicectl` inspection as appropriate. For taps or UI assertions, use
+  the project's authorized [UI test](../../shared/test-plans.md#xcode-mcp)
+  on the same hardware or its usual device runner. Verify the case result.
+  If neither can exercise the requested flow, report the unverified step.
+
+When Device Interaction lists the requested hardware and input is in
+scope, follow the host's Apple `device-interaction` skill and live schemas.
 Use one authorized executor with start, synthesize and end capabilities.
 Choose `DeviceInteractionStartSession` for the installed app or
 `DeviceInteractionStartWorkspaceSession` for a new build. Pass the exact
@@ -73,8 +90,7 @@ For a new build use `DeviceInteractionInstallAndRun` once in place of
 the other launch paths. Confirm the intended app is foreground before
 acting. Follow the [live schema checks](../../shared/xcode-runtime.md#verify-with-the-live-schema)
 for hierarchy, verification and key names. Always end an owned session,
-including on mismatch. Keep captures private. If unavailable, use an
-existing authorized device UI test or report which interaction is unverified.
+including on mismatch. Keep captures private.
 
 ## Logs, files and crashes
 

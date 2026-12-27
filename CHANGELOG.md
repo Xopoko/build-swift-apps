@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1
+
+- Distinguish physical run destinations from Device Interaction targets.
+  Keep the requested device and use its launch or UI test workflow when
+  the interaction tool offers only simulators.
+
 ## 0.16.0
 
 - Wrap a physical iPhone test in temporary Developer settings. Verify each

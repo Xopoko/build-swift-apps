@@ -31,7 +31,8 @@ Read the selected sibling skill for work beyond the direct commands.
 
 ## Run and diagnose
 
-- Physical iPhone or iPad connection, Developer Mode status, install, logs or launch: `ios-device-debugger`.
+- Physical iPhone or iPad selection, Device Interaction eligibility,
+  connection, Developer Mode status, install, logs or launch: `ios-device-debugger`.
 - Use `iphone-developer-settings` first for iPhone system test controls,
   UI automation permission, Metal overlays, forced background termination,
   network conditioning, Universal Links or App Clip diagnostics, widget
